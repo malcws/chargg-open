@@ -1,0 +1,1447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="auth-core.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Energy Solution Questions Admin Dashboard</title>
+    <link rel="stylesheet" href="admin-theme.css">
+    <style>
+        #alertContainer {
+            position: fixed;
+            top: 16px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 620px;
+            max-width: calc(100vw - 32px);
+            z-index: 9999;
+        }
+
+        /* Admin Theme Stylesheet - Dark Mode */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #1a1f2e;
+            min-height: 100vh;
+            color: #e2e8f0;
+            line-height: 1.6;
+        }
+
+        /* Layout Components */
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            background: #2d3748;
+            border: 1px solid #4a5568;
+            border-radius: 6px;
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 1.75rem;
+            font-weight: 600;
+            color: #f8fafc;
+            margin-bottom: 5px;
+        }
+
+        .header p {
+            font-size: 0.9rem;
+            color: #94a3b8;
+            margin-bottom: 15px;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .back-link {
+            margin-bottom: 20px;
+        }
+
+        .back-link a {
+            color: #3b82f6;
+            text-decoration: none;
+            font-size: 0.9rem;
+        }
+
+        .back-link a:hover {
+            text-decoration: underline;
+        }
+
+        .client-selector {
+            background: #2d3748;
+            border: 1px solid #4a5568;
+            border-radius: 6px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+
+        .client-selector label {
+            display: block;
+            margin-bottom: 8px;
+            color: #e2e8f0;
+            font-weight: 500;
+        }
+
+        .client-selector select {
+            width: 100%;
+            max-width: 400px;
+            padding: 8px 12px;
+            background: #1a1f2e;
+            border: 1px solid #4a5568;
+            border-radius: 4px;
+            color: #e2e8f0;
+            font-size: 0.9rem;
+        }
+
+        .api-status {
+            padding: 8px 16px;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .api-status.connected {
+            background: #064e3b;
+            border: 1px solid #10b981;
+            color: #6ee7b7;
+        }
+
+        .api-status.disconnected {
+            background: #7f1d1d;
+            border: 1px solid #ef4444;
+            color: #fca5a5;
+        }
+
+        .api-status.loading {
+            background: #0c4a6e;
+            border: 1px solid #0ea5e9;
+            color: #7dd3fc;
+        }
+
+        /* Button Components */
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 500;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            text-decoration: none;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-primary {
+            background: #3b82f6;
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: #2563eb;
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background: #6b7280;
+            color: white;
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: #4b5563;
+        }
+
+        .btn-danger {
+            background: #ef4444;
+            color: white;
+        }
+
+        .btn-danger:hover:not(:disabled) {
+            background: #dc2626;
+        }
+
+        .btn-success {
+            background: #10b981;
+            color: white;
+        }
+
+        .btn-success:hover:not(:disabled) {
+            background: #059669;
+        }
+
+        .btn-warning {
+            background: #f59e0b;
+            color: white;
+        }
+
+        .btn-warning:hover:not(:disabled) {
+            background: #d97706;
+        }
+
+        .btn-small {
+            padding: 4px 8px;
+            font-size: 0.75rem;
+        }
+
+        /* Loading Components */
+        .loading {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid #4a5568;
+            border-top: 2px solid #3b82f6;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(26, 31, 46, 0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .loading-large {
+            width: 32px;
+            height: 32px;
+            border-width: 3px;
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            background: #2d3748;
+            border: 1px solid #4a5568;
+            border-radius: 6px;
+            padding: 5px;
+            margin-bottom: 20px;
+            overflow-x: auto;
+            gap: 5px;
+        }
+
+        .tab {
+            padding: 10px 16px;
+            cursor: pointer;
+            border-radius: 4px;
+            transition: all 0.2s;
+            white-space: nowrap;
+            font-weight: 500;
+            color: #cbd5e1;
+            font-size: 0.9rem;
+        }
+
+        .tab:hover {
+            background: #374151;
+            color: #e2e8f0;
+        }
+
+        .tab.active {
+            background: #3b82f6;
+            color: white;
+        }
+
+        /* Solution Panels */
+        .solution-panel {
+            display: none;
+        }
+
+        .solution-panel.active {
+            display: block;
+        }
+
+        .solution-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #374151;
+        }
+
+        .solution-header h2 {
+            color: #f8fafc;
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        /* Question Cards */
+        .question-card {
+            background: #2d3748;
+            border: 1px solid #4a5568;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            overflow: visible;
+            transition: all 0.2s;
+        }
+
+        .question-card:hover {
+            border-color: #3b82f6;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.1);
+        }
+
+        .question-header {
+            background: #374151;
+            padding: 15px 20px;
+            border-bottom: 1px solid #4a5568;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .question-header:hover {
+            background: #404755;
+        }
+
+        .question-info {
+            flex: 1;
+        }
+
+        .question-label {
+            font-weight: 600;
+            color: #f8fafc;
+            margin-bottom: 5px;
+            font-size: 1rem;
+        }
+
+        .question-id {
+            font-size: 0.75rem;
+            color: #9ca3af;
+            font-family: 'Consolas', 'Monaco', monospace;
+        }
+
+        .question-actions {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .drag-handle {
+            cursor: grab;
+            color: #9ca3af;
+            padding: 4px;
+            font-size: 1.2rem;
+            transition: color 0.2s;
+            user-select: none;
+        }
+
+        .drag-handle:hover {
+            color: #e2e8f0;
+        }
+
+        .option-drag {
+            cursor: grab;
+            user-select: none;
+        }
+
+        .question-card.drag-over {
+            border: 2px dashed #0d9488;
+            opacity: 0.7;
+        }
+
+        .option-item.drag-over {
+            border-top: 2px solid #0d9488;
+        }
+
+        .question-options {
+            padding: 20px;
+        }
+
+        .options-header {
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #f8fafc;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.9rem;
+        }
+
+        .option-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 10px 12px;
+            background: #374151;
+            border: 1px solid #4a5568;
+            border-radius: 4px;
+            margin-bottom: 8px;
+            transition: background-color 0.2s;
+        }
+
+        .option-item:hover {
+            background: #404755;
+        }
+
+        .option-drag {
+            cursor: move;
+            color: #9ca3af;
+        }
+
+        .option-text {
+            flex: 1;
+            font-size: 0.9rem;
+            color: #e2e8f0;
+        }
+
+        .disqualify-label {
+            font-size: 0.75rem;
+            color: #ef4444;
+            font-weight: 500;
+        }
+
+        /* Modal Components */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 1000;
+        }
+
+        .modal.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: #2d3748;
+            border: 1px solid #4a5568;
+            border-radius: 6px;
+            padding: 30px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #4a5568;
+        }
+
+        .modal-header h2 {
+            color: #f8fafc;
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+
+        /* Form Components */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 500;
+            margin-bottom: 8px;
+            color: #e2e8f0;
+            font-size: 0.9rem;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #4a5568;
+            border-radius: 4px;
+            font-size: 0.9rem;
+            background: #1a1f2e;
+            color: #e2e8f0;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.1);
+        }
+
+        .form-control::placeholder {
+            color: #9ca3af;
+        }
+
+        .options-editor {
+            border: 1px solid #4a5568;
+            border-radius: 4px;
+            padding: 15px;
+            background: #374151;
+        }
+
+        .option-editor-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .option-editor-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .option-input {
+            flex: 1;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 15px;
+            justify-content: flex-end;
+            margin-top: 25px;
+            padding-top: 15px;
+            border-top: 1px solid #4a5568;
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #9ca3af;
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+            opacity: 0.5;
+        }
+
+        .empty-state h3 {
+            color: #cbd5e1;
+            margin-bottom: 8px;
+        }
+
+        /* Tooltip */
+        .tooltip {
+            position: relative;
+            display: inline-block;
+            cursor: help;
+        }
+
+        .tooltip:hover::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            bottom: 125%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1a1f2e;
+            color: #e2e8f0;
+            padding: 8px 12px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            white-space: normal;
+            width: 250px;
+            z-index: 1001;
+            border: 1px solid #4a5568;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+
+        /* Stats */
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: #2d3748;
+            border: 1px solid #4a5568;
+            padding: 20px;
+            border-radius: 6px;
+            text-align: center;
+            transition: border-color 0.2s;
+        }
+
+        .stat-card:hover {
+            border-color: #3b82f6;
+        }
+
+        .stat-number {
+            font-size: 2em;
+            font-weight: bold;
+            color: #3b82f6;
+        }
+
+        .stat-label {
+            color: #9ca3af;
+            font-size: 0.9rem;
+            margin-top: 5px;
+        }
+
+        /* Badge Components */
+        .badge {
+            background: #3b82f6;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            display: inline-block;
+        }
+
+        .badge-danger {
+            background: #ef4444;
+        }
+
+        /* Alert Components */
+        .alert {
+            padding: 12px 16px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            font-size: 0.9rem;
+            border-left: 4px solid;
+        }
+
+        .alert-error {
+            background: #7f1d1d;
+            border: 1px solid #ef4444;
+            border-left-color: #ef4444;
+            color: #fca5a5;
+        }
+
+        .alert-success {
+            background: #064e3b;
+            border: 1px solid #10b981;
+            border-left-color: #10b981;
+            color: #6ee7b7;
+        }
+
+        .alert-info {
+            background: #0c4a6e;
+            border: 1px solid #0ea5e9;
+            border-left-color: #0ea5e9;
+            color: #7dd3fc;
+        }
+
+        /* Utility Classes */
+        .text-muted { color: #9ca3af; }
+        .text-danger { color: #ef4444; }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+
+            .question-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
+
+            .question-actions {
+                align-self: flex-end;
+            }
+
+            .header-actions {
+                flex-direction: column;
+            }
+
+            .solution-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 15px;
+            }
+
+            .stats {
+                grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            }
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 5px;
+            }
+
+            .modal-content {
+                padding: 20px;
+            }
+
+            .option-editor-item {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 8px;
+            }
+
+            .modal-actions {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Energy Solution Questions Admin Dashboard</h1>
+            <p>Manage question-answer sets for qualifying energy solutions</p>
+
+            <div class="header-actions">
+                <div class="api-status" id="apiStatus">
+                    <div class="loading"></div>
+                    Connecting to API...
+                </div>
+                <button class="btn btn-secondary" onclick="showStats()" id="statsBtn">📊 Statistics</button>
+                <button class="btn btn-success" onclick="saveAllChanges()" id="saveAllBtn" disabled>💾 Save All Changes</button>
+            </div>
+        </div>
+
+        <div class="back-link">
+            <a href="admin-dashboard.html">← Back to Admin Dashboard</a>
+        </div>
+
+        <div id="alertContainer"></div>
+
+        <div id="clientSelector" class="client-selector" style="display: none;">
+            <label for="clientSelect">Select Client:</label>
+            <select id="clientSelect" onchange="switchClient()">
+                <option value="">Loading clients...</option>
+            </select>
+        </div>
+
+        <div id="mainContent" style="display: none;">
+            <div class="stats" id="statsContainer" style="display: none;">
+                <!-- Stats will be populated by JavaScript -->
+            </div>
+
+            <div class="tabs" id="solutionTabs">
+                <!-- Tabs will be populated by JavaScript -->
+            </div>
+
+            <div id="solutionPanels">
+                <!-- Solution panels will be populated by JavaScript -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay" style="display: none;">
+        <div class="loading loading-large"></div>
+        <div style="color: #e2e8f0; font-size: 1rem;">Loading questions data...</div>
+    </div>
+
+    <!-- Question Modal -->
+    <div class="modal" id="questionModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="questionModalTitle">Add Question</h2>
+            </div>
+            <form id="questionForm">
+                <div class="form-group">
+                    <label class="form-label">Question ID</label>
+                    <input type="text" class="form-control" id="questionId" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Question Label</label>
+                    <input type="text" class="form-control" id="questionLabel" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Tooltip (Optional)</label>
+                    <textarea class="form-control" id="questionTooltip" rows="3"></textarea>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Answer Options</label>
+                    <div class="options-editor" id="optionsEditor">
+                        <!-- Options will be dynamically added -->
+                    </div>
+                    <button type="button" class="btn btn-secondary" onclick="addOptionEditor()" style="margin-top: 10px;">+ Add Option</button>
+                </div>
+            </form>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+                <button class="btn btn-primary" onclick="saveQuestion()">Save Question</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let questionsData = {};
+        let solutionsConfig = {};
+        let currentSolution = null;
+        let currentQuestionIndex = null;
+        let hasUnsavedChanges = false;
+        let apiConnected = false;
+        let currentClientId = null;
+
+        // Helper function to get client-specific URL
+        function getClientSpecificUrl(baseUrl) {
+            const tier = authState.userInfo.tier;
+            if ((tier === 'superadmin' || tier === 'partner_admin') && currentClientId) {
+                return `${baseUrl}?client_id=${currentClientId}`;
+            }
+            return baseUrl;
+        }
+
+        // Alert helper functions
+        function showError(message) {
+            showAlert(message, 'error');
+        }
+
+        function showSuccess(message) {
+            showAlert(message, 'success');
+        }
+
+        function showAlert(message, type = 'info', duration = 5000) {
+            const container = document.getElementById('alertContainer');
+            const alert = document.createElement('div');
+            alert.className = `alert alert-${type}`;
+            alert.textContent = message;
+
+            container.appendChild(alert);
+
+            setTimeout(() => {
+                alert.remove();
+            }, duration);
+        }
+
+        function markAsChanged() {
+            hasUnsavedChanges = true;
+            updateSaveButton();
+        }
+
+        function updateSaveButton() {
+            const saveBtn = document.getElementById('saveAllBtn');
+            saveBtn.disabled = !hasUnsavedChanges || !apiConnected;
+            saveBtn.textContent = hasUnsavedChanges ? '💾 Save All Changes *' : '💾 All Changes Saved';
+        }
+
+        function updateApiStatus(connected) {
+            apiConnected = connected;
+            const status = document.getElementById('apiStatus');
+
+            if (connected) {
+                status.className = 'api-status connected';
+                status.innerHTML = '🟢 API Connected';
+            } else {
+                status.className = 'api-status disconnected';
+                status.innerHTML = '🔴 API Disconnected';
+            }
+
+            updateSaveButton();
+        }
+
+        function showLoadingOverlay(show, message = 'Loading...') {
+            const overlay = document.getElementById('loadingOverlay');
+            if (show) {
+                overlay.style.display = 'flex';
+                overlay.querySelector('div:last-child').textContent = message;
+            } else {
+                overlay.style.display = 'none';
+            }
+        }
+
+        /**
+         * Setup client selector for Super Admins and Partner Admins — GET
+         * /api/clients already scopes a Partner Admin to exactly their own
+         * partner's clients server-side, so this needs no change to work
+         * correctly for both tiers.
+         */
+        async function setupClientSelector() {
+            try {
+                const clientSelectorDiv = document.getElementById('clientSelector');
+                if (clientSelectorDiv) {
+                    clientSelectorDiv.style.display = 'block';
+                }
+
+                const response = await authenticatedFetch(`${authState.API_BASE}/api/clients`);
+                if (!response || !response.ok) {
+                    throw new Error('Failed to load client list');
+                }
+
+                const clients = await response.json();
+                console.log('Loaded clients:', clients);
+
+                const select = document.getElementById('clientSelect');
+                if (select) {
+                    select.innerHTML = '<option value="">-- Select a Client --</option>' +
+                        clients.map(client =>
+                            `<option value="${client.client_id}">${client.name || client.client_id}</option>`
+                        ).join('');
+                }
+
+            } catch (error) {
+                console.error('Error setting up client selector:', error);
+                showError('Failed to load client list');
+            }
+        }
+
+        async function switchClient() {
+            const select = document.getElementById('clientSelect');
+            currentClientId = select.value;
+
+            if (!currentClientId) {
+                showError('Please select a client');
+                return;
+            }
+
+            console.log('Switching to client:', currentClientId);
+
+            hasUnsavedChanges = false;
+
+            try {
+                showLoadingOverlay(true, 'Loading data for selected client...');
+
+                await Promise.all([
+                    loadQuestions(),
+                    loadSolutions()
+                ]);
+
+                renderTabs();
+                renderSolutionPanels();
+
+                const firstSolution = Object.keys(questionsData)[0];
+                if (firstSolution) {
+                    setActiveSolution(firstSolution);
+                }
+
+                showLoadingOverlay(false);
+                showSuccess(`Switched to client: ${currentClientId}`);
+
+            } catch (error) {
+                console.error('Error switching client:', error);
+                showLoadingOverlay(false);
+                showError('Failed to load data for selected client');
+            }
+        }
+
+        async function loadQuestions() {
+            try {
+                const url = getClientSpecificUrl(`${authState.API_BASE}/api/questions`);
+                const response = await authenticatedFetch(url);
+                if (!response || !response.ok) throw new Error('Failed to load questions');
+                const data = await response.json();
+                questionsData = data;
+                console.log('Loaded questions:', Object.keys(questionsData).length, 'solutions');
+            } catch (error) {
+                console.error('Error loading questions:', error);
+                throw error;
+            }
+        }
+
+        async function loadSolutions() {
+            try {
+                const url = getClientSpecificUrl(`${authState.API_BASE}/api/solutions`);
+                const response = await authenticatedFetch(url);
+                if (!response || !response.ok) throw new Error('Failed to load solutions');
+                const data = await response.json();
+                solutionsConfig = data.solutions || data;
+                console.log('Loaded solutions:', Object.keys(solutionsConfig).length);
+            } catch (error) {
+                console.error('Error loading solutions:', error);
+                // Don't throw - questions can exist without solutions
+                solutionsConfig = {};
+            }
+        }
+
+        async function saveQuestionsData() {
+            try {
+                const url = getClientSpecificUrl(`${authState.API_BASE}/api/questions`);
+                const response = await authenticatedFetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(questionsData)
+                });
+
+                if (!response || !response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.detail || 'Failed to save questions');
+                }
+
+                hasUnsavedChanges = false;
+                updateSaveButton();
+                showSuccess('All changes saved successfully');
+
+            } catch (error) {
+                console.error('Save error:', error);
+                showError(`Failed to save questions: ${error.message}`);
+            }
+        }
+
+        async function init() {
+            console.log('init() called');
+            try {
+                console.log('About to call initAuthenticatedPage...');
+
+                // Initialize authentication FIRST
+                const hasAccess = await initAuthenticatedPage(['superadmin', 'partner_admin', 'client_admin'], false);
+
+                console.log('initAuthenticatedPage returned:', hasAccess);
+
+                if (!hasAccess) {
+                    console.log('Access denied, stopping initialization');
+                    return;
+                }
+
+                console.log('Access granted! User info:', authState.userInfo);
+
+                // Handle superadmin/partner_admin (multi-client, needs a selector) vs client_admin (single fixed client)
+                if (authState.userInfo.tier === 'superadmin' || authState.userInfo.tier === 'partner_admin') {
+                    console.log('Super admin or partner admin detected, setting up client selector');
+
+                    // Setup client selector and WAIT for selection
+                    await setupClientSelector();
+
+                    // Show main content but with instructions to select a client
+                    document.getElementById('mainContent').style.display = 'block';
+
+                    // Show message in tabs
+                    const solutionTabs = document.getElementById('solutionTabs');
+                    if (solutionTabs) {
+                        solutionTabs.innerHTML = '<p style="padding: 20px; text-align: center; color: #9ca3af;">Please select a client from the dropdown above to view questions.</p>';
+                    }
+
+                    console.log('Waiting for client selection...');
+                    updateApiStatus(true);
+                    // Don't load data yet - wait for switchClient() to be called
+
+                } else {
+                    // For client_admin: Set client ID and load immediately
+                    currentClientId = authState.userInfo.client_scope;
+                    console.log('Client admin detected, client ID:', currentClientId);
+
+                    showLoadingOverlay(true, 'Loading questions data...');
+
+                    console.log('About to load data...');
+
+                    await Promise.all([
+                        loadQuestions(),
+                        loadSolutions()
+                    ]);
+
+                    console.log('Data loaded successfully');
+
+                    updateApiStatus(true);
+                    renderTabs();
+                    renderSolutionPanels();
+
+                    // Set first solution as active
+                    const firstSolution = Object.keys(questionsData)[0];
+                    if (firstSolution) {
+                        setActiveSolution(firstSolution);
+                    }
+
+                    document.getElementById('mainContent').style.display = 'block';
+                    showLoadingOverlay(false);
+
+                    console.log('Questions admin initialized successfully');
+                }
+
+            } catch (error) {
+                console.error('Failed to initialize:', error);
+                console.error('Error stack:', error.stack);
+                showLoadingOverlay(false);
+                showError('Failed to initialize: ' + error.message);
+            }
+        }
+
+        function renderTabs() {
+            const tabsContainer = document.getElementById('solutionTabs');
+            tabsContainer.innerHTML = '';
+
+            const solutionNames = Object.keys(questionsData).sort();
+
+            if (solutionNames.length === 0) {
+                tabsContainer.innerHTML = '<p style="padding: 20px; text-align: center; color: #9ca3af;">No solution questions found. Questions will appear here once solutions are configured.</p>';
+                return;
+            }
+
+            solutionNames.forEach(solutionName => {
+                const tab = document.createElement('div');
+                tab.className = 'tab';
+                tab.textContent = solutionName;
+                tab.onclick = () => setActiveSolution(solutionName);
+                tabsContainer.appendChild(tab);
+            });
+        }
+
+        function renderSolutionPanels() {
+            const panelsContainer = document.getElementById('solutionPanels');
+            panelsContainer.innerHTML = '';
+
+            Object.keys(questionsData).forEach(solutionName => {
+                const panel = document.createElement('div');
+                panel.className = 'solution-panel';
+                panel.id = `panel-${solutionName.replace(/\s+/g, '-').toLowerCase()}`;
+
+                panel.innerHTML = `
+                    <div class="solution-header">
+                        <h2>${solutionName}</h2>
+                        <button class="btn btn-primary" onclick="addQuestion('${solutionName}')">+ Add Question</button>
+                    </div>
+                    <div id="questions-${solutionName.replace(/\s+/g, '-').toLowerCase()}">
+                        ${renderQuestions(solutionName)}
+                    </div>
+                `;
+
+                panelsContainer.appendChild(panel);
+            });
+        }
+
+        function renderQuestions(solutionName) {
+            const questions = questionsData[solutionName];
+            if (!questions || questions.length === 0) {
+                return `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📝</div>
+                        <h3>No questions yet</h3>
+                        <p>Click "Add Question" to create your first question for ${solutionName}</p>
+                    </div>
+                `;
+            }
+
+            return questions.map((question, index) => `
+                <div class="question-card" data-index="${index}">
+                    <div class="question-header">
+                        <div class="question-info">
+                            <div class="question-label">
+                                ${question.label}
+                                ${question.tooltip ? `<span class="tooltip" data-tooltip="${escapeHtml(question.tooltip)}"> ℹ️</span>` : ''}
+                            </div>
+                            <div class="question-id">ID: ${question.id}</div>
+                        </div>
+                        <div class="question-actions">
+                            <button class="btn btn-small" style="padding:2px 7px; font-size:0.9em;" title="Move up" onclick="moveQuestion('${solutionName}', ${index}, -1)" ${index === 0 ? 'disabled' : ''}>▲</button>
+                            <button class="btn btn-small" style="padding:2px 7px; font-size:0.9em;" title="Move down" onclick="moveQuestion('${solutionName}', ${index}, 1)" ${index === questions.length - 1 ? 'disabled' : ''}>▼</button>
+                            <button class="btn btn-warning btn-small" onclick="editQuestion('${solutionName}', ${index})">✏️ Edit</button>
+                            <button class="btn btn-danger btn-small" onclick="deleteQuestion('${solutionName}', ${index})">🗑️ Delete</button>
+                        </div>
+                    </div>
+                    <div class="question-options">
+                        <div class="options-header">
+                            <span>Answer Options (${question.options.length})</span>
+                            ${question.disqualifyingAnswers && question.disqualifyingAnswers.length > 0 ?
+                                `<span class="badge badge-danger">${question.disqualifyingAnswers.length} disqualifying</span>` :
+                                ''}
+                        </div>
+                        ${renderOptions(question)}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderOptions(question) {
+            return question.options.map((option, index) => {
+                const isDisqualifying = question.disqualifyingAnswers && question.disqualifyingAnswers.includes(option);
+                return `
+                    <div class="option-item" data-option-index="${index}" draggable="true">
+                        <span class="option-drag" title="Drag to reorder">⋮</span>
+                        <span class="option-text">${escapeHtml(option)}</span>
+                        ${isDisqualifying ? '<span class="disqualify-label">❌ Disqualifying</span>' : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function setActiveSolution(solutionName) {
+            // Update tabs
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+                if (tab.textContent === solutionName) {
+                    tab.classList.add('active');
+                }
+            });
+
+            // Update panels
+            document.querySelectorAll('.solution-panel').forEach(panel => {
+                panel.classList.remove('active');
+            });
+            document.getElementById(`panel-${solutionName.replace(/\s+/g, '-').toLowerCase()}`).classList.add('active');
+
+            currentSolution = solutionName;
+        }
+
+        function addQuestion(solutionName) {
+            currentSolution = solutionName;
+            currentQuestionIndex = null;
+
+            document.getElementById('questionModalTitle').textContent = 'Add Question';
+            document.getElementById('questionForm').reset();
+            document.getElementById('optionsEditor').innerHTML = '';
+
+            // Add two default options
+            addOptionEditor();
+            addOptionEditor();
+
+            document.getElementById('questionModal').classList.add('active');
+        }
+
+        function editQuestion(solutionName, questionIndex) {
+            currentSolution = solutionName;
+            currentQuestionIndex = questionIndex;
+
+            const question = questionsData[solutionName][questionIndex];
+
+            document.getElementById('questionModalTitle').textContent = 'Edit Question';
+            document.getElementById('questionId').value = question.id;
+            document.getElementById('questionLabel').value = question.label;
+            document.getElementById('questionTooltip').value = question.tooltip || '';
+
+            // Setup options editor
+            document.getElementById('optionsEditor').innerHTML = '';
+            question.options.forEach(option => {
+                const isDisqualifying = question.disqualifyingAnswers && question.disqualifyingAnswers.includes(option);
+                addOptionEditor(option, isDisqualifying);
+            });
+
+            document.getElementById('questionModal').classList.add('active');
+        }
+
+        function addOptionEditor(text = '', isDisqualifying = false) {
+            const optionsEditor = document.getElementById('optionsEditor');
+            const optionDiv = document.createElement('div');
+            optionDiv.className = 'option-editor-item';
+
+            optionDiv.innerHTML = `
+                <input type="text" class="form-control option-input" value="${escapeHtml(text)}" placeholder="Enter option text">
+                <label style="display: flex; align-items: center; gap: 5px; white-space: nowrap; color: #e2e8f0; font-size: 0.8rem;">
+                    <input type="checkbox" ${isDisqualifying ? 'checked' : ''}>
+                    <span style="color: #ef4444;">Disqualifying</span>
+                </label>
+                <button type="button" class="btn btn-danger btn-small" onclick="this.parentElement.remove()">🗑️</button>
+            `;
+
+            optionsEditor.appendChild(optionDiv);
+        }
+
+        function saveQuestion() {
+            const form = document.getElementById('questionForm');
+
+            const questionId = document.getElementById('questionId').value.trim();
+            const questionLabel = document.getElementById('questionLabel').value.trim();
+            const questionTooltip = document.getElementById('questionTooltip').value.trim();
+
+            if (!questionId || !questionLabel) {
+                showAlert('Question ID and Label are required', 'error');
+                return;
+            }
+
+            // Collect options and disqualifying answers
+            const optionInputs = document.querySelectorAll('.option-input');
+            const options = [];
+            const disqualifyingAnswers = [];
+
+            optionInputs.forEach(input => {
+                const text = input.value.trim();
+                if (text) {
+                    options.push(text);
+                    const checkbox = input.parentElement.querySelector('input[type="checkbox"]');
+                    if (checkbox.checked) {
+                        disqualifyingAnswers.push(text);
+                    }
+                }
+            });
+
+            if (options.length === 0) {
+                showAlert('At least one option is required', 'error');
+                return;
+            }
+
+            const question = {
+                id: questionId,
+                label: questionLabel,
+                type: 'select',
+                options: options
+            };
+
+            if (questionTooltip) {
+                question.tooltip = questionTooltip;
+            }
+
+            if (disqualifyingAnswers.length > 0) {
+                question.disqualifyingAnswers = disqualifyingAnswers;
+            }
+
+            // Add or update question
+            if (currentQuestionIndex === null) {
+                questionsData[currentSolution].push(question);
+            } else {
+                questionsData[currentSolution][currentQuestionIndex] = question;
+            }
+
+            markAsChanged();
+            refreshCurrentPanel();
+            closeModal();
+            showAlert('Question saved successfully', 'success');
+        }
+
+        function deleteQuestion(solutionName, questionIndex) {
+            if (confirm('Are you sure you want to delete this question?')) {
+                questionsData[solutionName].splice(questionIndex, 1);
+                markAsChanged();
+                refreshCurrentPanel();
+                showAlert('Question deleted', 'success');
+            }
+        }
+
+        function moveQuestion(solutionName, index, direction) {
+            const questions = questionsData[solutionName];
+            const newIndex = index + direction;
+            if (newIndex < 0 || newIndex >= questions.length) return;
+            const [moved] = questions.splice(index, 1);
+            questions.splice(newIndex, 0, moved);
+            markAsChanged();
+            refreshCurrentPanel();
+        }
+
+        function refreshCurrentPanel() {
+            if (currentSolution) {
+                const questionsContainer = document.getElementById(`questions-${currentSolution.replace(/\s+/g, '-').toLowerCase()}`);
+                questionsContainer.innerHTML = renderQuestions(currentSolution);
+                initDragAndDrop(currentSolution, questionsContainer);
+            }
+        }
+
+        function initDragAndDrop(solutionName, container) {
+            // ── Answer option reordering ─────────────────────────────
+            container.querySelectorAll('.question-card').forEach((card, qIndex) => {
+                let draggedOption = null;
+                const optionItems = card.querySelectorAll('.option-item');
+
+                optionItems.forEach(item => {
+                    item.addEventListener('dragstart', e => {
+                        e.stopPropagation(); // don't trigger question drag
+                        draggedOption = item;
+                        e.dataTransfer.effectAllowed = 'move';
+                        setTimeout(() => item.style.opacity = '0.4', 0);
+                    });
+                    item.addEventListener('dragend', () => {
+                        item.style.opacity = '';
+                        optionItems.forEach(i => i.classList.remove('drag-over'));
+                    });
+                    item.addEventListener('dragover', e => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        if (item !== draggedOption) item.classList.add('drag-over');
+                    });
+                    item.addEventListener('dragleave', () => item.classList.remove('drag-over'));
+                    item.addEventListener('drop', e => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        item.classList.remove('drag-over');
+                        if (!draggedOption || draggedOption === item) return;
+
+                        const fromIdx = parseInt(draggedOption.dataset.optionIndex);
+                        const toIdx = parseInt(item.dataset.optionIndex);
+                        const question = questionsData[solutionName][qIndex];
+                        const [moved] = question.options.splice(fromIdx, 1);
+                        question.options.splice(toIdx, 0, moved);
+
+                        markAsChanged();
+                        refreshCurrentPanel();
+                    });
+                });
+            });
+        }
+
+        function closeModal() {
+            document.getElementById('questionModal').classList.remove('active');
+        }
+
+        async function saveAllChanges() {
+            if (!hasUnsavedChanges) {
+                showAlert('No changes to save', 'info');
+                return;
+            }
+
+            await saveQuestionsData();
+        }
+
+        function showStats() {
+            const statsContainer = document.getElementById('statsContainer');
+            let totalQuestions = 0;
+            let totalOptions = 0;
+            let totalDisqualifying = 0;
+
+            Object.values(questionsData).forEach(questions => {
+                totalQuestions += questions.length;
+                questions.forEach(q => {
+                    totalOptions += q.options.length;
+                    if (q.disqualifyingAnswers) {
+                        totalDisqualifying += q.disqualifyingAnswers.length;
+                    }
+                });
+            });
+
+            statsContainer.innerHTML = `
+                <div class="stat-card">
+                    <div class="stat-number">${Object.keys(questionsData).length}</div>
+                    <div class="stat-label">Solutions</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">${totalQuestions}</div>
+                    <div class="stat-label">Total Questions</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">${totalOptions}</div>
+                    <div class="stat-label">Total Options</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">${totalDisqualifying}</div>
+                    <div class="stat-label">Disqualifying Options</div>
+                </div>
+            `;
+
+            statsContainer.style.display = statsContainer.style.display === 'none' ? 'grid' : 'none';
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Warn about unsaved changes when leaving page
+        window.addEventListener('beforeunload', (e) => {
+            if (hasUnsavedChanges) {
+                e.preventDefault();
+                e.returnValue = '';
+            }
+        });
+
+        // Initialize the dashboard when DOM is ready
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('DOM loaded, initializing questions admin...');
+            init();
+        });
+    </script>
+</body>
+</html>

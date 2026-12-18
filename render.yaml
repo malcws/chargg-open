@@ -1,0 +1,35 @@
+# REFERENCE ONLY — the live service (chargg-api) is configured in the Render
+# dashboard, not from this file. Keep this in sync with the dashboard by hand.
+#
+# DO NOT apply this file as a Render Blueprint without first adding the live
+# disk's exact name below. A Blueprint matches disks by name; a different name
+# can attach a NEW, EMPTY disk at /data in place of the one holding the live
+# tariff library, incentives and utilities data (edited via the admin UIs).
+#
+# Live settings as of 2026-11-05:
+#   instance type: Starter
+#   disk: 1 GB, mounted at /data
+#   env: DATA_DIR=/data, ALLOWED_ORIGINS=*, GITHUB_BACKUP_TOKEN (secret, set
+#        in dashboard only; enables backups to the data-backup branch)
+services:
+  - type: web
+    name: chargg-api
+    env: python
+    region: oregon  # unverified; check dashboard before relying on this
+    plan: starter
+    buildCommand: "pip install -r backend/requirements.txt"
+    # Copies tracked files in data/ (currently only shared/state_rates.json)
+    # onto the disk at each start. Live-edited files are gitignored, so they
+    # are never overwritten by this step.
+    startCommand: "if [ -n \"$DATA_DIR\" ] && [ -d data ]; then cp -r data/. \"$DATA_DIR/\" && echo \"Synced data/ into $DATA_DIR\" || echo \"WARNING: failed to sync data/ into $DATA_DIR\"; fi; cd backend/app && uvicorn api_server:app --host 0.0.0.0 --port $PORT"
+    # disk:
+    #   name: <exact name of the live disk, from the Render dashboard>
+    #   mountPath: /data
+    #   sizeGB: 1
+    envVars:
+      - key: DATA_DIR
+        value: /data
+      - key: ALLOWED_ORIGINS
+        value: "*"
+      - key: GITHUB_BACKUP_TOKEN
+        sync: false  # secret; value lives in the dashboard

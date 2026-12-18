@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="auth-core.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Energy Matching</title>
+    <link rel="stylesheet" href="admin-theme.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #1a1f2e;
+            min-height: 100vh;
+            color: #e2e8f0;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            border-bottom: 1px solid #374151;
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 1.75rem;
+            font-weight: 600;
+            color: #f8fafc;
+            margin-bottom: 5px;
+        }
+
+        .header p {
+            font-size: 0.9rem;
+            color: #94a3b8;
+        }
+
+        .back-link {
+            margin-bottom: 25px;
+        }
+
+        .back-link a {
+            color: #60a5fa;
+            text-decoration: none;
+            font-size: 0.9rem;
+            display: inline-flex;
+            align-items: center;
+            transition: color 0.2s;
+        }
+
+        .back-link a:hover {
+            color: #93c5fd;
+        }
+
+        .admin-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .admin-module {
+            background: #2d3748;
+            border: 1px solid #4a5568;
+            border-radius: 6px;
+            overflow: hidden;
+            transition: border-color 0.2s;
+        }
+
+        .admin-module:hover {
+            border-color: #3b82f6;
+        }
+
+        .module-header {
+            background: #374151;
+            padding: 12px 16px;
+            border-bottom: 1px solid #4a5568;
+        }
+
+        .module-title {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #f8fafc;
+            margin-bottom: 2px;
+        }
+
+        .module-desc {
+            font-size: 0.8rem;
+            color: #9ca3af;
+        }
+
+        .module-content {
+            padding: 16px;
+        }
+
+        .module-stats {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            font-size: 0.85rem;
+            color: #cbd5e1;
+        }
+
+        .module-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            background: #3b82f6;
+            color: white;
+            text-decoration: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            display: inline-block;
+            transition: all 0.2s;
+            border: none;
+            cursor: pointer;
+        }
+
+        .btn:hover {
+            background: #2563eb;
+            transform: translateY(-1px);
+        }
+
+        .btn:disabled {
+            background: #4a5568;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .system-status {
+            background: #2d3748;
+            border: 1px solid #4a5568;
+            border-radius: 6px;
+            padding: 16px;
+            margin-bottom: 20px;
+        }
+
+        .status-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid #374151;
+        }
+
+        .status-item:last-child {
+            border-bottom: none;
+        }
+
+        .status-label {
+            font-size: 0.9rem;
+            color: #e2e8f0;
+        }
+
+        .status-value {
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        .status-ok {
+            color: #10b981;
+        }
+
+        .status-warning {
+            color: #f59e0b;
+        }
+
+        .status-error {
+            color: #ef4444;
+        }
+
+        .recent-activity {
+            background: #2d3748;
+            border: 1px solid #4a5568;
+            border-radius: 6px;
+            padding: 16px;
+        }
+
+        .activity-header {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #f8fafc;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #374151;
+        }
+
+        .activity-item {
+            padding: 8px 0;
+            font-size: 0.85rem;
+            color: #cbd5e1;
+            border-bottom: 1px solid #374151;
+        }
+
+        .activity-item:last-child {
+            border-bottom: none;
+        }
+
+        .activity-time {
+            color: #9ca3af;
+            font-size: 0.8rem;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border: 2px solid #4a5568;
+            border-top: 2px solid #3b82f6;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error-text {
+            color: #ef4444;
+            font-size: 0.8rem;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 15px;
+            }
+
+            .admin-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .module-actions {
+                flex-direction: column;
+            }
+
+            .module-stats {
+                flex-direction: column;
+                gap: 5px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1><i>Chargg<sup style="font-size: 0.3em;">TM</sup></i> Energy Matching - System Admin</h1>
+            <p>Platform configuration</p>
+        </div>
+
+        <div class="back-link">
+            <a href="match.html">← Return to Energy Matching Tool</a>
+        </div>
+
+         <div class="user-info-badge">
+            <span class="tier" id="userTier"></span>
+            <span class="client" id="userClient"></span>
+            <button onclick="logout()" class="btn btn-secondary btn-small" style="margin-left: 15px;">Logout</button>
+        </div>
+
+        <div class="system-status">
+            <div class="status-item">
+                <span class="status-label">API Status</span>
+                <span class="status-value" id="apiStatus">
+                    <span class="loading"></span> Checking...
+                </span>
+            </div>
+            <div class="status-item">
+                <span class="status-label">Database</span>
+                <span class="status-value" id="dbStatus">
+                    <span class="loading"></span> Checking...
+                </span>
+            </div>
+            <div class="status-item">
+                <span class="status-label">Last Updated</span>
+                <span class="status-value" id="lastUpdate">
+                    <span class="loading"></span> Loading...
+                </span>
+            </div>
+        </div>
+
+        <div class="admin-grid">
+            <!-- SUPER ADMIN ONLY -->
+            <div class="admin-module" data-module-id="utilities" data-required-tier="superadmin">
+                <div class="module-header">
+                    <div class="module-title">Utility Registry</div>
+                    <div class="module-desc">Climate data &amp; HDD/COP values</div>
+                </div>
+                <div class="module-content">
+                    <div class="module-stats">
+                        <span>Registered: <span id="activeUtilities">-</span></span>
+                    </div>
+                    <div class="module-actions">
+                        <a href="utilities-admin.html" class="btn" id="utilitiesBtn">Configure</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SUPER ADMIN ONLY -->
+            <div class="admin-module" data-module-id="tariffs" data-required-tier="superadmin">
+                <div class="module-header">
+                    <div class="module-title">Tariff Library</div>
+                    <div class="module-desc">Rate class management</div>
+                </div>
+                <div class="module-content">
+                    <div class="module-stats">
+                        <span>Active Tariffs: <span id="activeTariffs">-</span></span>
+                        <span>Last Modified: <span id="tariffsModified">-</span></span>
+                    </div>
+                    <div class="module-actions">
+                        <a href="tariffs-admin.html" class="btn" id="tariffsBtn">Configure</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SUPER ADMIN ONLY -->
+            <div class="admin-module" data-module-id="solutions" data-required-tier="superadmin">
+                <div class="module-header">
+                    <div class="module-title">Solution Library</div>
+                    <div class="module-desc">Technology configurations</div>
+                </div>
+                <div class="module-content">
+                    <div class="module-stats">
+                        <span>Active Solutions: <span id="activeSolutions">-</span></span>
+                        <span>Config Version: <span id="solutionsVersion">-</span></span>
+                    </div>
+                    <div class="module-actions">
+                        <a href="solutions-admin.html" class="btn" id="solutionsBtn">Configure</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SUPER ADMIN ONLY -->
+            <div class="admin-module" data-module-id="incentives" data-required-tier="superadmin">
+                <div class="module-header">
+                    <div class="module-title">Incentive Library</div>
+                    <div class="module-desc">Financial program rules</div>
+                </div>
+                <div class="module-content">
+                    <div class="module-stats">
+                        <span>Active Programs: <span id="activeIncentives">-</span></span>
+                        <span>Coverage: <span id="incentiveCoverage">-</span></span>
+                    </div>
+                    <div class="module-actions">
+                        <a href="incentives-admin.html" class="btn" id="incentivesBtn">Configure</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CLIENT ADMIN + SUPER ADMIN -->
+            <div class="admin-module" data-module-id="questions" data-required-tier="client_admin">
+                <div class="module-header">
+                    <div class="module-title">Next Steps Q&A</div>
+                    <div class="module-desc">Data collection forms</div>
+                </div>
+                <div class="module-content">
+                    <div class="module-stats">
+                        <span>Question Sets: <span id="questionSets">-</span></span>
+                        <span>Total Questions: <span id="totalQuestions">-</span></span>
+                    </div>
+                    <div class="module-actions">
+                        <a href="questions-admin.html" class="btn" id="questionsBtn">Configure</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SUPER ADMIN ONLY -->
+            <div class="admin-module" data-module-id="state-rates" data-required-tier="superadmin">
+                <div class="module-header">
+                    <div class="module-title">State Rates</div>
+                    <div class="module-desc">Electric, gas, fuel &amp; COP by state</div>
+                </div>
+                <div class="module-content">
+                    <div class="module-actions">
+                        <a href="state-rates-admin.html" class="btn">View Rates</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SUPER ADMIN ONLY -->
+            <div class="admin-module" data-module-id="testing" data-required-tier="superadmin">
+                <div class="module-header">
+                    <div class="module-title">Utility Testing</div>
+                    <div class="module-desc">Automated rate class & incentive QA</div>
+                </div>
+                <div class="module-content">
+                    <div class="module-stats">
+                        <span>Run full analysis tests against any utility</span>
+                    </div>
+                    <div class="module-actions">
+                        <a href="testing2-admin.html" class="btn">Run Tests</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SUPER ADMIN ONLY -->
+            <div class="admin-module" data-module-id="partners" data-required-tier="superadmin">
+                <div class="module-header">
+                    <div class="module-title">Partners</div>
+                    <div class="module-desc">Onboard a new partner</div>
+                </div>
+                <div class="module-content">
+                    <div class="module-actions">
+                        <a href="partners-admin.html" class="btn" id="partnersBtn">Manage Partners</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SUPER ADMIN ONLY -->
+            <div class="admin-module" data-module-id="one-time-secrets" data-required-tier="superadmin">
+                <div class="module-header">
+                    <div class="module-title">One-Time Secrets</div>
+                    <div class="module-desc">Hand off a partner API token via a self-destructing link</div>
+                </div>
+                <div class="module-content">
+                    <div class="module-actions">
+                        <a href="one-time-secrets-admin.html" class="btn" id="oneTimeSecretsBtn">Generate Link</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PARTNER ADMIN + SUPER ADMIN -->
+            <div class="admin-module" data-module-id="clients" data-required-tier="partner_admin">
+                <div class="module-header">
+                    <div class="module-title">Clients</div>
+                    <div class="module-desc">Onboard a new client for your partner</div>
+                </div>
+                <div class="module-content">
+                    <div class="module-actions">
+                        <a href="clients-admin.html" class="btn" id="clientsBtn">Manage Clients</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CLIENT ADMIN + SUPER ADMIN -->
+            <div class="admin-module" data-module-id="users" data-required-tier="client_admin">
+                <div class="module-header">
+                    <div class="module-title">Users</div>
+                    <div class="module-desc">Add, edit, or remove logins</div>
+                </div>
+                <div class="module-content">
+                    <div class="module-actions">
+                        <a href="users-admin.html" class="btn" id="usersBtn">Manage Users</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="recent-activity">
+            <div class="activity-header">Recent System Activity</div>
+            <div id="activityList">
+                <div class="activity-item">
+                    <span class="loading"></span> Loading activity...
+                </div>
+            </div>
+        </div>
+
+        <div id="accessDenied" class="access-denied" style="display: none;">
+            <h2>⚠️ Access Denied</h2>
+            <p>You do not have permission to access the Solutions Administration page.</p>
+            <p>This page is only available to Super Admins and Client Admins.</p>
+            <p><a href="admin-dashboard.html">Return to System Dashboard</a></p>
+        </div>
+
+    </div>
+
+    <script>
+        // API base URL - automatically detect or fallback to localhost:8000
+        let systemData = {
+            apiOnline: false,
+            lastCheck: null
+        };
+
+        // Utility function for API calls
+        async function apiCall(endpoint) {
+            try {
+                const response = await authenticatedFetch(`${authState.API_BASE}${endpoint}`);
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+                return await response.json();
+            } catch (error) {
+                console.error(`API call failed for ${endpoint}:`, error);
+                throw error;
+            }
+        }
+
+        // Load system data
+        async function loadSystemData() {
+            const loadStartTime = Date.now();
+
+            try {
+                // Test API connectivity first
+                await apiCall('/health');
+                systemData.apiOnline = true;
+                systemData.lastCheck = new Date();
+
+                // Update API status
+                document.getElementById('apiStatus').innerHTML = '<span class="status-ok">Online</span>';
+                document.getElementById('dbStatus').innerHTML = '<span class="status-ok">Connected</span>';
+
+                // Load utilities and count rate classes
+                try {
+                    const utilities = await apiCall('/api/utilities');
+                    const totalRateClasses = utilities.reduce((sum, utility) => sum + utility.rate_classes.length, 0);
+                    document.getElementById('activeTariffs').textContent = totalRateClasses;
+                    document.getElementById('tariffsModified').textContent = 'Today';
+                } catch (error) {
+                    document.getElementById('activeTariffs').innerHTML = '<span class="error-text">Error</span>';
+                    console.error('Failed to load tariffs:', error);
+                }
+
+                // Load utilities registry count — superadmin-only endpoint,
+                // skip the call entirely for other tiers instead of letting
+                // it 403 (apiCall logs a console.error on any failure).
+                if (authState.userInfo.tier === 'superadmin') {
+                    try {
+                        const utilitiesConfig = await apiCall('/api/utilities-config');
+                        document.getElementById('activeUtilities').textContent = Object.keys(utilitiesConfig).length;
+                    } catch (error) {
+                        const el = document.getElementById('activeUtilities');
+                        if (el) el.textContent = '—';
+                    }
+                } else {
+                    const el = document.getElementById('activeUtilities');
+                    if (el) el.textContent = '—';
+                }
+
+                // Load solutions count
+                try {
+                    const solutions = await apiCall('/api/solutions');
+                    const solutionCount = Object.keys(solutions).length;
+                    document.getElementById('activeSolutions').textContent = solutionCount;
+                    document.getElementById('solutionsVersion').textContent = '1.0';
+                } catch (error) {
+                    document.getElementById('activeSolutions').innerHTML = '<span class="error-text">Error</span>';
+                    console.error('Failed to load solutions:', error);
+                }
+
+                // Load incentives count
+                try {
+                    const incentives = await apiCall('/api/incentives');
+                    const incentiveCount = Object.keys(incentives).length;
+                    document.getElementById('activeIncentives').textContent = incentiveCount;
+                    document.getElementById('incentiveCoverage').textContent = 'Regional';
+                } catch (error) {
+                    document.getElementById('activeIncentives').innerHTML = '<span class="error-text">Error</span>';
+                    console.error('Failed to load incentives:', error);
+                }
+
+                // Load questions data
+                try {
+                    const questions = await apiCall('/api/questions');
+                    const questionSets = Object.keys(questions).length;
+                    let totalQuestions = 0;
+                    Object.values(questions).forEach(questionSet => {
+                        if (Array.isArray(questionSet)) {
+                            totalQuestions += questionSet.length;
+                        }
+                    });
+                    document.getElementById('questionSets').textContent = questionSets;
+                    document.getElementById('totalQuestions').textContent = totalQuestions;
+                } catch (error) {
+                    document.getElementById('questionSets').innerHTML = '<span class="error-text">Error</span>';
+                    document.getElementById('totalQuestions').innerHTML = '<span class="error-text">Error</span>';
+                    console.error('Failed to load questions:', error);
+                }
+
+                // Update activity log
+                const loadTime = Date.now() - loadStartTime;
+                updateActivityLog([
+                    `System data refreshed (${loadTime}ms)`,
+                    'Configuration loaded successfully',
+                    'All modules synchronized',
+                    'Health check passed'
+                ]);
+
+            } catch (error) {
+                console.error('Error loading system data:', error);
+                systemData.apiOnline = false;
+
+                // Update status to show errors
+                document.getElementById('apiStatus').innerHTML = '<span class="status-error">Offline</span>';
+                document.getElementById('dbStatus').innerHTML = '<span class="status-error">Error</span>';
+
+                // Show error in stats
+                ['activeTariffs', 'activeSolutions', 'activeIncentives', 'questionSets', 'totalQuestions'].forEach(id => {
+                    const element = document.getElementById(id);
+                    if (element && element.textContent === '-') {
+                        element.innerHTML = '<span class="error-text">API Error</span>';
+                    }
+                });
+
+                // Disable action buttons when API is offline
+                ['utilitiesBtn', 'tariffsBtn', 'solutionsBtn', 'incentivesBtn', 'questionsBtn'].forEach(id => {
+                    const btn = document.getElementById(id);
+                    if (btn) {
+                        btn.classList.add('btn-disabled');
+                        btn.style.pointerEvents = 'none';
+                        btn.style.opacity = '0.5';
+                    }
+                });
+
+                updateActivityLog([
+                    'API connection failed',
+                    'System offline - check server status',
+                    'Configuration sync suspended'
+                ]);
+            }
+
+            // Always update the timestamp
+            document.getElementById('lastUpdate').textContent = new Date().toLocaleTimeString();
+        }
+
+        function updateActivityLog(activities) {
+            const activityList = document.getElementById('activityList');
+            const now = new Date();
+
+            activityList.innerHTML = activities.map((activity, index) => {
+                const timeAgo = index === 0 ? 'Just now' : `${index} minute${index > 1 ? 's' : ''} ago`;
+                return `
+                    <div class="activity-item">
+                        ${activity} <span class="activity-time">${timeAgo}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Initialize dashboard
+        async function initializeDashboard() {
+            // Added auth check at the very beginning
+            //if (!await checkPageAccess(['superadmin', 'client_admin', 'user'], false)) {
+            //    return;
+            //}
+            // Initialize auth and check access
+            const hasAccess = await initAuthenticatedPage(['superadmin', 'client_admin', 'partner_admin'], false);
+            if (!hasAccess) return;
+
+            // Added Filter dashboard tiles based on user tier
+            filterDashboardByTier();
+
+            console.log('Initializing Admin Dashboard...');
+
+            await loadSystemData();
+
+            // Set up periodic refresh every 30 seconds
+            setInterval(loadSystemData, 30000);
+
+            console.log('Dashboard initialized successfully');
+        }
+
+        function filterDashboardByTier() {
+            const tier = authState.userInfo.tier;
+
+            // Hide modules based on required tier
+            document.querySelectorAll('[data-required-tier]').forEach(module => {
+                const requiredTier = module.getAttribute('data-required-tier');
+
+                // Super admin sees everything
+                if (tier === 'superadmin') {
+                    module.style.display = 'block';
+                }
+                // Client admin and partner admin see client_admin tier modules
+                else if ((tier === 'client_admin' || tier === 'partner_admin') && requiredTier === 'client_admin') {
+                    module.style.display = 'block';
+                }
+                // Partner admin (but NOT client_admin) sees partner_admin tier modules
+                else if (tier === 'partner_admin' && requiredTier === 'partner_admin') {
+                    module.style.display = 'block';
+                }
+                // Hide superadmin-only modules from non-superadmins
+                else if (requiredTier === 'superadmin') {
+                    module.style.display = 'none';
+                }
+                // End users see no admin modules (but this page should block them entirely)
+                else {
+                    module.style.display = 'none';
+                }
+            });
+        }
+
+
+        // Load data when page loads
+        document.addEventListener('DOMContentLoaded', initializeDashboard);
+
+        // Handle page visibility changes to refresh when returning to tab
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden && systemData.lastCheck) {
+                const timeSinceLastCheck = Date.now() - systemData.lastCheck.getTime();
+                // Refresh if it's been more than 2 minutes since last check
+                if (timeSinceLastCheck > 120000) {
+                    loadSystemData();
+                }
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,151 @@
+<!-- batch-quick-ref.html -->
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Batch Upload Quick Reference</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; max-width: 900px; margin: 0 auto; }
+        .reference-card { border: 2px solid #0d9488; padding: 25px; background: #f0fdfa; border-radius: 8px; }
+        h1 { color: #0d9488; margin-top: 0; font-size: 1.8rem; }
+        h2 { color: #115e59; margin-top: 25px; margin-bottom: 15px; font-size: 1.3rem; }
+        .field-list { list-style: none; padding: 0; }
+        .field-list li { padding: 12px; margin: 8px 0; border-left: 4px solid #0d9488; padding-left: 15px; border-radius: 4px; }
+        .required { background-color: #fef2f2; border-left-color: #ef4444; }
+        .optional { background-color: #f5f5f5; border-left-color: #9ca3af; }
+        strong { color: #333; }
+        .example-box { background: #f4f4f4; padding: 20px; border-radius: 6px; overflow-x: auto; margin: 20px 0; }
+        .example-box pre { margin: 0; font-family: 'Courier New', monospace; font-size: 13px; line-height: 1.6; }
+        .alert { padding: 15px; background: #fff3e0; border-left: 4px solid #ff9800; border-radius: 4px; margin: 20px 0; }
+        .alert strong { color: #ff9800; }
+        .tip-box { padding: 15px; background: #e0f2f1; border-left: 4px solid #0d9488; border-radius: 4px; margin: 20px 0; }
+        .btn-print { float: right; padding: 10px 20px; background: #0d9488; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; }
+        .btn-print:hover { background: #115e59; }
+        @media print {
+            body { padding: 10px; }
+            .btn-print { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <button onclick="window.print()" class="btn-print">🖨️ Print This Page</button>
+    <div class="reference-card">
+        <h1>Batch Upload CSV Format - Quick Reference</h1>
+        <p style="color: #6b7280; font-size: 1.1rem;">Upload multiple facilities at once with CSV files</p>
+
+        <h2>CSV Column Order (Must Match Exactly)</h2>
+        <div class="example-box">
+            <pre>facility_name,annual_kwh,electric_utility,rate_class,peak_kw,sheddable_kw,gas_therms,gas_heating_pct,address,sort_code</pre>
+        </div>
+
+        <h2>Required Fields (Must Have Values)</h2>
+        <ul class="field-list">
+            <li class="required">
+                <strong>facility_name</strong> - Text - Company or facility name
+                <br><em style="color: #6b7280; font-size: 0.9em;">Example: "Acme Manufacturing"</em>
+            </li>
+            <li class="required">
+                <strong>annual_kwh</strong> - Number - Annual electricity consumption
+                <br><em style="color: #6b7280; font-size: 0.9em;">Example: 500000 (no commas)</em>
+            </li>
+            <li class="required">
+                <strong>electric_utility</strong> - Text - Utility provider name (must match exactly)
+                <br><em style="color: #6b7280; font-size: 0.9em;">Example: "Eversource (MA) – Western MA"</em>
+            </li>
+            <li class="required">
+                <strong>rate_class</strong> - Text - Utility rate classification
+                <br><em style="color: #6b7280; font-size: 0.9em;">Example: "G-2 (Medium General Service)"</em>
+            </li>
+            <li class="required">
+                <strong>peak_kw</strong> - Number - Peak demand in kilowatts
+                <br><em style="color: #6b7280; font-size: 0.9em;">Example: 125.5 (decimals OK)</em>
+            </li>
+        </ul>
+
+        <h2>Optional Fields (Can Be Empty or 0)</h2>
+        <ul class="field-list">
+            <li class="optional">
+                <strong>sheddable_kw</strong> - Number - Sheddable demand (default: 0)
+                <br><em style="color: #6b7280; font-size: 0.9em;">Cannot exceed peak_kw</em>
+            </li>
+            <li class="optional">
+                <strong>gas_therms</strong> - Number - Annual natural gas usage in therms/CCF (default: 0)
+                <br><em style="color: #6b7280; font-size: 0.9em;">Total gas usage before adjustment</em>
+            </li>
+            <li class="optional">
+                <strong>gas_heating_pct</strong> - Number - % of gas used for space heating & hot water (default: 100)
+                <br><em style="color: #6b7280; font-size: 0.9em;">Must be 0-100. Used to calculate heating-only therms</em>
+            </li>
+            <li class="optional">
+                <strong>address</strong> - Text - Facility address (default: empty)
+                <br><em style="color: #6b7280; font-size: 0.9em;">Optional but helpful for record-keeping</em>
+            </li>
+            <li class="optional">
+                <strong>sort_code</strong> - Text - Custom grouping code (default: empty)
+                <br><em style="color: #6b7280; font-size: 0.9em;">Example: "Q1-2025", "Northeast-Region" (max 50 chars)</em>
+                <br><em style="color: #0ea5e9; font-size: 0.9em;">💡 Tip: CSV values are kept. Batch upload form fills in blanks.</em>
+            </li>
+        </ul>
+
+        <h2>Complete Example (All Fields)</h2>
+        <div class="example-box">
+            <pre>facility_name,annual_kwh,electric_utility,rate_class,peak_kw,sheddable_kw,gas_therms,gas_heating_pct,address,sort_code
+Acme Manufacturing,500000,Eversource (MA) – Western MA,G-2 (Medium General Service),125.5,0,5000,80,123 Main St,Q1-2025
+Beta Logistics,750000,ComEd,ML,185.2,50,3000,100,456 Oak Ave,Q1-2025</pre>
+        </div>
+
+        <h2>Minimal Example (Required Fields Only)</h2>
+        <div class="example-box">
+            <pre>facility_name,annual_kwh,electric_utility,rate_class,peak_kw,sheddable_kw,gas_therms,gas_heating_pct,address,sort_code
+Acme Corp,500000,Eversource (MA) – Western MA,G-2 (Medium General Service),125.5,,,,,
+Beta Inc,750000,ComEd,ML,185.2,,,,,</pre>
+        </div>
+
+        <div class="alert">
+            <strong>⚠️ Important:</strong>
+            <ul style="margin: 10px 0 0 20px;">
+                <li>Column headers are <strong>case-sensitive</strong> and must match exactly</li>
+                <li>Required fields cannot be empty</li>
+                <li>Utility and rate class names must match <strong>exactly</strong> (copy from dropdown)</li>
+                <li>No commas in numbers: use 500000 not 500,000</li>
+            </ul>
+        </div>
+
+        <div class="tip-box">
+            <strong>💡 Tips for Success:</strong>
+            <ul style="margin: 10px 0 0 20px;">
+                <li><strong>Excel Users:</strong> Save As → "CSV UTF-8 (Comma delimited)"</li>
+                <li><strong>Getting Utility Names:</strong> Open Match page, copy exact spelling from dropdown</li>
+                <li><strong>Gas Analysis:</strong> Enter total therms, then percentage for heating (system calculates heating-only)</li>
+                <li><strong>Sort Codes:</strong> Use to group related facilities for easy comparison later
+                    <ul style="margin-top: 5px;">
+                        <li>CSV values are kept if present</li>
+                        <li>Batch upload form fills in any blanks</li>
+                        <li>Mix and match: some facilities with codes, others get batch code</li>
+                    </ul>
+                </li>
+            </ul>
+        </div>
+
+        <h2>Common Validation Errors</h2>
+        <div style="background: white; padding: 15px; border-radius: 6px; margin-top: 15px;">
+            <p><strong style="color: #ef4444;">❌ "Utility not found"</strong></p>
+            <p style="margin-left: 20px; color: #6b7280;">→ Copy utility name exactly from Match page dropdown (check dashes, spaces, parentheses)</p>
+
+            <p style="margin-top: 15px;"><strong style="color: #ef4444;">❌ "Rate class invalid for utility"</strong></p>
+            <p style="margin-left: 20px; color: #6b7280;">→ Each utility has different rate classes. Verify yours exists for that specific utility.</p>
+
+            <p style="margin-top: 15px;"><strong style="color: #ef4444;">❌ "sheddable_kw exceeds peak_kw"</strong></p>
+            <p style="margin-left: 20px; color: #6b7280;">→ Sheddable demand cannot be greater than peak demand</p>
+
+            <p style="margin-top: 15px;"><strong style="color: #ef4444;">❌ "gas_heating_pct must be 0-100"</strong></p>
+            <p style="margin-left: 20px; color: #6b7280;">→ Enter as whole number percentage (80 for 80%, not 0.8)</p>
+        </div>
+
+        <div style="margin-top: 30px; padding: 20px; background: white; border-radius: 6px; text-align: center;">
+            <p style="color: #0d9488; font-size: 1.1rem; font-weight: 600; margin: 0;">
+                Questions? The system validates everything before processing - fix any errors and re-upload!
+            </p>
+        </div>
+    </div>
+</body>
+</html>

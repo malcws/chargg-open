@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script>
+        (function () {
+            const urlApi = new URLSearchParams(location.search).get('api');
+            const isLocal = ['localhost', '127.0.0.1'].includes(location.hostname);
+            window.API_BASE = urlApi || (isLocal ? 'http://localhost:8000' : 'https://chargg-api.onrender.com');
+            console.log('API_BASE =', window.API_BASE);
+        })();
+    </script>
+    <script src="auth-core.js"></script>
+    <script src="nav.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Installer Manager</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0d9488 0%, #115e59 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        /* ── Navbar ─────────────────────────────────────────────────────── */
+        .navbar {
+            background: rgba(255,255,255,0.95);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(13,148,136,0.2);
+            position: sticky; top: 0; z-index: 100;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .nav-container {
+            max-width: 1400px; margin: 0 auto;
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 20px;
+        }
+        .nav-brand { font-size: 1.5rem; font-weight: 700; color: #0d9488; text-decoration: none; padding: 15px 0; }
+        .nav-brand img { height: 50px; max-width: 220px; object-fit: contain; cursor: pointer; margin-right: 10px; vertical-align: middle; }
+        .nav-menu { display: flex; list-style: none; }
+        .nav-link { display: block; padding: 20px 24px; color: #374151; text-decoration: none; font-weight: 500; transition: all 0.2s; border-bottom: 3px solid transparent; }
+        .nav-link:hover { color: #0d9488; background: rgba(13,148,136,0.05); }
+        .nav-link.active { color: #0d9488; border-bottom-color: #0d9488; background: rgba(13,148,136,0.08); }
+        .nav-toggle { display: none; background: none; border: none; font-size: 1.5rem; color: #0d9488; cursor: pointer; padding: 10px; }
+        @media (max-width: 768px) {
+            .nav-toggle { display: block; }
+            .nav-menu { position: fixed; left: -100%; top: 70px; flex-direction: column; background: white; width: 100%; transition: 0.3s; box-shadow: 0 10px 27px rgba(0,0,0,0.05); }
+            .nav-menu.active { left: 0; }
+        }
+
+        /* ── Layout ──────────────────────────────────────────────────────── */
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+        .header { text-align: center; color: white; margin-bottom: 24px; }
+        .header h1 { font-size: 2.2rem; font-weight: 600; margin-bottom: 6px; }
+        .header p { font-size: 1rem; opacity: 0.9; }
+
+        .card {
+            background: white; border-radius: 16px; padding: 24px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1); margin-bottom: 20px;
+        }
+
+        /* ── Client Selector ─────────────────────────────────────────────── */
+        .client-selector-bar {
+            background: #fef3c7; border: 2px solid #f59e0b;
+            border-radius: 12px; padding: 16px 20px;
+            display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+        .client-selector-bar label { font-weight: 600; color: #92400e; }
+        .client-selector-bar select {
+            padding: 8px 14px; border: 2px solid #f59e0b; border-radius: 8px;
+            font-size: 15px; min-width: 240px; background: white;
+        }
+        .source-badge {
+            font-size: 12px; padding: 3px 10px; border-radius: 20px;
+            font-weight: 600; letter-spacing: 0.3px;
+        }
+        .source-badge.network { background: #dbeafe; color: #1e40af; }
+        .source-badge.client  { background: #d1fae5; color: #065f46; }
+
+        /* ── Toolbar ─────────────────────────────────────────────────────── */
+        .toolbar {
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 16px; gap: 12px; flex-wrap: wrap;
+        }
+        .toolbar-left { display: flex; align-items: center; gap: 10px; }
+        .show-inactive-label { font-size: 14px; color: #6b7280; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+        .show-inactive-label input { cursor: pointer; }
+
+        /* ── Installer Table ─────────────────────────────────────────────── */
+        .installer-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        .installer-table th {
+            background: #f0fdfa; color: #0f766e; font-weight: 600;
+            padding: 10px 12px; text-align: left; border-bottom: 2px solid #ccfbf1;
+            white-space: nowrap;
+        }
+        .installer-table td { padding: 10px 12px; border-bottom: 1px solid #f1f5f9; vertical-align: top; }
+        .installer-table tr:hover td { background: #f8fafc; }
+        .installer-table tr.inactive td { opacity: 0.5; }
+
+        .stars { color: #f59e0b; letter-spacing: -1px; white-space: nowrap; }
+
+        .tag-list { display: flex; flex-wrap: wrap; gap: 4px; }
+        .tag {
+            font-size: 11px; padding: 2px 7px; border-radius: 10px;
+            background: #f0fdfa; color: #0f766e; border: 1px solid #ccfbf1;
+            white-space: nowrap;
+        }
+
+        .inactive-pill {
+            font-size: 11px; padding: 2px 8px; border-radius: 10px;
+            background: #fee2e2; color: #991b1b; font-weight: 500;
+        }
+        .active-pill {
+            font-size: 11px; padding: 2px 8px; border-radius: 10px;
+            background: #dcfce7; color: #166534; font-weight: 500;
+        }
+
+        /* ── Buttons ─────────────────────────────────────────────────────── */
+        .btn {
+            background: linear-gradient(135deg, #0d9488 0%, #115e59 100%);
+            color: white; border: none; padding: 10px 20px; border-radius: 8px;
+            font-size: 14px; font-weight: 600; cursor: pointer;
+            transition: transform 0.15s, box-shadow 0.15s;
+            white-space: nowrap;
+        }
+        .btn:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(13,148,136,0.3); }
+        .btn-sm { padding: 5px 12px; font-size: 13px; border-radius: 6px; }
+        .btn-secondary { background: linear-gradient(135deg, #64748b 0%, #475569 100%); }
+        .btn-secondary:hover { box-shadow: 0 6px 18px rgba(100,116,139,0.3); }
+        .btn-danger { background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%); }
+        .btn-danger:hover { box-shadow: 0 6px 18px rgba(220,38,38,0.3); }
+        .btn-ghost {
+            background: none; border: 1px solid #e5e7eb; color: #374151;
+            padding: 5px 11px; border-radius: 6px; font-size: 13px;
+            cursor: pointer; transition: border-color 0.15s, color 0.15s;
+            font-weight: 500;
+        }
+        .btn-ghost:hover { border-color: #0d9488; color: #0d9488; }
+        .btn-ghost.danger:hover { border-color: #dc2626; color: #dc2626; }
+
+        /* ── Empty state ─────────────────────────────────────────────────── */
+        .empty-state {
+            text-align: center; padding: 48px 20px; color: #9ca3af;
+        }
+        .empty-state .icon { font-size: 2.5rem; margin-bottom: 12px; }
+        .empty-state p { font-size: 15px; }
+        .empty-state small { font-size: 13px; margin-top: 6px; display: block; }
+
+        /* ── Alert ───────────────────────────────────────────────────────── */
+        .alert { padding: 11px 16px; border-radius: 8px; margin-bottom: 16px; font-size: 14px; }
+        .alert-error   { background: #fef2f2; border: 1px solid #ef4444; color: #991b1b; }
+        .alert-success { background: #ecfdf5; border: 1px solid #10b981; color: #065f46; }
+
+        /* ── Modal ───────────────────────────────────────────────────────── */
+        .modal {
+            display: none; position: fixed; inset: 0;
+            background: rgba(0,0,0,0.5); z-index: 1000;
+            overflow-y: auto; padding: 20px;
+        }
+        .modal-content {
+            background: white; border-radius: 16px; padding: 28px;
+            max-width: 680px; width: 100%; margin: 0 auto;
+            box-shadow: 0 25px 60px rgba(0,0,0,0.2);
+        }
+        .modal-header { margin-bottom: 22px; border-bottom: 1px solid #e5e7eb; padding-bottom: 16px; }
+        .modal-header h3 { font-size: 1.2rem; color: #111827; }
+        .modal-header p  { font-size: 13px; color: #6b7280; margin-top: 4px; }
+
+        .modal-footer {
+            display: flex; justify-content: flex-end; gap: 10px;
+            margin-top: 24px; padding-top: 16px; border-top: 1px solid #e5e7eb;
+            flex-wrap: wrap;
+        }
+
+        /* ── Form ────────────────────────────────────────────────────────── */
+        .form-grid {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 14px;
+        }
+        .form-grid .full { grid-column: 1 / -1; }
+
+        .form-group { display: flex; flex-direction: column; gap: 5px; }
+        .form-group label { font-size: 13px; font-weight: 600; color: #374151; }
+        .form-group input, .form-group select {
+            padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 6px;
+            font-size: 14px; color: #111827; transition: border-color 0.15s;
+        }
+        .form-group input:focus, .form-group select:focus {
+            outline: none; border-color: #0d9488; box-shadow: 0 0 0 2px rgba(13,148,136,0.1);
+        }
+        .form-group .hint { font-size: 11px; color: #9ca3af; margin-top: 2px; }
+        .form-group.optional label::after { content: ' (optional)'; font-weight: 400; color: #9ca3af; }
+
+        .section-divider {
+            grid-column: 1 / -1;
+            font-size: 11px; font-weight: 700; text-transform: uppercase;
+            letter-spacing: 0.8px; color: #9ca3af;
+            border-top: 1px solid #f1f5f9; padding-top: 14px; margin-top: 4px;
+        }
+
+        /* Lighter placeholder text so filled vs unfilled is obvious */
+        input::placeholder {
+            color: #c4c9d4;
+            opacity: 1;
+        }
+
+        /* checkbox groups */
+        .checkbox-group {
+            grid-column: 1 / -1;
+            border: 1px solid #e5e7eb; border-radius: 8px; padding: 12px;
+            max-height: 150px; overflow-y: auto;
+        }
+        .checkbox-group-label {
+            grid-column: 1 / -1;
+            font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 2px;
+        }
+        .checkbox-item {
+            display: flex; align-items: center; gap: 8px;
+            padding: 4px 0; cursor: pointer; font-size: 13px; color: #374151;
+        }
+        .checkbox-item input[type="checkbox"] { cursor: pointer; accent-color: #0d9488; }
+
+        /* star rating input */
+        .star-rating-input { display: flex; align-items: center; gap: 8px; }
+        .star-rating-input input { width: 70px; }
+
+        /* active toggle */
+        .toggle-row {
+            grid-column: 1 / -1;
+            display: flex; align-items: center; gap: 10px; padding: 6px 0;
+        }
+        .toggle-row label { font-size: 13px; font-weight: 600; color: #374151; cursor: pointer; }
+        input[type="checkbox"].toggle { width: 18px; height: 18px; accent-color: #0d9488; cursor: pointer; }
+
+        /* Delete confirmation */
+        .delete-confirm-box {
+            background: #fef2f2; border: 1px solid #fca5a5;
+            border-radius: 8px; padding: 14px; margin-top: 12px;
+        }
+        .delete-confirm-box p { font-size: 14px; color: #7f1d1d; }
+
+        @media (max-width: 640px) {
+            .form-grid { grid-template-columns: 1fr; }
+            .form-grid .full { grid-column: 1; }
+            .checkbox-group { grid-column: 1; }
+            .checkbox-group-label { grid-column: 1; }
+            .section-divider { grid-column: 1; }
+            .toggle-row { grid-column: 1; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Navbar -->
+<div id="nav-placeholder"></div>
+
+<div class="container">
+    <div class="header">
+        <h1><i>Chargg<sup style="font-size:0.3em;">TM</sup></i> Installer Manager</h1>
+        <p>Configure the installer network for each client</p>
+    </div>
+
+    <div id="alertContainer"></div>
+
+    <!-- Client Selector (superadmin only) -->
+    <div id="clientSelectorCard" style="display:none;">
+        <div class="client-selector-bar">
+            <label for="clientSelect">Managing installers for:</label>
+            <select id="clientSelect"></select>
+            <span id="sourceDescription" style="font-size:13px; color:#6b7280;"></span>
+        </div>
+    </div>
+
+    <!-- Installer List -->
+    <div class="card">
+        <div class="toolbar">
+            <div class="toolbar-left">
+                <h2 style="font-size:1.1rem; color:#111827;" id="listTitle">Installers</h2>
+                <span id="countBadge" style="font-size:12px; color:#6b7280; margin-left:4px;"></span>
+            </div>
+            <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+                <label class="show-inactive-label">
+                    <input type="checkbox" id="showInactive">
+                    Show inactive
+                </label>
+                <button class="btn" id="addInstallerBtn">+ Add Installer</button>
+            </div>
+        </div>
+
+        <div id="installerTableContainer">
+            <div class="empty-state">
+                <div class="icon">🔄</div>
+                <p>Loading installers…</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add / Edit Modal -->
+<div id="installerModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 id="modalTitle">Add Installer</h3>
+            <p id="modalSubtitle">All solution type and utility values must match their config files exactly.</p>
+        </div>
+
+        <div class="form-grid">
+
+            <div class="section-divider">Basic Information</div>
+
+            <div class="form-group full">
+                <label>Company Name</label>
+                <input type="text" id="f-name" placeholder="Northeast Solar Partners">
+            </div>
+
+            <div class="form-group">
+                <label>City</label>
+                <input type="text" id="f-city" placeholder="Boston">
+            </div>
+
+            <div class="form-group">
+                <label>State</label>
+                <input type="text" id="f-state" placeholder="MA" maxlength="2"
+                    style="text-transform:uppercase; width:70px;">
+                <span class="hint">2-letter abbreviation</span>
+            </div>
+
+            <div class="form-group optional full">
+                <label>Website</label>
+                <input type="url" id="f-website" placeholder="https://example.com">
+            </div>
+
+            <div class="section-divider">Primary Contact</div>
+
+            <div class="form-group">
+                <label>Contact Name</label>
+                <input type="text" id="f-contact-name" placeholder="Jane Smith">
+            </div>
+
+            <div class="form-group">
+                <label>Contact Email</label>
+                <input type="email" id="f-email" placeholder="quotes@installer.com">
+            </div>
+
+            <div class="section-divider">Backup Contact</div>
+
+            <div class="form-group optional">
+                <label>Backup Contact Name</label>
+                <input type="text" id="f-backup-contact-name" placeholder="John Doe">
+            </div>
+
+            <div class="form-group optional">
+                <label>Backup Email</label>
+                <input type="email" id="f-backup-email" placeholder="backup@installer.com">
+            </div>
+
+            <div class="section-divider">Profile</div>
+
+            <div class="form-group optional full">
+                <label>Description for Drop-Down<span style="font-weight:400; color:#9ca3af; font-size:11px;">max 60 characters</span></label>
+                <input type="text" id="f-description" maxlength="60"
+                    placeholder="Leading commercial solar installer in New England">
+                <span class="hint" id="f-description-count" style="text-align:right;">0 / 60</span>
+            </div>
+
+            <div class="form-group">
+                <label>Install Count</label>
+                <input type="text" id="f-install-count" placeholder="Over 200">
+                <span class="hint">e.g. "47" or "Over 500"</span>
+            </div>
+
+            <div class="form-group">
+                <label>Star Rating</label>
+                <div class="star-rating-input">
+                    <input type="number" id="f-star-rating" min="1" max="5" step="0.5" placeholder="4.5">
+                    <span style="font-size:13px; color:#9ca3af;">/ 5.0</span>
+                </div>
+                <span class="hint">1.0 – 5.0, half steps</span>
+            </div>
+
+            <div class="section-divider">Solution Types</div>
+
+            <div class="checkbox-group-label">
+                Solution types this installer handles
+                <span style="font-weight:400; color:#9ca3af; font-size:12px;"> — must match your solutions_config.json keys</span>
+            </div>
+            <div class="checkbox-group" id="solutionCheckboxes">
+                <div style="color:#9ca3af; font-size:13px;">Loading solutions…</div>
+            </div>
+
+            <div class="section-divider">Utilities</div>
+
+            <div class="checkbox-group-label" style="display:flex; align-items:center; justify-content:space-between;">
+                <span>Utilities this installer serves
+                    <span style="font-weight:400; color:#9ca3af; font-size:12px;"> — must match utilities.json keys</span>
+                </span>
+                <label style="font-size:12px; font-weight:500; color:#0d9488; cursor:pointer; display:flex; align-items:center; gap:4px;">
+                    <input type="checkbox" id="selectAllUtilities" style="accent-color:#0d9488; cursor:pointer;">
+                    Select all
+                </label>
+            </div>
+            <div class="checkbox-group" id="utilityCheckboxes">
+                <div style="color:#9ca3af; font-size:13px;">Loading utilities…</div>
+            </div>
+
+            <div class="section-divider">Status</div>
+
+            <div class="toggle-row">
+                <input type="checkbox" class="toggle" id="f-is-active" checked>
+                <label for="f-is-active">Active (visible in quote requests)</label>
+            </div>
+
+        </div>
+
+        <div class="modal-footer">
+            <button class="btn btn-secondary" id="cancelModalBtn">Cancel</button>
+            <button class="btn" id="saveInstallerBtn">Save Installer</button>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div id="deleteModal" class="modal">
+    <div class="modal-content" style="max-width:460px;">
+        <div class="modal-header">
+            <h3>Deactivate Installer?</h3>
+            <p>The installer will be hidden from quote requests but not permanently deleted.</p>
+        </div>
+        <div class="delete-confirm-box">
+            <p id="deleteInstallerName" style="font-weight:600; font-size:15px; margin-bottom:4px;"></p>
+            <p id="deleteInstallerDetails" style="color:#991b1b;"></p>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" id="cancelDeleteBtn">Cancel</button>
+            <button class="btn btn-danger" id="confirmDeleteBtn">Deactivate</button>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+
+    const authenticated = await initAuthenticatedPage(
+        ['superadmin', 'client_admin'],
+        false
+    );
+    if (!authenticated) return;
+    initNav(authState.userInfo.tier); // now applies this user's own client branding internally
+
+    // ── State ──────────────────────────────────────────────────────────────
+    let selectedClientId = authState.userInfo.tier === 'superadmin' ? '_network' : authState.userInfo.client_scope;
+    let allInstallers   = [];
+    let availableUtils  = [];
+    let availableSols   = [];
+    let editingId       = null;  // null = new, string = editing existing
+    let pendingDeleteId = null;
+
+    // ── Client selector (superadmin only) ──────────────────────────────────
+    async function initClientSelector() {
+        if (authState.userInfo.tier !== 'superadmin') return;
+
+        document.getElementById('clientSelectorCard').style.display = 'block';
+        const sel = document.getElementById('clientSelect');
+
+        // First option: Sustaine shared network
+        sel.innerHTML = '<option value="_network">Sustaine Network (Shared)</option>';
+
+        try {
+            const r = await authenticatedFetch(`${authState.API_BASE}/api/clients`);
+            if (r.ok) {
+                const clients = await r.json();
+                clients.forEach(c => {
+                    const opt = document.createElement('option');
+                    opt.value = c.client_id;
+                    opt.textContent = `${c.name || c.client_id} — custom installers`;
+                    sel.appendChild(opt);
+                });
+            }
+        } catch(e) { console.error('Could not load clients', e); }
+
+        sel.value = selectedClientId;
+        sel.addEventListener('change', () => {
+            selectedClientId = sel.value;
+            refreshAll();
+        });
+    }
+
+    function updateSourceDescription() {
+        const el = document.getElementById('sourceDescription');
+        const title = document.getElementById('listTitle');
+        if (selectedClientId === '_network') {
+            el.textContent = 'Shared across all clients unless overridden';
+            title.textContent = 'Sustaine Network Installers';
+        } else {
+            const sel = document.getElementById('clientSelect');
+            const label = sel ? sel.options[sel.selectedIndex]?.text?.split(' —')[0] : selectedClientId;
+            el.textContent = 'Client-specific. Falls back to Sustaine network when no match.';
+            title.textContent = `${label} Installers`;
+        }
+    }
+
+    // ── Load utilities ─────────────────────────────────────────────────────
+    async function loadUtilities() {
+        try {
+            const r = await authenticatedFetch(`${authState.API_BASE}/api/utility-names`);
+            if (r.ok) {
+                const d = await r.json();
+                availableUtils = d.utilities || [];
+            }
+        } catch(e) { console.error('Could not load utilities', e); }
+    }
+
+    // ── Load solutions for current client ──────────────────────────────────
+    async function loadSolutions() {
+        // For shared network, use the client_id "default" for solutions
+        const solClientId = selectedClientId === '_network' ? 'default' : selectedClientId;
+        try {
+            const r = await authenticatedFetch(
+                `${authState.API_BASE}/api/installer-solutions/${encodeURIComponent(solClientId)}`
+            );
+            if (r.ok) {
+                const d = await r.json();
+                availableSols = d.solutions || [];
+            }
+        } catch(e) { console.error('Could not load solutions', e); }
+    }
+
+    // ── Load installers ────────────────────────────────────────────────────
+    async function loadInstallers() {
+        const container = document.getElementById('installerTableContainer');
+        container.innerHTML = '<div class="empty-state"><div class="icon">🔄</div><p>Loading…</p></div>';
+
+        try {
+            let url = `${authState.API_BASE}/api/installers/manage`;
+            if (authState.userInfo.tier === 'superadmin') {
+                url += `?client_id=${encodeURIComponent(selectedClientId)}`;
+            }
+            const r = await authenticatedFetch(url);
+            if (!r.ok) throw new Error('Failed to load installers');
+            const d = await r.json();
+            allInstallers = d.installers || [];
+            renderTable();
+        } catch(e) {
+            container.innerHTML = `<div class="alert alert-error">Could not load installers: ${e.message}</div>`;
+        }
+    }
+
+    // ── Render table ───────────────────────────────────────────────────────
+    function renderTable() {
+        const showInactive = document.getElementById('showInactive').checked;
+        const visible = showInactive ? allInstallers : allInstallers.filter(i => i.is_active !== false);
+
+        document.getElementById('countBadge').textContent =
+            `(${visible.length} shown${!showInactive && allInstallers.length !== visible.length
+                ? `, ${allInstallers.length - visible.length} inactive hidden` : ''})`;
+
+        const container = document.getElementById('installerTableContainer');
+
+        if (visible.length === 0) {
+            container.innerHTML = `
+                <div class="empty-state">
+                    <div class="icon">📋</div>
+                    <p>No installers configured yet.</p>
+                    <small>Click <strong>+ Add Installer</strong> to create the first one.</small>
+                </div>`;
+            return;
+        }
+
+        const rows = visible.map(inst => {
+            const stars  = renderStars(inst.star_rating);
+            const solTags = (inst.solution_types || []).map(s =>
+                `<span class="tag">${escHtml(s)}</span>`).join('');
+            const utTags  = (inst.utilities || []).map(u =>
+                `<span class="tag">${escHtml(u)}</span>`).join('');
+            const activePill = inst.is_active !== false
+                ? '<span class="active-pill">Active</span>'
+                : '<span class="inactive-pill">Inactive</span>';
+
+            return `
+            <tr class="${inst.is_active === false ? 'inactive' : ''}">
+                <td>
+                    <div style="font-weight:600; color:#111827;">${escHtml(inst.name)}</div>
+                    <div style="font-size:12px; color:#6b7280; margin-top:2px;">${escHtml(inst.city)}, ${escHtml(inst.state)}</div>
+                    ${inst.website ? `<a href="${escHtml(inst.website)}" target="_blank"
+                        style="font-size:11px; color:#0d9488;">↗ website</a>` : ''}
+                </td>
+                <td>
+                    <div style="font-size:13px;">${escHtml(inst.contact_name || '—')}</div>
+                    <div style="font-size:11px; color:#6b7280;">${escHtml(inst.email || '')}</div>
+                    ${inst.backup_contact_name ? `<div style="font-size:11px; color:#9ca3af; margin-top:2px;">
+                        +${escHtml(inst.backup_contact_name)}</div>` : ''}
+                </td>
+                <td>
+                    <div class="tag-list">${solTags || '<span style="color:#9ca3af;font-size:12px;">none</span>'}</div>
+                </td>
+                <td>
+                    <div class="tag-list">${utTags || '<span style="color:#9ca3af;font-size:12px;">none</span>'}</div>
+                </td>
+                <td>
+                    <div class="stars">${stars}</div>
+                    <div style="font-size:11px; color:#6b7280; margin-top:2px;">${inst.install_count || '—'}</div>
+                </td>
+                <td>${activePill}</td>
+                <td>
+                    <div style="display:flex; gap:6px;">
+                        <button class="btn-ghost" onclick="openEditModal('${escHtml(inst.id)}')">Edit</button>
+                        <button class="btn-ghost danger" onclick="openDeleteModal('${escHtml(inst.id)}')">
+                            ${inst.is_active === false ? 'Delete' : 'Deactivate'}
+                        </button>
+                    </div>
+                </td>
+            </tr>`;
+        }).join('');
+
+        container.innerHTML = `
+            <table class="installer-table">
+                <thead>
+                    <tr>
+                        <th>Installer</th>
+                        <th>Contact</th>
+                        <th>Solutions</th>
+                        <th>Utilities</th>
+                        <th>Rating</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>${rows}</tbody>
+            </table>`;
+    }
+
+    // ── Checkbox builders ──────────────────────────────────────────────────
+    function buildCheckboxes(containerId, items, selected = []) {
+        const box = document.getElementById(containerId);
+        if (!items.length) {
+            box.innerHTML = '<span style="color:#9ca3af;font-size:13px;">None available</span>';
+            return;
+        }
+        box.innerHTML = items.map(item => `
+            <label class="checkbox-item">
+                <input type="checkbox" value="${escHtml(item)}"
+                    ${selected.includes(item) ? 'checked' : ''}>
+                ${escHtml(item)}
+            </label>`).join('');
+    }
+
+    function getChecked(containerId) {
+        return Array.from(
+            document.querySelectorAll(`#${containerId} input[type=checkbox]:checked`)
+        ).map(cb => cb.value);
+    }
+
+    // ── Open Add modal ─────────────────────────────────────────────────────
+    function openAddModal() {
+        editingId = null;
+        document.getElementById('modalTitle').textContent = 'Add Installer';
+        document.getElementById('modalSubtitle').textContent =
+            'New installer will be saved to the ' +
+            (selectedClientId === '_network' ? 'Sustaine shared network' : 'client installer list') + '.';
+
+        // Clear form
+        ['f-name','f-city','f-state','f-website','f-contact-name','f-email',
+         'f-backup-contact-name','f-backup-email','f-install-count','f-star-rating','f-description']
+            .forEach(id => { const el = document.getElementById(id); if(el) el.value = ''; });
+        document.getElementById('f-description-count').textContent = '0 / 60';
+        document.getElementById('f-is-active').checked = true;
+
+        buildCheckboxes('solutionCheckboxes', availableSols, []);
+        buildCheckboxes('utilityCheckboxes', availableUtils, []);
+
+        document.getElementById('installerModal').style.display = 'block';
+        document.getElementById('f-name').focus();
+    }
+
+    // ── Open Edit modal ────────────────────────────────────────────────────
+    window.openEditModal = function(installerId) {
+        const inst = allInstallers.find(i => i.id === installerId);
+        if (!inst) return;
+        editingId = installerId;
+
+        document.getElementById('modalTitle').textContent = `Edit: ${inst.name}`;
+        document.getElementById('modalSubtitle').textContent = `ID: ${inst.id}`;
+
+        document.getElementById('f-name').value         = inst.name || '';
+        document.getElementById('f-city').value         = inst.city || '';
+        document.getElementById('f-state').value        = (inst.state || '').toUpperCase();
+        document.getElementById('f-website').value      = inst.website || '';
+        document.getElementById('f-contact-name').value = inst.contact_name || '';
+        document.getElementById('f-email').value        = inst.email || '';
+        document.getElementById('f-backup-contact-name').value = inst.backup_contact_name || '';
+        document.getElementById('f-backup-email').value = inst.backup_email || '';
+        document.getElementById('f-install-count').value = inst.install_count || '';
+        document.getElementById('f-star-rating').value  = inst.star_rating || '';
+        document.getElementById('f-description').value = inst.description || '';
+        document.getElementById('f-description-count').textContent =
+            `${(inst.description || '').length} / 60`;
+        document.getElementById('f-is-active').checked  = inst.is_active !== false;
+
+        buildCheckboxes('solutionCheckboxes', availableSols, inst.solution_types || []);
+        buildCheckboxes('utilityCheckboxes',  availableUtils, inst.utilities || []);
+
+        document.getElementById('installerModal').style.display = 'block';
+        document.getElementById('f-name').focus();
+    };
+
+    // ── Save installer ─────────────────────────────────────────────────────
+    async function saveInstaller() {
+        const name = document.getElementById('f-name').value.trim();
+        const city = document.getElementById('f-city').value.trim();
+        const state = document.getElementById('f-state').value.trim().toUpperCase();
+
+        if (!name) { showAlert('Company name is required.', 'error'); return; }
+        if (!city) { showAlert('City is required.', 'error'); return; }
+        if (!state || state.length !== 2 || !/^[A-Z]{2}$/.test(state)) {
+            showAlert('State must be a 2-letter US abbreviation (e.g. MA).', 'error'); return;
+        }
+        const email = document.getElementById('f-email').value.trim();
+        if (!email) { showAlert('Contact email is required.', 'error'); return; }
+
+        const starRaw = document.getElementById('f-star-rating').value;
+        const starRating = starRaw ? parseFloat(starRaw) : null;
+        if (starRating !== null && (starRating < 1 || starRating > 5)) {
+            showAlert('Star rating must be between 1.0 and 5.0.', 'error'); return;
+        }
+
+        const payload = {
+            name,
+            city,
+            state,
+            website:              document.getElementById('f-website').value.trim() || null,
+            contact_name:         document.getElementById('f-contact-name').value.trim() || null,
+            email,
+            backup_contact_name:  document.getElementById('f-backup-contact-name').value.trim() || null,
+            backup_email:         document.getElementById('f-backup-email').value.trim() || null,
+            install_count:        document.getElementById('f-install-count').value.trim() || null,
+            star_rating:          starRating,
+            description:          document.getElementById('f-description').value.trim() || null,
+            solution_types:       getChecked('solutionCheckboxes'),
+            utilities:            getChecked('utilityCheckboxes'),
+            is_active:            document.getElementById('f-is-active').checked
+        };
+
+        const btn = document.getElementById('saveInstallerBtn');
+        btn.disabled = true; btn.textContent = 'Saving…';
+
+        try {
+            let url, method;
+            if (editingId) {
+                url    = `${authState.API_BASE}/api/installers/manage/${encodeURIComponent(editingId)}`;
+                method = 'PUT';
+            } else {
+                url    = `${authState.API_BASE}/api/installers/manage`;
+                method = 'POST';
+            }
+            if (authState.userInfo.tier === 'superadmin') {
+                url += (url.includes('?') ? '&' : '?') +
+                       `client_id=${encodeURIComponent(selectedClientId)}`;
+            }
+
+            const r = await authenticatedFetch(url, {
+                method,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (!r.ok) {
+                const err = await r.json();
+                throw new Error(err.detail || 'Save failed');
+            }
+
+            closeInstallerModal();
+            showAlert(editingId ? 'Installer updated.' : 'Installer added.', 'success');
+            await loadInstallers();
+
+        } catch(e) {
+            showAlert(`Save failed: ${e.message}`, 'error');
+        } finally {
+            btn.disabled = false; btn.textContent = 'Save Installer';
+        }
+    }
+
+    // ── Delete / deactivate ────────────────────────────────────────────────
+    window.openDeleteModal = function(installerId) {
+        const inst = allInstallers.find(i => i.id === installerId);
+        if (!inst) return;
+        pendingDeleteId = installerId;
+        document.getElementById('deleteInstallerName').textContent = inst.name;
+        document.getElementById('deleteInstallerDetails').textContent =
+            `${inst.city}, ${inst.state} · Solutions: ${(inst.solution_types || []).join(', ') || 'none'}`;
+        document.getElementById('deleteModal').style.display = 'block';
+    };
+
+    async function executeDelete() {
+        if (!pendingDeleteId) return;
+        const btn = document.getElementById('confirmDeleteBtn');
+        btn.disabled = true; btn.textContent = 'Deactivating…';
+
+        try {
+            let url = `${authState.API_BASE}/api/installers/manage/${encodeURIComponent(pendingDeleteId)}`;
+            if (authState.userInfo.tier === 'superadmin') {
+                url += `?client_id=${encodeURIComponent(selectedClientId)}`;
+            }
+            const r = await authenticatedFetch(url, { method: 'DELETE' });
+            if (!r.ok) throw new Error('Delete failed');
+
+            closeDeleteModal();
+            showAlert('Installer deactivated.', 'success');
+            await loadInstallers();
+
+        } catch(e) {
+            showAlert(`Failed: ${e.message}`, 'error');
+        } finally {
+            btn.disabled = false; btn.textContent = 'Deactivate';
+        }
+    }
+
+    // ── Modal helpers ──────────────────────────────────────────────────────
+    function closeInstallerModal() {
+        document.getElementById('installerModal').style.display = 'none';
+        editingId = null;
+    }
+    function closeDeleteModal() {
+        document.getElementById('deleteModal').style.display = 'none';
+        pendingDeleteId = null;
+    }
+
+    window.addEventListener('click', e => {
+        if (e.target === document.getElementById('installerModal'))  closeInstallerModal();
+        if (e.target === document.getElementById('deleteModal'))     closeDeleteModal();
+    });
+
+    // ── Alerts ─────────────────────────────────────────────────────────────
+    function showAlert(msg, type = 'success') {
+        const c = document.getElementById('alertContainer');
+        const div = document.createElement('div');
+        div.className = `alert alert-${type}`;
+        div.innerHTML = `<strong>${type === 'error' ? 'Error' : 'Success'}:</strong> ${msg}`;
+        c.appendChild(div);
+        setTimeout(() => { if (div.parentNode) div.remove(); }, 4000);
+    }
+
+    // ── Utilities ──────────────────────────────────────────────────────────
+    function renderStars(rating) {
+        if (!rating) return '—';
+        const full = Math.floor(rating);
+        const half = (rating % 1) >= 0.5 ? 1 : 0;
+        const empty = 5 - full - half;
+        return '★'.repeat(full) + (half ? '½' : '') + '☆'.repeat(empty);
+    }
+    function escHtml(s) {
+        return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    // ── Full refresh ───────────────────────────────────────────────────────
+    async function refreshAll() {
+        updateSourceDescription();
+        await loadSolutions();
+        await loadInstallers();
+    }
+
+    // ── State input uppercase ──────────────────────────────────────────────
+    document.getElementById('f-state').addEventListener('input', function() {
+        this.value = this.value.toUpperCase();
+    });
+
+    document.getElementById('f-description').addEventListener('input', function() {
+        document.getElementById('f-description-count').textContent =
+            `${this.value.length} / 100`;
+    });
+
+    // ── Event listeners ────────────────────────────────────────────────────
+    document.getElementById('addInstallerBtn').addEventListener('click', openAddModal);
+    document.getElementById('saveInstallerBtn').addEventListener('click', saveInstaller);
+    document.getElementById('cancelModalBtn').addEventListener('click', closeInstallerModal);
+    document.getElementById('cancelDeleteBtn').addEventListener('click', closeDeleteModal);
+    document.getElementById('confirmDeleteBtn').addEventListener('click', executeDelete);
+    document.getElementById('showInactive').addEventListener('change', renderTable);
+
+    document.getElementById('selectAllUtilities').addEventListener('change', function() {
+        const checkboxes = document.querySelectorAll('#utilityCheckboxes input[type="checkbox"]');
+        checkboxes.forEach(cb => cb.checked = this.checked);
+    });
+
+    // Keep Select All in sync if individual boxes are toggled
+    document.getElementById('utilityCheckboxes').addEventListener('change', function() {
+        const all     = this.querySelectorAll('input[type="checkbox"]');
+        const checked = this.querySelectorAll('input[type="checkbox"]:checked');
+        document.getElementById('selectAllUtilities').checked = all.length === checked.length;
+        document.getElementById('selectAllUtilities').indeterminate =
+            checked.length > 0 && checked.length < all.length;
+    });
+
+    // ── Init ───────────────────────────────────────────────────────────────
+    await initClientSelector();
+    await loadUtilities();
+    await refreshAll();
+});
+</script>
+</body>
+</html>

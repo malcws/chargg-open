@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="auth-core.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Partners — Chargg Admin</title>
+    <link rel="stylesheet" href="admin-theme.css">
+    <style>
+        .container { max-width: 640px; }
+        .hint {
+            font-size: 0.8rem;
+            color: #94a3b8;
+            margin-top: 4px;
+        }
+        #result {
+            display: none;
+            margin-top: 20px;
+        }
+        #result code {
+            background: #1a1f2e;
+            padding: 2px 6px;
+            border-radius: 4px;
+            color: #6ee7b7;
+        }
+        #existingPartners {
+            margin-bottom: 20px;
+        }
+        #existingPartners select {
+            display: block;
+            width: 100%;
+            margin-top: 8px;
+            padding: 8px 10px;
+            border: 1px solid #4a5568;
+            border-radius: 4px;
+            background: #1a1f2e;
+            color: #e2e8f0;
+            font-size: 0.95rem;
+        }
+        #utilitiesList {
+            max-height: 220px;
+            overflow-y: auto;
+            border: 1px solid #4a5568;
+            border-radius: 4px;
+            padding: 10px 12px;
+            background: #1a1f2e;
+        }
+        #utilitiesList label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 3px 0;
+            font-weight: normal;
+            color: #e2e8f0;
+        }
+        /* admin-theme.css's .form-group input rule (width:100%, padded box)
+           otherwise applies to these checkboxes too, stretching them into
+           full-width boxes and throwing off alignment with their label text. */
+        #utilitiesList input[type="checkbox"],
+        .checkbox-row input[type="checkbox"] {
+            width: auto;
+            flex: 0 0 auto;
+            padding: 0;
+            margin: 0;
+        }
+        .checkbox-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="back-link"><a href="admin-dashboard.html">&larr; Back to Admin Dashboard</a></div>
+
+        <div class="header">
+            <h1>Manage Partners</h1>
+            <p id="subhead">Onboard a new partner.</p>
+        </div>
+
+        <div id="existingPartners" style="display:none;">
+            <strong>Existing partners</strong>
+            <select id="existingPartnersSelect">
+                <option value="">— Select an existing partner —</option>
+            </select>
+        </div>
+
+        <div class="card">
+            <div class="card-content">
+                <div id="formAlert" class="alert" style="display:none;"></div>
+
+                <form id="partnerForm">
+                    <div class="form-group">
+                        <label for="partnerId">Partner ID</label>
+                        <input type="text" id="partnerId" required placeholder="acme_solar">
+                        <div class="hint" id="partnerIdHint">Letters, digits, underscores, and hyphens only. If this matches an existing partner, its details load below for editing.</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="name">Name</label>
+                        <input type="text" id="name" required placeholder="Acme Solar Partners">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="contact">Contact (optional)</label>
+                        <input type="text" id="contact" placeholder="ops@acmesolar.com">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="notes">Notes (optional)</label>
+                        <textarea id="notes" rows="2" placeholder="Anything worth remembering about this partner"></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="checkbox-row">
+                            <input type="checkbox" id="allUtilities">
+                            All utilities
+                        </label>
+                        <div class="hint">Required: check this, or pick at least one utility below. This is a ceiling over every client under this partner — even one with its own "All utilities" is capped down to whatever you choose here.</div>
+                    </div>
+
+                    <div class="form-group" id="utilitiesGroup">
+                        <label>Allowed utilities</label>
+                        <div id="utilitiesList"></div>
+                    </div>
+
+                    <div style="display:flex; gap:10px; align-items:center;">
+                        <button type="submit" class="btn btn-primary" id="submitBtn">Create Partner</button>
+                        <button type="button" class="btn btn-danger" id="toggleActiveBtn" style="display:none;">Deactivate Partner</button>
+                    </div>
+                </form>
+
+                <div id="result" class="alert alert-success">
+                    <strong id="resultHeading">Partner created.</strong>
+                    <div class="hint" id="resultHint"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let existingPartnerId = null; // non-null => form is in "update" mode for this partner_id
+        let existingPartnerActive = true; // active state of the partner currently loaded for editing
+
+        function showAlert(message, type = 'error') {
+            const el = document.getElementById('formAlert');
+            el.className = `alert alert-${type}`;
+            el.textContent = message;
+            el.style.display = 'block';
+        }
+
+        function hideAlert() {
+            document.getElementById('formAlert').style.display = 'none';
+        }
+
+        async function loadUtilitiesCatalog() {
+            try {
+                const resp = await authenticatedFetch(`${authState.API_BASE}/api/admin/utilities-catalog`);
+                if (!resp.ok) return;
+                const utilities = await resp.json();
+                const container = document.getElementById('utilitiesList');
+                container.innerHTML = '';
+                utilities.forEach(u => {
+                    const label = document.createElement('label');
+                    const checkbox = document.createElement('input');
+                    checkbox.type = 'checkbox';
+                    checkbox.value = u;
+                    checkbox.className = 'utility-checkbox';
+                    label.appendChild(checkbox);
+                    label.appendChild(document.createTextNode(u));
+                    container.appendChild(label);
+                });
+            } catch (err) {
+                console.error('Failed to load utilities catalog:', err);
+            }
+        }
+
+        function setUtilityCheckboxes(allowed) {
+            const allowedSet = new Set(allowed || []);
+            document.querySelectorAll('.utility-checkbox').forEach(cb => {
+                cb.checked = allowedSet.has(cb.value);
+            });
+        }
+
+        function getCheckedUtilities() {
+            return Array.from(document.querySelectorAll('.utility-checkbox:checked')).map(cb => cb.value);
+        }
+
+        function updateAllUtilitiesUI() {
+            const all = document.getElementById('allUtilities').checked;
+            document.getElementById('utilitiesGroup').style.display = all ? 'none' : 'block';
+        }
+
+        document.getElementById('allUtilities').addEventListener('change', updateAllUtilitiesUI);
+
+        async function loadExistingPartners() {
+            try {
+                const resp = await authenticatedFetch(`${authState.API_BASE}/api/admin/partners`);
+                if (!resp.ok) return;
+                const partners = await resp.json();
+                if (!partners.length) return;
+                const select = document.getElementById('existingPartnersSelect');
+                select.innerHTML = '<option value="">— Select an existing partner —</option>';
+                partners.forEach(p => {
+                    const option = document.createElement('option');
+                    option.value = p.partner_id;
+                    option.textContent = (p.name || p.partner_id) + (p.active === false ? ' (inactive)' : '');
+                    select.appendChild(option);
+                });
+                document.getElementById('existingPartners').style.display = 'block';
+            } catch (err) {
+                console.error('Failed to load existing partners:', err);
+            }
+        }
+
+        function clearFormExceptPartnerId() {
+            document.getElementById('name').value = '';
+            document.getElementById('contact').value = '';
+            document.getElementById('notes').value = '';
+            document.getElementById('allUtilities').checked = false;
+            setUtilityCheckboxes([]);
+            updateAllUtilitiesUI();
+            existingPartnerActive = true;
+        }
+
+        function updateModeUI() {
+            const toggleBtn = document.getElementById('toggleActiveBtn');
+            if (existingPartnerId) {
+                document.getElementById('subhead').textContent = existingPartnerActive
+                    ? `Editing ${existingPartnerId}.`
+                    : `Editing ${existingPartnerId} (inactive).`;
+                document.getElementById('submitBtn').textContent = 'Update Partner';
+                document.getElementById('partnerId').readOnly = true;
+                document.getElementById('partnerIdHint').textContent =
+                    'Locked while editing an existing partner — renaming a partner isn\'t supported here.';
+                toggleBtn.style.display = 'inline-block';
+                toggleBtn.textContent = existingPartnerActive ? 'Deactivate Partner' : 'Reactivate Partner';
+                toggleBtn.className = existingPartnerActive ? 'btn btn-danger' : 'btn btn-secondary';
+            } else {
+                document.getElementById('subhead').textContent = 'Onboard a new partner.';
+                document.getElementById('submitBtn').textContent = 'Create Partner';
+                document.getElementById('partnerId').readOnly = false;
+                document.getElementById('partnerIdHint').textContent =
+                    'Letters, digits, underscores, and hyphens only. If this matches an existing partner, its details load below for editing.';
+                toggleBtn.style.display = 'none';
+            }
+        }
+
+        async function lookupPartner() {
+            const partnerId = document.getElementById('partnerId').value.trim();
+            hideAlert();
+            document.getElementById('result').style.display = 'none';
+
+            if (!partnerId) {
+                existingPartnerId = null;
+                updateModeUI();
+                return;
+            }
+
+            try {
+                const resp = await authenticatedFetch(
+                    `${authState.API_BASE}/api/admin/partners/${encodeURIComponent(partnerId)}`
+                );
+
+                if (resp.status === 404) {
+                    existingPartnerId = null;
+                    clearFormExceptPartnerId();
+                    updateModeUI();
+                    return;
+                }
+
+                if (!resp.ok) return; // leave form as-is on an unexpected error
+
+                const entry = await resp.json();
+                existingPartnerId = partnerId;
+                existingPartnerActive = entry.active !== false;
+                document.getElementById('name').value = entry.name || '';
+                document.getElementById('contact').value = entry.contact || '';
+                document.getElementById('notes').value = entry.notes || '';
+                document.getElementById('allUtilities').checked = !!entry.all_utilities;
+                setUtilityCheckboxes(entry.allowed_utilities || []);
+                updateAllUtilitiesUI();
+                updateModeUI();
+
+            } catch (err) {
+                console.error('Lookup failed:', err);
+            }
+        }
+
+        document.getElementById('partnerId').addEventListener('blur', lookupPartner);
+
+        document.getElementById('existingPartnersSelect').addEventListener('change', (e) => {
+            const partnerId = e.target.value;
+            if (!partnerId) return;
+            document.getElementById('partnerId').value = partnerId;
+            lookupPartner();
+        });
+
+        document.getElementById('partnerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            hideAlert();
+
+            const allUtilities = document.getElementById('allUtilities').checked;
+            const allowedUtilities = allUtilities ? [] : getCheckedUtilities();
+            if (!allUtilities && allowedUtilities.length === 0) {
+                showAlert('Check "All utilities", or pick at least one utility below.');
+                return;
+            }
+
+            const submitBtn = document.getElementById('submitBtn');
+            const isUpdate = !!existingPartnerId;
+            submitBtn.disabled = true;
+            submitBtn.textContent = isUpdate ? 'Updating…' : 'Creating…';
+
+            const partnerId = document.getElementById('partnerId').value.trim();
+            const body = {
+                name: document.getElementById('name').value.trim(),
+                contact: document.getElementById('contact').value.trim(),
+                notes: document.getElementById('notes').value.trim(),
+                all_utilities: allUtilities,
+                allowed_utilities: allowedUtilities,
+            };
+            if (!isUpdate) body.partner_id = partnerId;
+            if (isUpdate) body.active = existingPartnerActive; // this form doesn't change active state — the toggle button does
+
+            try {
+                const url = isUpdate
+                    ? `${authState.API_BASE}/api/admin/partners/${encodeURIComponent(partnerId)}`
+                    : `${authState.API_BASE}/api/admin/partners`;
+
+                const resp = await authenticatedFetch(url, {
+                    method: isUpdate ? 'PUT' : 'POST',
+                    body: JSON.stringify(body),
+                });
+                const data = await resp.json();
+
+                if (!resp.ok) {
+                    showAlert(data.detail || 'Something went wrong. Please try again.');
+                    return;
+                }
+
+                document.getElementById('resultHeading').textContent = isUpdate ? 'Partner updated.' : 'Partner created.';
+                document.getElementById('resultHint').textContent = isUpdate
+                    ? data.partner_id
+                    : `${data.partner_id} — remember: this partner has no /v1/ API credential yet. Issue one with PartnerManager.issue_credential (Python) before they can call the engine API.`;
+                document.getElementById('result').style.display = 'block';
+
+                existingPartnerId = null;
+                existingPartnerActive = true;
+                document.getElementById('partnerForm').reset();
+                document.getElementById('existingPartnersSelect').value = '';
+                setUtilityCheckboxes([]);
+                updateAllUtilitiesUI();
+                updateModeUI();
+                loadExistingPartners();
+
+            } catch (err) {
+                showAlert('Could not reach the server. Please try again.');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = existingPartnerId ? 'Update Partner' : 'Create Partner';
+            }
+        });
+
+        document.getElementById('toggleActiveBtn').addEventListener('click', async () => {
+            if (!existingPartnerId) return;
+
+            const deactivating = existingPartnerActive;
+            const confirmMsg = deactivating
+                ? `Deactivate ${existingPartnerId}? Every credential this partner holds stops authenticating immediately. Its clients and credentials stay on record — nothing is erased. You can reactivate it here later.`
+                : `Reactivate ${existingPartnerId}?`;
+            if (!confirm(confirmMsg)) return;
+
+            hideAlert();
+            const toggleBtn = document.getElementById('toggleActiveBtn');
+            toggleBtn.disabled = true;
+            toggleBtn.textContent = deactivating ? 'Deactivating…' : 'Reactivating…';
+
+            try {
+                let resp, data;
+                if (deactivating) {
+                    resp = await authenticatedFetch(
+                        `${authState.API_BASE}/api/admin/partners/${encodeURIComponent(existingPartnerId)}`,
+                        { method: 'DELETE' }
+                    );
+                    data = await resp.json();
+                } else {
+                    const allUtilitiesReactivate = document.getElementById('allUtilities').checked;
+                    const body = {
+                        name: document.getElementById('name').value.trim(),
+                        contact: document.getElementById('contact').value.trim(),
+                        notes: document.getElementById('notes').value.trim(),
+                        active: true,
+                        all_utilities: allUtilitiesReactivate,
+                        allowed_utilities: allUtilitiesReactivate ? [] : getCheckedUtilities(),
+                    };
+                    resp = await authenticatedFetch(
+                        `${authState.API_BASE}/api/admin/partners/${encodeURIComponent(existingPartnerId)}`,
+                        { method: 'PUT', body: JSON.stringify(body) }
+                    );
+                    data = await resp.json();
+                }
+
+                if (!resp.ok) {
+                    showAlert(data.detail || 'Something went wrong. Please try again.');
+                    return;
+                }
+
+                existingPartnerActive = !deactivating;
+                document.getElementById('resultHeading').textContent = deactivating ? 'Partner deactivated.' : 'Partner reactivated.';
+                document.getElementById('resultHint').textContent = existingPartnerId;
+                document.getElementById('result').style.display = 'block';
+                updateModeUI();
+                loadExistingPartners();
+
+            } catch (err) {
+                showAlert('Could not reach the server. Please try again.');
+            } finally {
+                toggleBtn.disabled = false;
+                toggleBtn.textContent = existingPartnerActive ? 'Deactivate Partner' : 'Reactivate Partner';
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            const authenticated = await initAuthenticatedPage(['superadmin'], false);
+            if (!authenticated) return;
+
+            await loadUtilitiesCatalog();
+            await loadExistingPartners();
+            updateAllUtilitiesUI();
+            updateModeUI();
+        });
+    </script>
+</body>
+</html>

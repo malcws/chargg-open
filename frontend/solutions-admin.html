@@ -1,0 +1,2345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Solutions Administration</title>
+    <script src="auth-core.js"></script>
+    <script src="formula-builder.js"></script>
+    <link rel="stylesheet" href="admin-theme.css">
+    <style>
+        #alertContainer {
+            position: fixed;
+            top: 16px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 620px;
+            max-width: calc(100vw - 32px);
+            z-index: 9999;
+        }
+
+        /* Page-specific styles */
+        .admin-grid {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 20px;
+            min-height: 600px;
+        }
+
+        .solution-list {
+            background: #2d3748;
+            border: 1px solid #4a5568;
+            border-radius: 6px;
+            overflow-y: auto;
+            max-height: 700px;
+        }
+
+        .solution-item {
+            padding: 15px;
+            border-bottom: 1px solid #4a5568;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            color: #e2e8f0;
+        }
+
+        .solution-item:hover {
+            background: #374151;
+        }
+
+        .solution-item.selected {
+            background: #404755;
+            border-left: 4px solid #3b82f6;
+        }
+
+        .solution-item:last-child {
+            border-bottom: none;
+        }
+
+        .solution-name {
+            font-weight: 600;
+            color: #f8fafc;
+            margin-bottom: 4px;
+        }
+
+        .solution-editor {
+            background: #2d3748;
+            border: 1px solid #4a5568;
+            border-radius: 6px;
+            overflow-y: auto;
+            max-height: 700px;
+        }
+
+        .editor-content {
+            padding: 20px;
+        }
+
+        .section-header {
+            background: #374151;
+            color: #f8fafc;
+            padding: 12px 20px;
+            margin: -20px -20px 20px -20px;
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #4a5568;
+        }
+
+        .tier-item {
+            background: #374151;
+            border: 1px solid #4a5568;
+            border-radius: 6px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+
+        .tier-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            color: #f8fafc;
+        }
+
+        .formula-help {
+            font-size: 12px;
+            color: #9ca3af;
+            margin-top: 5px;
+            background: #374151;
+            padding: 8px;
+            border-radius: 4px;
+            border-left: 3px solid #3b82f6;
+        }
+
+        .utility-availability-help {
+            font-size: 12px;
+            color: #9ca3af;
+            margin-top: 5px;
+            background: #374151;
+            padding: 8px;
+            border-radius: 4px;
+            border-left: 3px solid #ef4444;
+        }
+
+        .unsaved-indicator {
+            background: #ef4444;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            margin-left: 10px;
+        }
+
+        /* Formula Builder Styles */
+        .formula-builder {
+            display: none;
+            margin-top: 15px;
+            padding: 20px;
+            background: #1f2937;
+            border: 2px solid #3b82f6;
+            border-radius: 8px;
+        }
+
+        .formula-builder.active {
+            display: block;
+        }
+
+        .formula-input-container {
+            position: relative;
+            margin-bottom: 15px;
+        }
+
+        .formula-input {
+            width: 100%;
+            padding: 12px;
+            background: #374151;
+            border: 2px solid #4a5568;
+            border-radius: 6px;
+            color: #f8fafc;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .formula-input:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        .formula-actions {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .formula-test-btn {
+            background: #059669;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: background-color 0.2s;
+        }
+
+        .formula-test-btn:hover {
+            background: #047857;
+        }
+
+        .formula-test-btn:disabled {
+            background: #6b7280;
+            cursor: not-allowed;
+        }
+
+        .variables-panel {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .variables-section {
+            background: #374151;
+            padding: 15px;
+            border-radius: 6px;
+        }
+
+        .variables-section h4 {
+            margin: 0 0 10px 0;
+            color: #f8fafc;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .variable-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 0;
+            border-bottom: 1px solid #4a5568;
+            font-size: 12px;
+        }
+
+        .variable-item:last-child {
+            border-bottom: none;
+        }
+
+        .variable-name {
+            color: #60a5fa;
+            cursor: pointer;
+            font-family: 'Courier New', monospace;
+            font-weight: 600;
+        }
+
+        .variable-name:hover {
+            color: #93c5fd;
+            text-decoration: underline;
+        }
+
+        .variable-desc {
+            color: #9ca3af;
+            font-size: 10px;
+            max-width: 120px;
+            text-align: right;
+        }
+
+        .functions-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+
+        .function-tag {
+            background: #4f46e5;
+            color: white;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 10px;
+            cursor: pointer;
+            font-family: 'Courier New', monospace;
+        }
+
+        .function-tag:hover {
+            background: #6366f1;
+        }
+
+        .formula-status {
+            padding: 10px;
+            border-radius: 4px;
+            font-size: 13px;
+            margin-bottom: 15px;
+        }
+
+        .formula-status.valid {
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid #10b981;
+            color: #10b981;
+        }
+
+        .formula-status.invalid {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid #ef4444;
+            color: #ef4444;
+        }
+
+        .formula-status.testing {
+            background: rgba(251, 191, 36, 0.1);
+            border: 1px solid #fbbf24;
+            color: #fbbf24;
+        }
+
+        .test-variables {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .test-var-input {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .test-var-input label {
+            font-size: 11px;
+            color: #9ca3af;
+            margin-bottom: 3px;
+        }
+
+        .test-var-input input {
+            padding: 6px 8px;
+            background: #374151;
+            border: 1px solid #4a5568;
+            border-radius: 4px;
+            color: #f8fafc;
+            font-size: 12px;
+        }
+
+        .examples-section {
+            background: #374151;
+            padding: 15px;
+            border-radius: 6px;
+            margin-top: 15px;
+        }
+
+        .examples-section h4 {
+            margin: 0 0 10px 0;
+            color: #f8fafc;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .example-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px;
+            margin-bottom: 5px;
+            background: #4b5563;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .example-item:hover {
+            background: #6b7280;
+        }
+
+        .example-formula {
+            color: #60a5fa;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+        }
+
+        .example-desc {
+            color: #9ca3af;
+            font-size: 10px;
+        }
+
+        @media (max-width: 1024px) {
+            .admin-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .variables-panel {
+                grid-template-columns: 1fr;
+            }
+
+            .test-variables {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Solutions Administration</h1>
+            <p>Configure energy solution parameters, pricing, and savings calculations</p>
+        </div>
+
+        <div class="back-link">
+             <a href="admin-dashboard.html">← Back to Admin Dashboard</a>
+        </div>
+
+        <div id="alertContainer"></div>
+
+        <div class="card">
+            <div class="d-flex justify-between align-center mb-4">
+                <h2 style="color: #f8fafc; margin: 0;">Energy Solutions</h2>
+                <div style="display:flex; align-items:center; gap:12px;">
+                    <div id="clientSelectorRow" style="display:none; align-items:center; gap:8px;">
+                        <label style="color:#9ca3af; font-size:0.88rem; white-space:nowrap;">Partner:</label>
+                        <input id="partnerIdInput" type="text" placeholder="sustaine" value="sustaine"
+                               onchange="switchPartner(this.value)"
+                               style="width:110px; background:#374151; color:#f8fafc; border:1px solid #4a5568; border-radius:4px; padding:6px 10px; font-size:0.88rem;">
+                        <label style="color:#9ca3af; font-size:0.88rem; white-space:nowrap;">Client:</label>
+                        <select id="clientSelector" onchange="switchClient(this.value)"
+                                style="background:#374151; color:#f8fafc; border:1px solid #4a5568; border-radius:4px; padding:6px 10px; font-size:0.88rem;">
+                        </select>
+                    </div>
+                    <button class="btn btn-primary" onclick="addNewSolution()">Add New Solution</button>
+                </div>
+            </div>
+
+            <div class="admin-grid">
+                <div>
+                    <h3 style="color: #f8fafc; margin-bottom: 15px;">Available Solutions</h3>
+                    <div id="solutionsList" class="solution-list">
+                        <p style="padding: 20px; text-align: center; color: #9ca3af;">Loading solutions...</p>
+                    </div>
+                </div>
+
+                <div>
+                    <h3 style="color: #f8fafc; margin-bottom: 15px;">Solution Configuration</h3>
+                    <div id="solutionEditor" class="solution-editor">
+                        <div class="editor-content">
+                            <p style="text-align: center; color: #9ca3af; padding: 50px;">
+                                Select a solution from the left to edit its configuration
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let solutionsConfig = {};
+        let tariffLibrary = {};
+        let availableUtilities = [];
+        let formulaInfo = null;  // Store formula builder info
+        let currentSolution = null;
+        let hasUnsavedChanges = false;
+        let currentClientId = 'default';
+        let currentPartnerId = 'sustaine';
+        let isSuperAdmin = false;
+
+        function solutionsUrl() {
+            return `${authState.API_BASE}/api/solutions?client_id=${encodeURIComponent(currentClientId)}&partner_id=${encodeURIComponent(currentPartnerId)}`;
+        }
+
+        // API_BASE is provided by auth-core.js as authState.API_BASE
+
+        // Initialize the application
+        async function init() {
+            const hasAccess = await initAuthenticatedPage(['superadmin'], false);
+            if (!hasAccess) return;
+
+            isSuperAdmin = true;
+
+            try {
+                await Promise.all([
+                    loadTariffLibrary(),
+                    loadFormulaInfo(),
+                    loadClients()
+                ]);
+                await loadSolutions();
+                populateSolutionsList();
+                console.log('Solutions admin initialized successfully');
+            } catch (error) {
+                console.error('Failed to initialize:', error);
+                showError('Failed to connect to API. Make sure the Python server is running.');
+            }
+        }
+
+        async function loadClients() {
+            try {
+                const resp = await authenticatedFetch(`${authState.API_BASE}/api/clients?partner_id=${encodeURIComponent(currentPartnerId)}`);
+                if (!resp.ok) return;
+                const clients = await resp.json();
+                const sel = document.getElementById('clientSelector');
+                sel.innerHTML = clients.map(c =>
+                    `<option value="${c.client_id}"${c.client_id === currentClientId ? ' selected' : ''}>${c.name}</option>`
+                ).join('');
+                document.getElementById('clientSelectorRow').style.display = 'flex';
+            } catch (e) {
+                console.warn('Could not load client list:', e);
+            }
+        }
+
+        async function switchClient(clientId) {
+            if (hasUnsavedChanges && !confirm('You have unsaved changes. Switch clients and discard them?')) {
+                document.getElementById('clientSelector').value = currentClientId;
+                return;
+            }
+            currentClientId = clientId;
+            hasUnsavedChanges = false;
+            currentSolution = null;
+            document.getElementById('solutionEditor').innerHTML =
+                '<div class="editor-content"><p style="text-align:center;color:#9ca3af;padding:50px;">Select a solution from the left to edit its configuration</p></div>';
+            await loadSolutions();
+            populateSolutionsList();
+        }
+
+        async function switchPartner(partnerId) {
+            if (hasUnsavedChanges && !confirm('You have unsaved changes. Switch partners and discard them?')) {
+                document.getElementById('partnerIdInput').value = currentPartnerId;
+                return;
+            }
+            currentPartnerId = (partnerId || '').trim() || 'sustaine';
+            currentClientId = 'default';
+            hasUnsavedChanges = false;
+            currentSolution = null;
+            document.getElementById('solutionEditor').innerHTML =
+                '<div class="editor-content"><p style="text-align:center;color:#9ca3af;padding:50px;">Select a solution from the left to edit its configuration</p></div>';
+            await loadClients();
+            await loadSolutions();
+            populateSolutionsList();
+        }
+
+        // Load formula info from API
+        async function loadFormulaInfo() {
+            try {
+                const response = await authenticatedFetch(`${authState.API_BASE}/api/formula-info`);
+                if (!response.ok) throw new Error('Failed to load formula info');
+                formulaInfo = await response.json();
+                console.log('Formula builder info loaded successfully');
+            } catch (error) {
+                console.error('Error loading formula info:', error);
+                formulaInfo = {
+                    variables: {},
+                    functions: [],
+                    operators: [],
+                    examples: []
+                };
+            }
+        }
+
+        // Load tariff library and extract utilities
+        async function loadTariffLibrary() {
+            try {
+                const response = await authenticatedFetch(`${authState.API_BASE}/api/tariff-library`);
+                if (!response.ok) throw new Error('Failed to load tariff library');
+                tariffLibrary = await response.json();
+
+                // Extract unique utilities from rate classes
+                const utilitiesSet = new Set();
+                if (tariffLibrary.rate_classes) {
+                    tariffLibrary.rate_classes.forEach(rateClass => {
+                        if (rateClass.utility) {
+                            utilitiesSet.add(rateClass.utility);
+                        }
+                    });
+                }
+                availableUtilities = Array.from(utilitiesSet).sort();
+                console.log(`Loaded ${availableUtilities.length} utilities from tariff library`);
+            } catch (error) {
+                console.error('Error loading tariff library:', error);
+                // Fall back to empty array if tariff library can't be loaded
+                availableUtilities = [];
+                console.warn('Could not load utility list from API. Utility restrictions will use text input.');
+            }
+        }
+
+        // Load solutions from API
+        async function loadSolutions() {
+            try {
+                const response = await authenticatedFetch(solutionsUrl());
+                if (!response.ok) throw new Error('Failed to load solutions');
+                const data = await response.json();
+                solutionsConfig = data.solutions || data;
+                console.log(`Loaded ${Object.keys(solutionsConfig).length} solutions for client: ${currentClientId}`);
+            } catch (error) {
+                console.error('Error loading solutions:', error);
+                throw error;
+            }
+        }
+
+        // Populate solutions list (now sorted alphabetically)
+        function populateSolutionsList() {
+            const list = document.getElementById('solutionsList');
+            list.innerHTML = '';
+
+            const solutionNames = Object.keys(solutionsConfig).sort((a, b) => a.localeCompare(b));
+            const solutionCount = solutionNames.length;
+
+            if (solutionCount === 0) {
+                list.innerHTML = '<p style="padding: 20px; text-align: center; color: #9ca3af;">No solutions found. Click "Add New Solution" to create one.</p>';
+                return;
+            }
+
+            solutionNames.forEach(solutionName => {
+                const solution = solutionsConfig[solutionName];
+                const item = document.createElement('div');
+                item.className = 'solution-item';
+                item.onclick = () => selectSolution(solutionName, item);
+
+                const notesPreview = solution.notes ?
+                    (solution.notes.length > 50 ? solution.notes.substring(0, 50) + '...' : solution.notes) : '';
+
+                // Show utility restrictions preview
+                const unavailableUtilities = solution.unavailable_utilities || [];
+                const utilitiesPreview = unavailableUtilities.length > 0 ?
+                    `<br><small style="color: #f59e0b;">⚠️ Restricted in ${unavailableUtilities.length} utilities</small>` : '';
+
+                const unavailableRateClasses = solution.unavailable_rate_classes || [];
+                const rateClassesPreview = unavailableRateClasses.length > 0 ?
+                    `<br><small style="color: #f59e0b;">⚠️ Restricted in ${unavailableRateClasses.length} rate classes</small>` : '';
+
+                item.innerHTML = `
+                    <div>
+                        <div class="solution-name">${solutionName}</div>
+                        <div><strong>Unit:</strong> ${solution.capacity_unit || 'N/A'}</div>
+                        <small style="color: #9ca3af;">Lifetime: ${solution.lifetime_years || 0} years</small>
+                        ${notesPreview ? `<br><small style="color: #9ca3af; font-style: italic;">${notesPreview}</small>` : ''}
+                        ${utilitiesPreview}
+                        ${rateClassesPreview}
+                    </div>
+                    <button class="btn btn-danger btn-small" onclick="deleteSolution('${solutionName}', event)" style="margin-top: 5px;">
+                        Delete
+                    </button>
+                `;
+
+                list.appendChild(item);
+            });
+        }
+
+        // Select solution for editing
+        function selectSolution(solutionName, element) {
+            if (hasUnsavedChanges && !confirm('You have unsaved changes to this solution. Discard them?')) {
+                return;
+            }
+            hasUnsavedChanges = false;
+
+            document.querySelectorAll('.solution-item').forEach(item => {
+                item.classList.remove('selected');
+            });
+
+            element.classList.add('selected');
+
+            currentSolution = solutionName;
+            renderSolutionEditor(solutionName, solutionsConfig[solutionName]);
+        }
+
+        // Render the solution editor
+        function renderSolutionEditor(solutionName, solution) {
+            const editor = document.getElementById('solutionEditor');
+
+            const html = `
+                <div class="editor-content">
+                    <div class="section-header">
+                        <span>${solutionName} Configuration</span>
+                        <button class="btn btn-secondary btn-small" onclick="duplicateSolution('${solutionName}')">Duplicate</button>
+                        <button class="btn btn-secondary btn-small" onclick="copySolutionJson()" id="copySolutionJsonBtn" style="margin-left:8px;">Copy JSON for AI</button><span title="Copies current form state, including unsaved edits" style="color:#9ca3af;cursor:help;margin-left:4px;">ℹ</span>
+                    </div>
+
+                    <!-- Basic Information -->
+                    <div class="form-group">
+                        <label>Solution Name</label>
+                        <input type="text" id="solutionName" value="${solutionName}" onchange="markUnsaved()">
+                        <small style="color:#9ca3af; margin-top:4px; display:block;">Display label only. Renaming this is safe — partner integrations reference the Stable ID below, which doesn't change.</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Stable ID <span style="font-size:0.8em;color:#9ca3af;">(used by partner integrations — never changes when you rename this solution)</span></label>
+                        <div style="padding:10px 12px;background:#1a1f2e;border:1px solid #4a5568;border-radius:4px;color:#94a3b8;font-family:monospace;">${solution.solution_id || '(will be generated when you save)'}</div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Capacity Unit</label>
+                            <input type="text" id="capacityUnit" value="${solution.capacity_unit || ''}"
+                                   placeholder="e.g., kW, kWh, sq ft" onchange="markUnsaved()">
+                        </div>
+                        <div class="form-group">
+                            <label>Lifetime (Years)</label>
+                            <input type="number" id="lifetimeYears" value="${solution.lifetime_years || ''}"
+                                   min="1" max="50" onchange="markUnsaved()">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label style="display:flex; align-items:center; gap:10px; cursor:pointer;">
+                            <input type="checkbox" id="renterEligible"
+                                   ${solution.renter_eligible === false ? '' : 'checked'}
+                                   onchange="markUnsaved()"
+                                   style="width:16px; height:16px; cursor:pointer;">
+                            Available to renters (residential)
+                        </label>
+                        <small style="color:#9ca3af; margin-top:4px; display:block;">Uncheck to hide this solution for residential users who rent their home.</small>
+                    </div>
+
+                    <!-- DESCRIPTION FIELD -->
+                    <div class="form-group">
+                        <label>Description <span style="font-size:0.8em;color:#9ca3af;">(shown to residential users, 20–35 chars)</span></label>
+                        <input type="text" id="solutionDescription" maxlength="40"
+                               placeholder="e.g. Rooftop solar panel system"
+                               onchange="markUnsaved()"
+                               value="${solution.description || ''}">
+                    </div>
+
+                    <!-- NOTES FIELD -->
+                    <div class="form-group">
+                        <label>Notes</label>
+                        <textarea id="solutionNotes" rows="3" placeholder="Add notes about this solution configuration (e.g., capacity calculation reasoning, special considerations)..."
+                                  onchange="markUnsaved()">${solution.notes || ''}</textarea>
+                    </div>
+
+                    <!-- Broker Margin Section -->
+                    <!-- The default broker margin, if any, is included in initial savings and return calculations.
+                    It also flows through to the quote request, where overrides can be entered. -->
+                    Clients with
+                    <h3 style="margin: 30px 0 15px 0; color: #f8fafc;">Broker Margin (Default)</h3>
+                    ${renderBrokerMarginSection(solution.broker_margin)}
+
+                    <!-- Excluded Utilities Section -->
+                    <h3 style="margin: 30px 0 15px 0; color: #f8fafc;">Excluded Utilities</h3>
+                    ${renderUtilityAvailabilitySection(solution.unavailable_utilities)}
+
+                    <!-- Excluded Rate Classes Section -->
+                    <h3 style="margin: 30px 0 15px 0; color: #f8fafc;">Excluded Rate Classes</h3>
+                    ${renderRateClassAvailabilitySection(solution.unavailable_rate_classes)}
+
+                    <!-- Capacity Configuration -->
+                    <h3 style="margin: 30px 0 15px 0; color: #f8fafc;">Capacity Calculation</h3>
+                    ${renderCapacitySection(solution.capacity)}
+
+                    <!-- Capacity Override -->
+                    <h3 style="margin: 30px 0 15px 0; color: #f8fafc;">Capacity Override <small style="font-weight:400;color:#9ca3af;font-size:0.85rem;">(shown on match.html for sophisticated users)</small></h3>
+                    ${renderCapacityOverrideSection(solution.capacity_override)}
+
+                    <!-- CapEx Configuration -->
+                    <h3 style="margin: 30px 0 15px 0; color: #f8fafc;">Capital Expenditure (CapEx)</h3>
+                    ${renderCapexSection(solution.capex)}
+
+                    <!-- OpEx Configuration -->
+                    <h3 style="margin: 30px 0 15px 0; color: #f8fafc;">Operating Expenditure (OpEx)</h3>
+                    ${renderOpexSection(solution.opex)}
+
+                    <!-- Savings Configuration -->
+                    <h3 style="margin: 30px 0 15px 0; color: #f8fafc;">Savings Configuration</h3>
+                    ${renderSavingsSection(solution.savings)}
+
+                    <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #4a5568;">
+                        <button class="btn btn-success" onclick="updateSolutions()" id="updateBtn">
+                            <span id="updateText">Update Solutions</span>
+                            <span id="updateLoader" class="loading d-none"></span>
+                        </button>
+                        <button class="btn btn-secondary" onclick="resetSolution('${solutionName}')" style="margin-left: 10px;">Reset Changes</button>
+                    </div>
+                </div>
+            `;
+
+            editor.innerHTML = html;
+
+            // Initialize formula builder components if needed
+            if (solution.capacity && solution.capacity.kind === 'expr') {
+                initializeCapacityFormulaBuilder();
+            }
+
+            // Initialize savings formula builders if needed
+            if (solution.savings) {
+                if (solution.savings.kwh_reduction && solution.savings.kwh_reduction.kind === 'expr') {
+                    initializeSavingsFormulaBuilder('kwh');
+                }
+                if (solution.savings.ncp_kw_reduction && solution.savings.ncp_kw_reduction.kind === 'expr') {
+                    initializeSavingsFormulaBuilder('ncp');
+                }
+                if (solution.savings.cp_kw_reduction && solution.savings.cp_kw_reduction.kind === 'expr') {
+                    initializeSavingsFormulaBuilder('cp');
+                }
+            }
+        }
+
+        // ── Broker Margin ────────────────────────────────────────────────────────
+
+        function renderBrokerMarginSection(brokerMargin) {
+            if (!brokerMargin) brokerMargin = { kind: 'none' };
+            const kind = brokerMargin.kind || 'none';
+
+            return `
+                <div class="form-group">
+                    <label>Broker Margin Type</label>
+                    <select id="brokerMarginKind" onchange="updateBrokerMarginFields(); markUnsaved();">
+                        <option value="none" ${kind === 'none' ? 'selected' : ''}>None</option>
+                        <option value="percent_of_capex" ${kind === 'percent_of_capex' ? 'selected' : ''}>Percent of CapEx</option>
+                        <option value="millage_per_kwh" ${kind === 'millage_per_kwh' ? 'selected' : ''}>Millage per kWh</option>
+                        <option value="shared_savings" ${kind === 'shared_savings' ? 'selected' : ''}>Shared Savings</option>
+                    </select>
+                </div>
+                <div id="brokerMarginFields">
+                    ${renderBrokerMarginFields(brokerMargin)}
+                </div>
+            `;
+        }
+
+        function renderBrokerMarginFields(brokerMargin) {
+            const kind = brokerMargin.kind || 'none';
+            switch (kind) {
+                case 'percent_of_capex':
+                case 'shared_savings':
+                    return `
+                        <div class="form-group">
+                            <label>Percent (%)</label>
+                            <input type="number" id="brokerMarginPercent"
+                                   value="${((brokerMargin.percent || 0) * 100).toFixed(2)}"
+                                   step="any" min="0" max="100" onchange="markUnsaved()">
+                            <div class="formula-help">Enter as percentage (e.g., 5 for 5%)</div>
+                        </div>
+                    `;
+                case 'millage_per_kwh':
+                    return `
+                        <div class="form-group">
+                            <label>Millage per kWh ($/kWh)</label>
+                            <input type="number" id="brokerMarginMillage"
+                                   value="${brokerMargin.millage_per_kwh || ''}"
+                                   step="any" min="0" onchange="markUnsaved()">
+                            <div class="formula-help">Enter rate in dollars per kWh (e.g., 0.002 for 0.2¢/kWh)</div>
+                        </div>
+                    `;
+                case 'none':
+                default:
+                    return '<p style="color: #9ca3af; font-style: italic;">No broker margin applied</p>';
+            }
+        }
+
+        function updateBrokerMarginFields() {
+            const kind = document.getElementById('brokerMarginKind').value;
+            document.getElementById('brokerMarginFields').innerHTML = renderBrokerMarginFields({ kind });
+        }
+
+        function collectBrokerMarginData() {
+            const kind = document.getElementById('brokerMarginKind')?.value || 'none';
+            const data = { kind };
+            switch (kind) {
+                case 'percent_of_capex':
+                case 'shared_savings':
+                    data.percent = (parseFloat(document.getElementById('brokerMarginPercent')?.value) || 0) / 100;
+                    break;
+                case 'millage_per_kwh':
+                    data.millage_per_kwh = parseFloat(document.getElementById('brokerMarginMillage')?.value) || 0;
+                    break;
+            }
+            return data;
+        }
+
+        // ── End Broker Margin ─────────────────────────────────────────────────────
+
+        // Initialize formula builder components for capacity
+        function initializeCapacityFormulaBuilder() {
+            if (!formulaInfo) return;
+            FormulaBuilder.initialize({
+                prefix: 'capacity',
+                formulaInfo: formulaInfo,
+                inputId: 'capacityFormulaBuilderInput'
+            });
+        }
+
+        // Update main capacity formula field from builder
+        function updateMainCapacityFormula() {
+            const builderInput = document.getElementById('capacityFormulaBuilderInput');
+            const mainInput = document.getElementById('capacityExpr');
+
+            if (builderInput && mainInput) {
+                mainInput.value = builderInput.value;
+            }
+        }
+
+        // Validate capacity formula in real-time
+        async function validateCapacityFormula() {
+            const input = document.getElementById('capacityFormulaBuilderInput');
+            const status = document.getElementById('capacityFormulaStatus');
+
+            if (!input || !status) return;
+
+            const formula = input.value.trim();
+            if (!formula) {
+                status.style.display = 'none';
+                return;
+            }
+
+            try {
+                const response = await authenticatedFetch(`${authState.API_BASE}/api/test-formula`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ formula: formula })
+                });
+
+                const result = await response.json();
+
+                status.style.display = 'block';
+                if (result.success && result.result.validation.valid) {
+                    status.className = 'formula-status valid';
+                    const variables = result.result.validation.variables_used;
+                    status.innerHTML = `✓ Valid formula using variables: ${variables.join(', ')}`;
+                } else {
+                    status.className = 'formula-status invalid';
+                    const error = result.result?.validation?.error || result.error || 'Unknown validation error';
+                    status.innerHTML = `✗ Invalid formula: ${error}`;
+                }
+            } catch (error) {
+                status.style.display = 'block';
+                status.className = 'formula-status invalid';
+                status.innerHTML = `✗ Validation error: ${error.message}`;
+            }
+        }
+
+        // Test capacity formula with current test variables
+        async function testCapacityFormula() {
+            const input = document.getElementById('capacityFormulaBuilderInput');
+            const status = document.getElementById('capacityFormulaStatus');
+            const testBtn = document.getElementById('testCapacityFormulaBtn');
+            if (!input || !status) return;
+
+            const formula = input.value.trim();
+            if (!formula) { showError('Enter a formula to test'); return; }
+
+            const testVariables = FormulaBuilder.getTestVariables('capacity');
+
+            testBtn.disabled = true;
+            testBtn.textContent = 'Testing...';
+            status.style.display = 'block';
+            status.className = 'formula-status testing';
+            status.innerHTML = '⏳ Testing formula...';
+
+            try {
+                const response = await authenticatedFetch(`${authState.API_BASE}/api/test-formula`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ formula, variables: testVariables })
+                });
+                const result = await response.json();
+                if (result.success && result.result.validation.valid) {
+                    if (result.result.evaluation_result !== null) {
+                        status.className = 'formula-status valid';
+                        status.innerHTML = `✓ Formula result: ${result.result.evaluation_result.toLocaleString()} with test values`;
+                    } else if (result.result.evaluation_error) {
+                        status.className = 'formula-status invalid';
+                        status.innerHTML = `✗ Evaluation error: ${result.result.evaluation_error}`;
+                    }
+                } else {
+                    status.className = 'formula-status invalid';
+                    const error = result.result?.validation?.error || result.error || 'Unknown validation error';
+                    status.innerHTML = `✗ Formula error: ${error}`;
+                }
+            } catch (error) {
+                status.className = 'formula-status invalid';
+                status.innerHTML = `✗ Test failed: ${error.message}`;
+            } finally {
+                testBtn.disabled = false;
+                testBtn.textContent = 'Test Formula';
+            }
+        }
+
+        // Update savings fields when type changes
+        function updateSavingsFields(type) {
+            const kindSelect = document.getElementById(`${type}ReductionKind`);
+            const formulaBuilder = document.getElementById(`${type}FormulaBuilder`);
+
+            if (kindSelect.value === 'expr') {
+                formulaBuilder.classList.add('active');
+                initializeSavingsFormulaBuilder(type);
+                // Sync values
+                const mainInput = document.getElementById(`${type}ReductionValue`);
+                const builderInput = document.getElementById(`${type}FormulaBuilderInput`);
+                if (mainInput && builderInput) {
+                    builderInput.value = mainInput.value;
+                    validateSavingsFormula(type);
+                }
+            } else {
+                formulaBuilder.classList.remove('active');
+            }
+        }
+
+        // Initialize formula builder components for savings
+        function initializeSavingsFormulaBuilder(type) {
+            if (!formulaInfo) return;
+            FormulaBuilder.initialize({
+                prefix: type,
+                formulaInfo: formulaInfo,
+                inputId: `${type}FormulaBuilderInput`
+            });
+        }
+
+        // Update main savings formula field from builder
+        function updateMainSavingsFormula(type) {
+            const builderInput = document.getElementById(`${type}FormulaBuilderInput`);
+            const mainInput = document.getElementById(`${type}ReductionValue`);
+
+            console.log(`Updating ${type} main field from builder`);
+            console.log(`Builder input value: ${builderInput?.value}`);
+
+            if (builderInput && mainInput) {
+                mainInput.value = builderInput.value;
+                console.log(`Successfully synced to main input: ${mainInput.value}`);
+            } else {
+                console.error(`Could not find elements for ${type}: builderInput=${!!builderInput}, mainInput=${!!mainInput}`);
+            }
+        }
+
+        // Update savings builder input from main field
+        function updateSavingsBuilderInput(type) {
+            const mainInput = document.getElementById(`${type}ReductionValue`);
+            const builderInput = document.getElementById(`${type}FormulaBuilderInput`);
+
+            console.log(`Updating ${type} builder input from main field`);
+            console.log(`Main input value: ${mainInput?.value}`);
+
+            if (mainInput && builderInput) {
+                builderInput.value = mainInput.value;
+                validateSavingsFormula(type);
+            } else {
+                console.error(`Could not find elements for ${type}: mainInput=${!!mainInput}, builderInput=${!!builderInput}`);
+            }
+        }
+
+        // Validate savings formula in real-time
+        async function validateSavingsFormula(type) {
+            const input = document.getElementById(`${type}FormulaBuilderInput`);
+            const status = document.getElementById(`${type}FormulaStatus`);
+
+            if (!input || !status) return;
+
+            const formula = input.value.trim();
+            if (!formula) {
+                status.style.display = 'none';
+                return;
+            }
+
+            try {
+                const response = await authenticatedFetch(`${authState.API_BASE}/api/test-formula`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ formula: formula })
+                });
+
+                const result = await response.json();
+
+                status.style.display = 'block';
+                if (result.success && result.result.validation.valid) {
+                    status.className = 'formula-status valid';
+                    const variables = result.result.validation.variables_used;
+                    status.innerHTML = `✓ Valid formula using variables: ${variables.join(', ')}`;
+                } else {
+                    status.className = 'formula-status invalid';
+                    const error = result.result?.validation?.error || result.error || 'Unknown validation error';
+                    status.innerHTML = `✗ Invalid formula: ${error}`;
+                }
+            } catch (error) {
+                status.style.display = 'block';
+                status.className = 'formula-status invalid';
+                status.innerHTML = `✗ Validation error: ${error.message}`;
+            }
+        }
+
+        // Test savings formula with current test variables
+        async function testSavingsFormula(type) {
+            const input = document.getElementById(`${type}FormulaBuilderInput`);
+            const status = document.getElementById(`${type}FormulaStatus`);
+            const typeCapitalized = type.charAt(0).toUpperCase() + type.slice(1);
+            const testBtn = document.getElementById(`test${typeCapitalized}FormulaBtn`);
+            if (!input || !status || !testBtn) {
+                console.error(`Formula builder elements not found for type: ${type}`);
+                return;
+            }
+
+            const formula = input.value.trim();
+            if (!formula) { showError('Enter a formula to test'); return; }
+
+            const testVariables = FormulaBuilder.getTestVariables(type);
+
+            testBtn.disabled = true;
+            testBtn.textContent = 'Testing...';
+            status.style.display = 'block';
+            status.className = 'formula-status testing';
+            status.innerHTML = '⏳ Testing formula...';
+
+            try {
+                const response = await authenticatedFetch(`${authState.API_BASE}/api/test-formula`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ formula, variables: testVariables })
+                });
+                const result = await response.json();
+                if (result.success && result.result.validation.valid) {
+                    if (result.result.evaluation_result !== null) {
+                        status.className = 'formula-status valid';
+                        status.innerHTML = `✓ Formula result: ${result.result.evaluation_result.toLocaleString()} with test values`;
+                    } else if (result.result.evaluation_error) {
+                        status.className = 'formula-status invalid';
+                        status.innerHTML = `✗ Evaluation error: ${result.result.evaluation_error}`;
+                    }
+                } else {
+                    status.className = 'formula-status invalid';
+                    const error = result.result?.validation?.error || result.error || 'Unknown validation error';
+                    status.innerHTML = `✗ Formula error: ${error}`;
+                }
+            } catch (error) {
+                status.className = 'formula-status invalid';
+                status.innerHTML = `✗ Test failed: ${error.message}`;
+            } finally {
+                testBtn.disabled = false;
+                testBtn.textContent = 'Test Formula';
+            }
+        }
+
+        // Render utility availability section
+        function renderUtilityAvailabilitySection(unavailableUtilities) {
+            const selectedUtilities = unavailableUtilities || [];
+
+            if (availableUtilities.length === 0) {
+                // Fallback to textarea if tariff library couldn't be loaded
+                const utilitiesText = selectedUtilities.join('\n');
+                return `
+                    <div class="form-group">
+                        <label>Utilities Where This Solution is NOT Available</label>
+                        <textarea id="unavailableUtilities" rows="4"
+                                  placeholder="Enter utility names (one per line) where this solution is not available. Leave empty if available everywhere."
+                                  onchange="markUnsaved()">${utilitiesText}</textarea>
+                        <div class="utility-availability-help">
+                            <strong>Note:</strong> Could not load utility list from tariff library. Using text input fallback.<br>
+                            <strong>Format:</strong> Enter each utility name on a separate line
+                        </div>
+                    </div>
+                `;
+            }
+
+            return `
+                <div class="form-group">
+                    <label>Utilities Where This Solution is NOT Available</label>
+                    <div style="max-height: 200px; overflow-y: auto; border: 1px solid #4a5568; border-radius: 4px; padding: 10px; background: #374151;">
+                        <div style="margin-bottom: 10px;">
+                            <button type="button" class="btn btn-secondary btn-small" onclick="selectAllUtilities()">Select All</button>
+                            <button type="button" class="btn btn-secondary btn-small" onclick="selectNoUtilities()" style="margin-left: 10px;">Clear All</button>
+                        </div>
+                        <div id="utilitiesCheckboxes">
+                            ${availableUtilities.map(utility => `
+                                <div style="margin-bottom: 5px;">
+                                    <label style="display: flex; align-items: center; cursor: pointer; color: #e2e8f0;">
+                                        <input type="checkbox"
+                                               value="${utility}"
+                                               ${selectedUtilities.includes(utility) ? 'checked' : ''}
+                                               onchange="markUnsaved()"
+                                               style="margin-right: 8px;">
+                                        ${utility}
+                                    </label>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                    <div class="utility-availability-help">
+                        <strong>Important:</strong> Most solutions are available everywhere by default. Only select utilities where this solution is specifically NOT available.<br>
+                        <strong>Source:</strong> Utilities loaded from tariff library (${availableUtilities.length} total)<br>
+                        <strong>Example use cases:</strong> Community Solar may not be available in certain states, CHP may have utility restrictions
+                    </div>
+                </div>
+            `;
+        }
+
+        // Select all utilities
+        function selectAllUtilities() {
+            const checkboxes = document.querySelectorAll('#utilitiesCheckboxes input[type="checkbox"]');
+            checkboxes.forEach(checkbox => {
+                checkbox.checked = true;
+            });
+            markUnsaved();
+        }
+
+        // Clear all utility selections
+        function selectNoUtilities() {
+            const checkboxes = document.querySelectorAll('#utilitiesCheckboxes input[type="checkbox"]');
+            checkboxes.forEach(checkbox => {
+                checkbox.checked = false;
+            });
+            markUnsaved();
+        }
+
+        // Render rate class availability section, grouped by utility.
+        // A whole-utility exclusion (above) already covers every rate class under that
+        // utility, including ones added later, with no per-rate-class bookkeeping needed.
+        // This section is only for surgical excludes within an otherwise-available utility.
+        function renderRateClassAvailabilitySection(unavailableRateClasses) {
+            const excludedPairs = unavailableRateClasses || [];
+            const isExcluded = (utility, rateClass) =>
+                excludedPairs.some(p => p.utility === utility && p.rate_class === rateClass);
+
+            if (!tariffLibrary || !tariffLibrary.rate_classes || tariffLibrary.rate_classes.length === 0) {
+                return `
+                    <div class="form-group">
+                        <label>Rate Classes Where This Solution is NOT Available</label>
+                        <div class="utility-availability-help">
+                            <strong>Note:</strong> Could not load tariff library. Rate class restrictions are unavailable.
+                        </div>
+                    </div>
+                `;
+            }
+
+            const byUtility = {};
+            tariffLibrary.rate_classes.forEach(rc => {
+                if (!rc.utility) return;
+                if (!byUtility[rc.utility]) byUtility[rc.utility] = [];
+                byUtility[rc.utility].push(rc.rate_class);
+            });
+            const utilitiesToRender = (availableUtilities.length > 0 ? availableUtilities : Object.keys(byUtility).sort());
+
+            return `
+                <div class="form-group">
+                    <label>Rate Classes Where This Solution is NOT Available</label>
+                    <div style="max-height: 260px; overflow-y: auto; border: 1px solid #4a5568; border-radius: 4px; padding: 10px; background: #374151;">
+                        <div style="margin-bottom: 10px;">
+                            <button type="button" class="btn btn-secondary btn-small" onclick="selectAllRateClasses()">Select All</button>
+                            <button type="button" class="btn btn-secondary btn-small" onclick="selectNoRateClasses()" style="margin-left: 10px;">Clear All</button>
+                        </div>
+                        <div id="rateClassesCheckboxes">
+                            ${utilitiesToRender.map(utility => `
+                                <div style="margin-bottom: 10px;">
+                                    <div style="color: #9ca3af; font-size: 0.85em; margin-bottom: 4px;">${utility}</div>
+                                    ${(byUtility[utility] || []).map(rateClass => `
+                                        <div style="margin-bottom: 4px; margin-left: 12px;">
+                                            <label style="display: flex; align-items: center; cursor: pointer; color: #e2e8f0;">
+                                                <input type="checkbox"
+                                                       data-utility="${utility}"
+                                                       data-rate-class="${rateClass}"
+                                                       ${isExcluded(utility, rateClass) ? 'checked' : ''}
+                                                       onchange="markUnsaved()"
+                                                       style="margin-right: 8px;">
+                                                ${rateClass}
+                                            </label>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                    <div class="utility-availability-help">
+                        <strong>Important:</strong> A whole-utility exclusion above already covers every rate class for that utility, including ones added later. Only check individual rate classes here for surgical excludes within an otherwise-available utility.<br>
+                        <strong>Source:</strong> Rate classes loaded from tariff library.
+                    </div>
+                </div>
+            `;
+        }
+
+        // Select all rate classes
+        function selectAllRateClasses() {
+            document.querySelectorAll('#rateClassesCheckboxes input[type="checkbox"]').forEach(checkbox => {
+                checkbox.checked = true;
+            });
+            markUnsaved();
+        }
+
+        // Clear all rate class selections
+        function selectNoRateClasses() {
+            document.querySelectorAll('#rateClassesCheckboxes input[type="checkbox"]').forEach(checkbox => {
+                checkbox.checked = false;
+            });
+            markUnsaved();
+        }
+
+        // Render capacity section
+        function renderCapacitySection(capacity) {
+            if (!capacity) capacity = { kind: "expr", expr: "" };
+
+            return `
+                <div class="form-group">
+                    <label>Capacity Calculation Method</label>
+                    <select id="capacityKind" onchange="updateCapacityFields(); markUnsaved();">
+                        <option value="expr" ${capacity.kind === 'expr' ? 'selected' : ''}>Expression</option>
+                        <option value="fixed" ${capacity.kind === 'fixed' ? 'selected' : ''}>Fixed Value</option>
+                    </select>
+                </div>
+                <div id="capacityFields">
+                    ${renderCapacityFields(capacity)}
+                </div>
+            `;
+        }
+
+        // Render capacity fields based on kind
+        function renderCapacityFields(capacity) {
+            if (capacity.kind === 'expr') {
+                return `
+                    <div class="form-group">
+                        <label>Capacity Expression</label>
+                        <input type="text" id="capacityExpr" value="${capacity.expr || ''}"
+                               placeholder="e.g., peak_kw * 0.15" onchange="markUnsaved(); updateCapacityBuilderInput();">
+                        <div class="formula-help">
+                            Available variables: annual_kwh, peak_kw<br>
+                            Example: "annual_kwh / 1150" for solar sizing
+                        </div>
+
+                        <!-- Formula Builder Panel -->
+                        <div id="capacityFormulaBuilder" class="formula-builder active">
+                            <h4 style="color: #f8fafc; margin: 0 0 15px 0;">Capacity Formula Builder</h4>
+
+                            <div class="formula-input-container">
+                                <textarea id="capacityFormulaBuilderInput" class="formula-input"
+                                          placeholder="Enter your capacity formula here... e.g. annual_kwh / 1150 or peak_kw * 0.8"
+                                          onchange="markUnsaved(); updateMainCapacityFormula();"
+                                          oninput="validateCapacityFormula()">${capacity.expr || ''}</textarea>
+                            </div>
+
+                            <div id="capacityFormulaStatus" class="formula-status" style="display: none;"></div>
+
+                            <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;">
+                                <div id="capacityVariablesList"></div>
+                                <div id="capacityFunctionsList"></div>
+                                <div id="capacitySyntaxList"></div>
+                            </div>
+
+                            <!-- Test Variables Section -->
+                            <div style="margin-top: 20px; padding-top: 15px; border-top: 1px solid #4a5568;">
+                                <div class="formula-actions" style="margin-bottom:14px;">
+                                    <button class="formula-test-btn" onclick="testCapacityFormula()" id="testCapacityFormulaBtn">
+                                        Test Formula
+                                    </button>
+                                    <button class="formula-test-btn" onclick="FormulaBuilder.resetTestVariables('capacity', showSuccess)" style="background: #6b7280;">
+                                        Reset Test Values
+                                    </button>
+                                </div>
+                                <h4 style="color: #f8fafc; margin: 0 0 10px 0;">Test with Sample Values <span style="color:#9ca3af;font-size:0.78em;font-weight:400;">(not saved)</span></h4>
+                                <div id="capacityTestVariables" class="test-variables"></div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } else {
+                return `
+                    <div class="form-group">
+                        <label>Fixed Capacity Value</label>
+                        <input type="number" id="capacityValue" value="${capacity.value || ''}"
+                               step="any" onchange="markUnsaved()">
+                    </div>
+                `;
+            }
+        }
+
+        // Update capacity builder input from main field
+        function updateCapacityBuilderInput() {
+            const mainInput = document.getElementById('capacityExpr');
+            const builderInput = document.getElementById('capacityFormulaBuilderInput');
+
+            if (mainInput && builderInput) {
+                builderInput.value = mainInput.value;
+                validateCapacityFormula();
+            }
+        }
+
+        // Update capacity fields when kind changes
+        function updateCapacityFields() {
+            const kind = document.getElementById('capacityKind').value;
+            const fieldsContainer = document.getElementById('capacityFields');
+
+            const capacity = { kind: kind };
+            fieldsContainer.innerHTML = renderCapacityFields(capacity);
+
+            if (kind === 'expr') {
+                initializeCapacityFormulaBuilder();
+            }
+        }
+
+        // Render Capacity Override section
+        function renderCapacityOverrideSection(override) {
+            const hasOverride = override && override.inputs && override.inputs.length > 0;
+            const inputs = hasOverride ? override.inputs : [];
+            const expr = hasOverride ? (override.expr || '') : '';
+
+            const inputsHTML = inputs.map((inp, i) => `
+                <div class="override-input-row" id="override-input-row-${i}" style="display:flex;gap:10px;align-items:center;margin-bottom:8px;">
+                    <div style="flex:1;">
+                        <label style="font-size:0.8rem;color:#9ca3af;">Variable key</label>
+                        <input type="text" class="override-key" value="${inp.key || ''}" onchange="markUnsaved()"
+                               placeholder="e.g. capacity_direct"
+                               style="width:100%;padding:5px 8px;background:#1a1f2e;border:1px solid #4a5568;border-radius:4px;color:#e2e8f0;font-size:0.85rem;">
+                    </div>
+                    <div style="flex:2;">
+                        <label style="font-size:0.8rem;color:#9ca3af;">Label (shown to user)</label>
+                        <input type="text" class="override-label-field" value="${inp.label || ''}" onchange="markUnsaved()"
+                               placeholder="e.g. Battery size (kWh)"
+                               style="width:100%;padding:5px 8px;background:#1a1f2e;border:1px solid #4a5568;border-radius:4px;color:#e2e8f0;font-size:0.85rem;">
+                    </div>
+                    <div style="flex:3;">
+                        <label style="font-size:0.8rem;color:#9ca3af;">Tooltip text (optional)</label>
+                        <input type="text" class="override-tooltip" value="${inp.tooltip || ''}" onchange="markUnsaved()"
+                               placeholder="e.g. Enter the net usable roof area in square feet"
+                               style="width:100%;padding:5px 8px;background:#1a1f2e;border:1px solid #4a5568;border-radius:4px;color:#e2e8f0;font-size:0.85rem;">
+                    </div>
+                    <button onclick="removeOverrideInput(this)" class="btn btn-danger btn-small" style="margin-top:16px;">✕</button>
+                </div>`).join('');
+
+            return `
+                <div style="background:#1e2535;border:1px solid #374151;border-radius:6px;padding:16px;">
+                    <label style="display:flex;align-items:center;gap:10px;cursor:pointer;margin-bottom:12px;">
+                        <input type="checkbox" id="overrideEnabled" ${hasOverride ? 'checked' : ''}
+                               onchange="toggleOverrideFields()" style="width:16px;height:16px;">
+                        Allow capacity override
+                    </label>
+                    <div id="overrideFields" style="display:${hasOverride ? 'block' : 'none'};">
+                        <div style="font-size:0.85rem;color:#94a3b8;margin-bottom:10px;">
+                            Define the inputs users will see and the expression that converts them to a capacity value.
+                        </div>
+                        <div id="overrideInputsList">${inputsHTML}</div>
+                        <button onclick="addOverrideInput()" class="btn btn-secondary btn-small" style="margin-bottom:14px;">+ Add Input</button>
+                        <div class="form-group" style="margin-bottom:0;">
+                            <label>Expression <small style="color:#9ca3af;">(uses only the input keys above)</small></label>
+                            <input type="text" id="overrideExpr" value="${expr}" onchange="markUnsaved()"
+                                   placeholder="e.g. capacity_direct  or  roof_length_ft * roof_width_ft * 0.1555">
+                        </div>
+                    </div>
+                </div>`;
+        }
+
+        function toggleOverrideFields() {
+            const enabled = document.getElementById('overrideEnabled').checked;
+            document.getElementById('overrideFields').style.display = enabled ? 'block' : 'none';
+            markUnsaved();
+        }
+        window.toggleOverrideFields = toggleOverrideFields;
+
+        function addOverrideInput() {
+            const list = document.getElementById('overrideInputsList');
+            const i = list.querySelectorAll('.override-input-row').length;
+            const row = document.createElement('div');
+            row.className = 'override-input-row';
+            row.id = `override-input-row-${i}`;
+            row.style.cssText = 'display:flex;gap:10px;align-items:center;margin-bottom:8px;';
+            row.innerHTML = `
+                <div style="flex:1;">
+                    <label style="font-size:0.8rem;color:#9ca3af;">Variable key</label>
+                    <input type="text" class="override-key" onchange="markUnsaved()"
+                           placeholder="e.g. capacity_direct"
+                           style="width:100%;padding:5px 8px;background:#1a1f2e;border:1px solid #4a5568;border-radius:4px;color:#e2e8f0;font-size:0.85rem;">
+                </div>
+                <div style="flex:2;">
+                    <label style="font-size:0.8rem;color:#9ca3af;">Label (shown to user)</label>
+                    <input type="text" class="override-label-field" onchange="markUnsaved()"
+                           placeholder="e.g. Battery size (kWh)"
+                           style="width:100%;padding:5px 8px;background:#1a1f2e;border:1px solid #4a5568;border-radius:4px;color:#e2e8f0;font-size:0.85rem;">
+                </div>
+                <div style="flex:3;">
+                    <label style="font-size:0.8rem;color:#9ca3af;">Tooltip text (optional)</label>
+                    <input type="text" class="override-tooltip" onchange="markUnsaved()"
+                           placeholder="e.g. Enter the net usable roof area in square feet"
+                           style="width:100%;padding:5px 8px;background:#1a1f2e;border:1px solid #4a5568;border-radius:4px;color:#e2e8f0;font-size:0.85rem;">
+                </div>
+                <button onclick="removeOverrideInput(this)" class="btn btn-danger btn-small" style="margin-top:16px;">✕</button>`;
+            list.appendChild(row);
+            markUnsaved();
+        }
+        window.addOverrideInput = addOverrideInput;
+
+        function removeOverrideInput(btn) {
+            btn.closest('.override-input-row').remove();
+            markUnsaved();
+        }
+        window.removeOverrideInput = removeOverrideInput;
+
+        function collectCapacityOverrideData() {
+            const enabled = document.getElementById('overrideEnabled')?.checked;
+            if (!enabled) return null;
+            const rows = document.querySelectorAll('#overrideInputsList .override-input-row');
+            const inputs = [];
+            rows.forEach(row => {
+                const key = row.querySelector('.override-key')?.value?.trim();
+                const label = row.querySelector('.override-label-field')?.value?.trim();
+                const tooltip = row.querySelector('.override-tooltip')?.value?.trim() || undefined;
+                if (key && label) inputs.push({key, label, type: 'number', ...(tooltip ? {tooltip} : {})});
+            });
+            const expr = document.getElementById('overrideExpr')?.value?.trim();
+            if (inputs.length === 0 || !expr) return null;
+            return {inputs, expr};
+        }
+
+        // Render CapEx section
+        function renderCapexSection(capex) {
+            if (!capex) capex = { kind: "piecewise_rate_per_capacity", tiers: [] };
+
+            return `
+                <div class="form-group">
+                    <label>CapEx Calculation Method</label>
+                    <select id="capexKind" onchange="updateCapexFields(); markUnsaved();">
+                        <option value="piecewise_rate_per_capacity" ${capex.kind === 'piecewise_rate_per_capacity' ? 'selected' : ''}>Piecewise Rate per Capacity</option>
+                        <option value="percent_of_bill_tiered_by_peak" ${capex.kind === 'percent_of_bill_tiered_by_peak' ? 'selected' : ''}>Percent of Bill (Tiered by Peak)</option>
+                        <option value="per_capacity_peaktier" ${capex.kind === 'per_capacity_peaktier' ? 'selected' : ''}>Per Capacity (Peak Tiered)</option>
+                        <option value="flat_zero" ${capex.kind === 'flat_zero' ? 'selected' : ''}>Zero Cost</option>
+                        <option value="fixed" ${capex.kind === 'fixed' ? 'selected' : ''}>Fixed Amount</option>
+                    </select>
+                </div>
+
+                <div id="capexFields">
+                    ${renderCapexFields(capex)}
+                </div>
+            `;
+        }
+
+        // Render CapEx fields based on kind
+        function renderCapexFields(capex) {
+            switch (capex.kind) {
+                case 'piecewise_rate_per_capacity':
+                case 'percent_of_bill_tiered_by_peak':
+                case 'per_capacity_peaktier':
+                    return renderTieredFields(capex, capex.kind);
+                case 'fixed':
+                    return `
+                        <div class="form-group">
+                            <label>Fixed CapEx Amount ($)</label>
+                            <input type="number" id="fixedCapex" value="${capex.amount || ''}"
+                                   step="any" min="0" onchange="markUnsaved()">
+                        </div>
+                    `;
+                case 'flat_zero':
+                    return '<p style="color: #9ca3af; font-style: italic;">No configuration needed - CapEx is always zero</p>';
+                default:
+                    return '';
+            }
+        }
+
+        // Render tiered fields for various CapEx types
+        function renderTieredFields(config, kind) {
+            const tiers = config.tiers || [];
+
+            let html = `
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                    <h4 style="color: #f8fafc;">Pricing Tiers</h4>
+                    <button class="btn btn-secondary btn-small" onclick="addTier('${kind}')">Add Tier</button>
+                </div>
+                <div id="tiersContainer">
+            `;
+
+            tiers.forEach((tier, index) => {
+                html += renderTierItem(tier, index, kind);
+            });
+
+            html += '</div>';
+            return html;
+        }
+
+        // Render individual tier item
+        function renderTierItem(tier, index, kind) {
+            const isCapacityBased = kind === 'piecewise_rate_per_capacity' || kind === 'per_capacity_peaktier';
+            const isPeakBased = kind === 'percent_of_bill_tiered_by_peak';
+
+            return `
+                <div class="tier-item" id="tier-${index}">
+                    <div class="tier-header">
+                        <strong>Tier ${index + 1}</strong>
+                        <button class="btn btn-danger btn-small" onclick="removeTier(${index})">Remove</button>
+                    </div>
+
+                    <div class="form-row">
+                        ${isCapacityBased ? `
+                            <div class="form-group">
+                                <label>Min Capacity</label>
+                                <input type="number" name="min_capacity" value="${tier.min_capacity || ''}"
+                                       step="any" placeholder="Leave blank for no minimum" onchange="markUnsaved()">
+                            </div>
+                            <div class="form-group">
+                                <label>Max Capacity</label>
+                                <input type="number" name="max_capacity" value="${tier.max_capacity || ''}"
+                                       step="any" placeholder="Leave blank for no maximum" onchange="markUnsaved()">
+                            </div>
+                        ` : ''}
+
+                        ${isPeakBased ? `
+                            <div class="form-group">
+                                <label>Min Peak kW</label>
+                                <input type="number" name="min_peak_kw" value="${tier.min_peak_kw || ''}"
+                                       step="any" placeholder="Leave blank for no minimum" onchange="markUnsaved()">
+                            </div>
+                            <div class="form-group">
+                                <label>Max Peak kW</label>
+                                <input type="number" name="max_peak_kw" value="${tier.max_peak_kw || ''}"
+                                       step="any" placeholder="Leave blank for no maximum" onchange="markUnsaved()">
+                            </div>
+                        ` : ''}
+                    </div>
+
+                    <div class="form-row">
+                        ${tier.not_applicable ? `
+                            <div class="form-group">
+                                <label>
+                                    <input type="checkbox" name="not_applicable" checked onchange="markUnsaved()">
+                                    Not Applicable (for this range)
+                                </label>
+                            </div>
+                        ` : `
+                            <div class="form-group">
+                                <label>${kind === 'percent_of_bill_tiered_by_peak' ? 'Percentage of Bill' : 'Rate per Unit ($)'}</label>
+                                <input type="number" name="rate_per_unit" value="${tier.rate_per_unit || tier.percent || ''}"
+                                       step="any" min="0" onchange="markUnsaved()">
+                            </div>
+                            <div class="form-group">
+                                <label>
+                                    <input type="checkbox" name="not_applicable" onchange="toggleNotApplicable(${index}); markUnsaved()">
+                                    Mark as Not Applicable
+                                </label>
+                            </div>
+                        `}
+                    </div>
+                </div>
+            `;
+        }
+
+        // Update CapEx fields when kind changes
+        function updateCapexFields() {
+            const kind = document.getElementById('capexKind').value;
+            const fieldsContainer = document.getElementById('capexFields');
+
+            const capex = { kind: kind, tiers: [] };
+            fieldsContainer.innerHTML = renderCapexFields(capex);
+        }
+
+        // Add new tier
+        function addTier(kind) {
+            const container = document.getElementById('tiersContainer');
+            const tierCount = container.children.length;
+
+            const newTier = {};
+            container.innerHTML += renderTierItem(newTier, tierCount, kind);
+            markUnsaved();
+        }
+
+        // Remove tier
+        function removeTier(index) {
+            const tier = document.getElementById(`tier-${index}`);
+            if (tier) {
+                tier.remove();
+                markUnsaved();
+                updateTierIndices();
+            }
+        }
+
+        // Update tier indices after removal
+        function updateTierIndices() {
+            const tiers = document.querySelectorAll('.tier-item');
+            tiers.forEach((tier, index) => {
+                tier.id = `tier-${index}`;
+                tier.querySelector('.tier-header strong').textContent = `Tier ${index + 1}`;
+                tier.querySelector('.btn-danger').onclick = () => removeTier(index);
+            });
+        }
+
+        // Toggle not applicable checkbox
+        function toggleNotApplicable(index) {
+            const tier = document.getElementById(`tier-${index}`);
+            const checkbox = tier.querySelector('input[name="not_applicable"]');
+            const rateInput = tier.querySelector('input[name="rate_per_unit"]');
+
+            if (checkbox.checked) {
+                rateInput.disabled = true;
+                rateInput.value = '';
+            } else {
+                rateInput.disabled = false;
+            }
+        }
+
+        // Render OpEx section
+        function renderOpexSection(opex) {
+            if (!opex) opex = { kind: "zero" };
+
+            return `
+                <div class="form-group">
+                    <label>OpEx Calculation Method</label>
+                    <select id="opexKind" onchange="updateOpexFields(); markUnsaved();">
+                        <option value="zero" ${opex.kind === 'zero' ? 'selected' : ''}>Zero Cost</option>
+                        <option value="percent_of_bill" ${opex.kind === 'percent_of_bill' ? 'selected' : ''}>Percent of Bill</option>
+                        <option value="per_capacity" ${opex.kind === 'per_capacity' ? 'selected' : ''}>Per Capacity</option>
+                        <option value="chp_formula" ${opex.kind === 'chp_formula' ? 'selected' : ''}>CHP Formula</option>
+                        <option value="fixed" ${opex.kind === 'fixed' ? 'selected' : ''}>Fixed Amount</option>
+                    </select>
+                </div>
+                <div id="opexFields">
+                    ${renderOpexFields(opex)}
+                </div>
+            `;
+        }
+
+        // Render OpEx fields based on kind
+        function renderOpexFields(opex) {
+            switch (opex.kind) {
+                case 'percent_of_bill':
+                    return `
+                        <div class="form-group">
+                            <label>Percentage of Bill (%)</label>
+                            <input type="number" id="opexPercent" value="${(opex.percent || 0) * 100}"
+                                   step="any" min="0" max="100" onchange="markUnsaved()">
+                            <div class="formula-help">Enter as percentage (e.g., 3 for 3%)</div>
+                        </div>
+                    `;
+                case 'per_capacity':
+                    return `
+                        <div class="form-group">
+                            <label>Rate per Unit Capacity ($/unit/year)</label>
+                            <input type="number" id="opexRate" value="${opex.rate_per_unit || ''}"
+                                   step="any" min="0" onchange="markUnsaved()">
+                        </div>
+                    `;
+                case 'fixed':
+                    return `
+                        <div class="form-group">
+                            <label>Fixed Annual OpEx ($)</label>
+                            <input type="number" id="opexFixed" value="${opex.amount || ''}"
+                                   step="any" min="0" onchange="markUnsaved()">
+                        </div>
+                    `;
+                case 'chp_formula':
+                    return '<p style="color: #9ca3af; font-style: italic;">Uses built-in CHP operating cost formula</p>';
+                case 'zero':
+                default:
+                    return '<p style="color: #9ca3af; font-style: italic;">No operating costs</p>';
+            }
+        }
+
+        // Update OpEx fields when kind changes
+        function updateOpexFields() {
+            const kind = document.getElementById('opexKind').value;
+            const fieldsContainer = document.getElementById('opexFields');
+
+            const opex = { kind: kind };
+            fieldsContainer.innerHTML = renderOpexFields(opex);
+        }
+
+        // Render savings section
+        function renderSavingsSection(savings) {
+            if (!savings) {
+                savings = {
+                    kwh_reduction: { kind: "percent", value: 0 },
+                    ncp_kw_reduction: { kind: "percent", value: 0 },
+                    cp_kw_reduction: { kind: "percent", value: 0 }
+                };
+            }
+
+            return `
+                <!-- kWh Reduction -->
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>kWh Reduction Type</label>
+                        <select id="kwhReductionKind" onchange="updateSavingsFields('kwh'); markUnsaved();">
+                            <option value="percent" ${savings.kwh_reduction?.kind === 'percent' ? 'selected' : ''}>Percentage</option>
+                            <option value="expr" ${savings.kwh_reduction?.kind === 'expr' ? 'selected' : ''}>Expression</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>kWh Reduction Percentage</label>
+                        <input type="text" id="kwhReductionValue"
+                               value="${savings.kwh_reduction?.value || savings.kwh_reduction?.expr || ''}"
+                               placeholder="e.g., 15 for 15% or expression" onchange="markUnsaved(); updateSavingsBuilderInput('kwh');">
+                    </div>
+                </div>
+
+                <!-- kWh Formula Builder -->
+                <div id="kwhFormulaBuilder" class="formula-builder ${savings.kwh_reduction?.kind === 'expr' ? 'active' : ''}">
+                    <h4 style="color: #f8fafc; margin: 0 0 15px 0;">kWh Reduction % Formula Builder</h4>
+
+                    <div class="formula-input-container">
+                        <textarea id="kwhFormulaBuilderInput" class="formula-input"
+                                  placeholder="Enter your kWh reduction formula here... e.g. annual_kwh * 0.15 / 1000"
+                                  onchange="markUnsaved(); updateMainSavingsFormula('kwh');"
+                                  oninput="validateSavingsFormula('kwh')">${savings.kwh_reduction?.kind === 'expr' ? savings.kwh_reduction?.expr || '' : ''}</textarea>
+                    </div>
+
+                    <div id="kwhFormulaStatus" class="formula-status" style="display: none;"></div>
+
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;">
+                        <div id="kwhVariablesList"></div>
+                        <div id="kwhFunctionsList"></div>
+                        <div id="kwhSyntaxList"></div>
+                    </div>
+
+                    <div style="margin-top: 20px; padding-top: 15px; border-top: 1px solid #4a5568;">
+                        <div class="formula-actions" style="margin-bottom:14px;">
+                            <button class="formula-test-btn" onclick="testSavingsFormula('kwh')" id="testKwhFormulaBtn">Test Formula</button>
+                            <button class="formula-test-btn" onclick="FormulaBuilder.resetTestVariables('kwh', showSuccess)" style="background: #6b7280;">Reset Test Values</button>
+                        </div>
+                        <h4 style="color: #f8fafc; margin: 0 0 10px 0;">Test with Sample Values <span style="color:#9ca3af;font-size:0.78em;font-weight:400;">(not saved)</span></h4>
+                        <div id="kwhTestVariables" class="test-variables"></div>
+                    </div>
+                </div>
+
+                <!-- NCP kW Reduction -->
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>NCP kW Reduction Type</label>
+                        <select id="ncpReductionKind" onchange="updateSavingsFields('ncp'); markUnsaved();">
+                            <option value="percent" ${savings.ncp_kw_reduction?.kind === 'percent' ? 'selected' : ''}>Percentage</option>
+                            <option value="expr" ${savings.ncp_kw_reduction?.kind === 'expr' ? 'selected' : ''}>Expression</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>NCP kW Reduction Percentage</label>
+                        <input type="text" id="ncpReductionValue"
+                               value="${savings.ncp_kw_reduction?.value || savings.ncp_kw_reduction?.expr || ''}"
+                               placeholder="e.g., 10 for 10% or expression" onchange="markUnsaved(); updateSavingsBuilderInput('ncp');">
+                    </div>
+                </div>
+
+                <!-- NCP Formula Builder -->
+                <div id="ncpFormulaBuilder" class="formula-builder ${savings.ncp_kw_reduction?.kind === 'expr' ? 'active' : ''}">
+                    <h4 style="color: #f8fafc; margin: 0 0 15px 0;">NCP kW Reduction % Formula Builder</h4>
+
+                    <div class="formula-input-container">
+                        <textarea id="ncpFormulaBuilderInput" class="formula-input"
+                                  placeholder="Enter your NCP kW reduction formula here... e.g. min(capacity, peak_kw * 0.8)"
+                                  onchange="markUnsaved(); updateMainSavingsFormula('ncp');"
+                                  oninput="validateSavingsFormula('ncp')">${savings.ncp_kw_reduction?.kind === 'expr' ? savings.ncp_kw_reduction?.expr || '' : ''}</textarea>
+                    </div>
+
+                    <div id="ncpFormulaStatus" class="formula-status" style="display: none;"></div>
+
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;">
+                        <div id="ncpVariablesList"></div>
+                        <div id="ncpFunctionsList"></div>
+                        <div id="ncpSyntaxList"></div>
+                    </div>
+
+                    <div style="margin-top: 20px; padding-top: 15px; border-top: 1px solid #4a5568;">
+                        <div class="formula-actions" style="margin-bottom:14px;">
+                            <button class="formula-test-btn" onclick="testSavingsFormula('ncp')" id="testNcpFormulaBtn">Test Formula</button>
+                            <button class="formula-test-btn" onclick="FormulaBuilder.resetTestVariables('ncp', showSuccess)" style="background: #6b7280;">Reset Test Values</button>
+                        </div>
+                        <h4 style="color: #f8fafc; margin: 0 0 10px 0;">Test with Sample Values <span style="color:#9ca3af;font-size:0.78em;font-weight:400;">(not saved)</span></h4>
+                        <div id="ncpTestVariables" class="test-variables"></div>
+                    </div>
+                </div>
+
+                <!-- CP kW Reduction -->
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>CP kW Reduction Type</label>
+                        <select id="cpReductionKind" onchange="updateSavingsFields('cp'); markUnsaved();">
+                            <option value="percent" ${savings.cp_kw_reduction?.kind === 'percent' ? 'selected' : ''}>Percentage</option>
+                            <option value="expr" ${savings.cp_kw_reduction?.kind === 'expr' ? 'selected' : ''}>Expression</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>CP kW Reduction Percentage</label>
+                        <input type="text" id="cpReductionValue"
+                               value="${savings.cp_kw_reduction?.value || savings.cp_kw_reduction?.expr || ''}"
+                               placeholder="e.g., 5 for 5% or expression" onchange="markUnsaved(); updateSavingsBuilderInput('cp');">
+                    </div>
+                </div>
+
+                <!-- CP Formula Builder -->
+                <div id="cpFormulaBuilder" class="formula-builder ${savings.cp_kw_reduction?.kind === 'expr' ? 'active' : ''}">
+                    <h4 style="color: #f8fafc; margin: 0 0 15px 0;">CP kW Reduction % Formula Builder</h4>
+
+                    <div class="formula-input-container">
+                        <textarea id="cpFormulaBuilderInput" class="formula-input"
+                                  placeholder="Enter your CP kW reduction formula here... e.g. capacity * 0.75"
+                                  onchange="markUnsaved(); updateMainSavingsFormula('cp');"
+                                  oninput="validateSavingsFormula('cp')">${savings.cp_kw_reduction?.kind === 'expr' ? savings.cp_kw_reduction?.expr || '' : ''}</textarea>
+                    </div>
+
+                    <div id="cpFormulaStatus" class="formula-status" style="display: none;"></div>
+
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;">
+                        <div id="cpVariablesList"></div>
+                        <div id="cpFunctionsList"></div>
+                        <div id="cpSyntaxList"></div>
+                    </div>
+
+                    <div style="margin-top: 20px; padding-top: 15px; border-top: 1px solid #4a5568;">
+                        <div class="formula-actions" style="margin-bottom:14px;">
+                            <button class="formula-test-btn" onclick="testSavingsFormula('cp')" id="testCpFormulaBtn">Test Formula</button>
+                            <button class="formula-test-btn" onclick="FormulaBuilder.resetTestVariables('cp', showSuccess)" style="background: #6b7280;">Reset Test Values</button>
+                        </div>
+                        <h4 style="color: #f8fafc; margin: 0 0 10px 0;">Test with Sample Values <span style="color:#9ca3af;font-size:0.78em;font-weight:400;">(not saved)</span></h4>
+                        <div id="cpTestVariables" class="test-variables"></div>
+                    </div>
+                </div>
+
+                <div class="formula-help">
+                    <strong>Available variables for expressions:</strong> annual_kwh, peak_kw, capacity, kwh_reduction<br>
+                    <strong>Example expressions:</strong> "kwh_reduction * 0.66" or "min(capacity/peak_kw * 100, 100)"
+                </div>
+            `;
+        }
+
+        // Mark form as having unsaved changes
+        function markUnsaved() {
+            hasUnsavedChanges = true;
+        }
+
+        // Collect form data for current solution
+        async function copySolutionJson() {
+            if (!currentSolution) return;
+            const data = collectSolutionData();
+            const output = { [currentSolution]: data };
+            const text = JSON.stringify(output, null, 2);
+            try {
+                await navigator.clipboard.writeText(text);
+                const btn = document.getElementById('copySolutionJsonBtn');
+                const original = btn.textContent;
+                btn.textContent = 'Copied!';
+                setTimeout(() => { btn.textContent = original; }, 2000);
+            } catch (e) {
+                showError('Could not copy to clipboard — try a different browser.');
+            }
+        }
+
+        function collectSolutionData() {
+            const data = {
+                capacity_unit: document.getElementById('capacityUnit')?.value || '',
+                lifetime_years: parseInt(document.getElementById('lifetimeYears')?.value) || 1,
+                renter_eligible: document.getElementById('renterEligible')?.checked ? undefined : false,
+                description: document.getElementById('solutionDescription')?.value || '',
+                notes: document.getElementById('solutionNotes')?.value || '',
+                broker_margin: collectBrokerMarginData(),
+                unavailable_utilities: collectUnavailableUtilities(),
+                unavailable_rate_classes: collectUnavailableRateClasses(),
+                capacity: collectCapacityData(),
+                capacity_override: collectCapacityOverrideData() || undefined,
+                capex: collectCapexData(),
+                opex: collectOpexData(),
+                savings: collectSavingsData()
+            };
+
+            return data;
+        }
+
+        // Collect unavailable utilities data
+        function collectUnavailableUtilities() {
+            if (availableUtilities.length === 0) {
+                // Fallback to textarea parsing if tariff library couldn't be loaded
+                const utilitiesText = document.getElementById('unavailableUtilities')?.value || '';
+                return utilitiesText
+                    .split('\n')
+                    .map(line => line.trim())
+                    .filter(line => line.length > 0);
+            }
+
+            // Collect from checkboxes
+            const checkedUtilities = [];
+            const checkboxes = document.querySelectorAll('#utilitiesCheckboxes input[type="checkbox"]:checked');
+            checkboxes.forEach(checkbox => {
+                checkedUtilities.push(checkbox.value);
+            });
+            return checkedUtilities;
+        }
+
+        // Collect unavailable rate classes data (utility + rate_class pairs)
+        function collectUnavailableRateClasses() {
+            const pairs = [];
+            const checkboxes = document.querySelectorAll('#rateClassesCheckboxes input[type="checkbox"]:checked');
+            checkboxes.forEach(checkbox => {
+                pairs.push({ utility: checkbox.dataset.utility, rate_class: checkbox.dataset.rateClass });
+            });
+            return pairs;
+        }
+
+        // Collect capacity data
+        function collectCapacityData() {
+            const kind = document.getElementById('capacityKind')?.value;
+
+            if (kind === 'expr') {
+                return {
+                    kind: 'expr',
+                    expr: document.getElementById('capacityExpr')?.value || ''
+                };
+            } else {
+                return {
+                    kind: 'fixed',
+                    value: parseFloat(document.getElementById('capacityValue')?.value) || 0
+                };
+            }
+        }
+
+        // Collect CapEx data
+        function collectCapexData() {
+            const kind = document.getElementById('capexKind')?.value;
+
+            const data = { kind: kind };
+
+            switch (kind) {
+                case 'piecewise_rate_per_capacity':
+                case 'percent_of_bill_tiered_by_peak':
+                case 'per_capacity_peaktier':
+                    data.tiers = collectTiersData();
+                    break;
+                case 'fixed':
+                    data.amount = parseFloat(document.getElementById('fixedCapex')?.value) || 0;
+                    break;
+            }
+
+            return data;
+        }
+
+        // Collect tiers data
+        function collectTiersData() {
+            const tiers = [];
+            const tierElements = document.querySelectorAll('.tier-item');
+
+            tierElements.forEach(tierEl => {
+                const tier = {};
+
+                const minCapacity = tierEl.querySelector('input[name="min_capacity"]')?.value;
+                const maxCapacity = tierEl.querySelector('input[name="max_capacity"]')?.value;
+                const minPeakKw = tierEl.querySelector('input[name="min_peak_kw"]')?.value;
+                const maxPeakKw = tierEl.querySelector('input[name="max_peak_kw"]')?.value;
+                const ratePerUnit = tierEl.querySelector('input[name="rate_per_unit"]')?.value;
+                const notApplicable = tierEl.querySelector('input[name="not_applicable"]')?.checked;
+
+                if (minCapacity) tier.min_capacity = parseFloat(minCapacity);
+                if (maxCapacity) tier.max_capacity = parseFloat(maxCapacity);
+                if (minPeakKw) tier.min_peak_kw = parseFloat(minPeakKw);
+                if (maxPeakKw) tier.max_peak_kw = parseFloat(maxPeakKw);
+
+                if (notApplicable) {
+                    tier.not_applicable = true;
+                } else if (ratePerUnit) {
+                    const capexKind = document.getElementById('capexKind').value;
+                    if (capexKind === 'percent_of_bill_tiered_by_peak') {
+                        tier.percent = parseFloat(ratePerUnit) / 100;
+                    } else {
+                        tier.rate_per_unit = parseFloat(ratePerUnit);
+                    }
+                }
+
+                tiers.push(tier);
+            });
+
+            return tiers;
+        }
+
+        // Collect OpEx data
+        function collectOpexData() {
+            const kind = document.getElementById('opexKind')?.value;
+            const data = { kind: kind };
+
+            switch (kind) {
+                case 'percent_of_bill':
+                    data.percent = (parseFloat(document.getElementById('opexPercent')?.value) || 0) / 100;
+                    break;
+                case 'per_capacity':
+                    data.rate_per_unit = parseFloat(document.getElementById('opexRate')?.value) || 0;
+                    break;
+                case 'expr':
+                    data.expr = document.getElementById('opexExpr')?.value || '';
+                    break;
+                case 'fixed':
+                    data.amount = parseFloat(document.getElementById('opexFixed')?.value) || 0;
+                    break;
+            }
+
+            return data;
+        }
+
+        // Collect savings data
+        function collectSavingsData() {
+            const savings = {};
+
+            const kwhKind = document.getElementById('kwhReductionKind')?.value;
+            const kwhValue = document.getElementById('kwhReductionValue')?.value;
+            savings.kwh_reduction = { kind: kwhKind };
+            if (kwhKind === 'percent') {
+                savings.kwh_reduction.value = parseFloat(kwhValue) || 0;
+            } else {
+                savings.kwh_reduction.expr = kwhValue || '';
+            }
+
+            const ncpKind = document.getElementById('ncpReductionKind')?.value;
+            const ncpValue = document.getElementById('ncpReductionValue')?.value;
+            savings.ncp_kw_reduction = { kind: ncpKind };
+            if (ncpKind === 'percent') {
+                savings.ncp_kw_reduction.value = parseFloat(ncpValue) || 0;
+            } else {
+                savings.ncp_kw_reduction.expr = ncpValue || '';
+            }
+
+            const cpKind = document.getElementById('cpReductionKind')?.value;
+            const cpValue = document.getElementById('cpReductionValue')?.value;
+            savings.cp_kw_reduction = { kind: cpKind };
+            if (cpKind === 'percent') {
+                savings.cp_kw_reduction.value = parseFloat(cpValue) || 0;
+            } else {
+                savings.cp_kw_reduction.expr = cpValue || '';
+            }
+
+            return savings;
+        }
+
+        // Reset solution to original state
+        function resetSolution(solutionName) {
+            if (!confirm('Are you sure you want to reset all changes? This cannot be undone.')) {
+                return;
+            }
+
+            loadSolutions().then(() => {
+                const solution = solutionsConfig[solutionName];
+                if (solution) {
+                    renderSolutionEditor(solutionName, solution);
+                    hasUnsavedChanges = false;
+                }
+            });
+        }
+
+        // Add new solution
+        // Stable snake_case id derived from a display name. Used as the fallback
+        // `solution_id` for brand-new or never-previously-id'd solutions — never
+        // overwrites an id a solution already has.
+        function slugify(name) {
+            return (name || '')
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, '_')
+                .replace(/^_+|_+$/g, '');
+        }
+
+        function addNewSolution() {
+            const name = prompt('Enter name for new solution:');
+            if (!name) return;
+
+            if (solutionsConfig[name]) {
+                showError('A solution with that name already exists');
+                return;
+            }
+
+            const defaultSolution = {
+                solution_id: slugify(name),
+                capacity: { kind: "expr", expr: "" },
+                capacity_unit: "",
+                capex: { kind: "piecewise_rate_per_capacity", tiers: [] },
+                opex: { kind: "zero" },
+                lifetime_years: 20,
+                notes: "",
+                broker_margin: { kind: "none" },
+                unavailable_utilities: [],
+                unavailable_rate_classes: [],
+                savings: {
+                    kwh_reduction: { kind: "percent", value: 0 },
+                    ncp_kw_reduction: { kind: "percent", value: 0 },
+                    cp_kw_reduction: { kind: "percent", value: 0 }
+                }
+            };
+
+            solutionsConfig[name] = defaultSolution;
+            populateSolutionsList();
+
+            const newItem = Array.from(document.querySelectorAll('.solution-item'))
+                .find(item => item.querySelector('.solution-name').textContent === name);
+            if (newItem) {
+                selectSolution(name, newItem);
+            }
+
+            markUnsaved();
+        }
+
+        // Duplicate solution
+        function duplicateSolution(originalName) {
+            const newName = prompt(`Enter name for duplicate of "${originalName}":`);
+            if (!newName) return;
+
+            if (solutionsConfig[newName]) {
+                showError('A solution with that name already exists');
+                return;
+            }
+
+            solutionsConfig[newName] = JSON.parse(JSON.stringify(solutionsConfig[originalName]));
+            solutionsConfig[newName].solution_id = slugify(newName); // must be unique, not copied from the source
+            populateSolutionsList();
+
+            const newItem = Array.from(document.querySelectorAll('.solution-item'))
+                .find(item => item.querySelector('.solution-name').textContent === newName);
+            if (newItem) {
+                selectSolution(newName, newItem);
+            }
+
+            markUnsaved();
+        }
+
+        // Delete solution
+        async function deleteSolution(solutionName, event) {
+            event.stopPropagation();
+
+            if (!confirm(`Are you sure you want to delete "${solutionName}"? This cannot be undone.`)) {
+                return;
+            }
+
+            // Remove from local config
+            delete solutionsConfig[solutionName];
+
+            // Clear editor if we're deleting the currently selected solution
+            if (currentSolution === solutionName) {
+                document.getElementById('solutionEditor').innerHTML = `
+                    <div class="editor-content">
+                        <p style="text-align: center; color: #9ca3af; padding: 50px;">
+                            Select a solution from the left to edit its configuration
+                        </p>
+                    </div>
+                `;
+                currentSolution = null;
+            }
+
+            // Update the list immediately
+            populateSolutionsList();
+
+            // Save changes to server immediately
+            try {
+                const response = await authenticatedFetch(solutionsUrl(), {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ solutions: solutionsConfig })
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.detail || 'Failed to delete solution');
+                }
+
+                showSuccess(`Solution "${solutionName}" deleted successfully`);
+                hasUnsavedChanges = false;
+
+            } catch (error) {
+                console.error('Delete solution error:', error);
+                showError(`Failed to delete solution: ${error.message}`);
+
+                // Revert the deletion in case of error
+                await loadSolutions();
+                populateSolutionsList();
+            }
+        }
+
+        // Update all solutions (formerly saveAllSolutions)
+        async function updateSolutions() {
+            // First, collect data from the current form if it's open
+            if (currentSolution && document.getElementById('solutionName')) {
+                const originalName = currentSolution;
+                const newName = document.getElementById('solutionName').value;
+                // collectSolutionData() rebuilds the solution from scratch and doesn't
+                // know about solution_id — carry the existing one forward explicitly,
+                // or mint one if this solution somehow never had one.
+                const existingId = solutionsConfig[originalName]?.solution_id || slugify(newName);
+                const formData = collectSolutionData();
+                formData.solution_id = existingId;
+
+                if (originalName !== newName) {
+                    delete solutionsConfig[originalName];
+                }
+                solutionsConfig[newName] = formData;
+                currentSolution = newName;
+            }
+
+            document.getElementById('updateText').textContent = 'Updating...';
+            document.getElementById('updateLoader').classList.remove('d-none');
+
+            try {
+                const response = await authenticatedFetch(solutionsUrl(), {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ solutions: solutionsConfig })
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.detail || 'Failed to update solutions');
+                }
+
+                hasUnsavedChanges = false;
+                showSuccess('All solutions updated successfully');
+
+                // Refresh the list to reflect any changes
+                populateSolutionsList();
+
+                // Re-select the current solution if it still exists
+                if (currentSolution && solutionsConfig[currentSolution]) {
+                    const solutionItem = Array.from(document.querySelectorAll('.solution-item'))
+                        .find(item => item.querySelector('.solution-name').textContent === currentSolution);
+                    if (solutionItem) {
+                        selectSolution(currentSolution, solutionItem);
+                    }
+                }
+
+            } catch (error) {
+                console.error('Update solutions error:', error);
+                showError(`Failed to update solutions: ${error.message}`);
+            } finally {
+                document.getElementById('updateText').textContent = 'Update Solutions';
+                document.getElementById('updateLoader').classList.add('d-none');
+            }
+        }
+
+        // Export solutions configuration
+        function exportSolutions() {
+            const solutionCount = Object.keys(solutionsConfig).length;
+            if (solutionCount === 0) {
+                showError('No solutions to export');
+                return;
+            }
+
+            const exportData = {
+                solutions: solutionsConfig,
+                exported_at: new Date().toISOString(),
+                version: "1.0"
+            };
+
+            const dataStr = JSON.stringify(exportData, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/json' });
+
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(dataBlob);
+            link.download = `solutions_export_${new Date().toISOString().split('T')[0]}.json`;
+            link.click();
+
+            showSuccess(`Exported ${solutionCount} solutions successfully`);
+        }
+
+        // Show alert function
+        function showAlert(message, type = 'success') {
+            const container = document.getElementById('alertContainer');
+            const alert = document.createElement('div');
+            alert.className = `alert alert-${type}`;
+            alert.innerHTML = `<strong>${type === 'success' ? 'Success:' : type === 'error' ? 'Error:' : 'Info:'}</strong> ${message}`;
+
+            // Clear existing alerts
+            container.innerHTML = '';
+            container.appendChild(alert);
+
+            // Auto-remove after 5 seconds
+            setTimeout(() => {
+                if (alert.parentNode) {
+                    alert.remove();
+                }
+            }, 5000);
+        }
+
+        // Show error message
+        function showError(message) {
+            showAlert(message, 'error');
+        }
+
+        // Show success message
+        function showSuccess(message) {
+            showAlert(message, 'success');
+        }
+
+        // Warn about unsaved changes when leaving
+        window.addEventListener('beforeunload', function(e) {
+            if (hasUnsavedChanges) {
+                e.preventDefault();
+                e.returnValue = '';
+            }
+        });
+
+        // Initialize when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('DOM loaded, initializing solutions admin...');
+            init();
+        });
+    </script>
+</body>
+</html>

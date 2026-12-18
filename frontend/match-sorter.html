@@ -1,0 +1,1200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script>
+    (function () {
+      // Optional manual override: ?api=http://localhost:8000
+      const urlApi = new URLSearchParams(location.search).get('api');
+
+      // Detect local vs production by hostname
+      const isLocal = ['localhost','127.0.0.1'].includes(location.hostname);
+
+      // IMPORTANT: do NOT include "/app" here — your code already appends it
+      window.API_BASE = urlApi
+        || (isLocal ? 'http://localhost:8000' : 'https://chargg-api.onrender.com');
+
+      console.log('API_BASE =', window.API_BASE);
+    })();
+</script>
+    <script src="auth-core.js"></script>
+    <script src="nav.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Compare Matches</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #0d9488 0%, #115e59 100%);
+            min-height: 100vh;
+            color: #2c3e50;
+        }
+
+        /* Navigation Bar Styles */
+        .navbar {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(13, 148, 136, 0.2);
+            padding: 0;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .nav-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+        }
+
+        .nav-brand {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #0d9488;
+            text-decoration: none;
+            padding: 15px 0;
+        }
+
+        .nav-brand img {
+            height: 50px;          /* Start with 50px, not 150px - that's huge! */
+            max-width: 220px;
+            object-fit: contain;
+            cursor: pointer;
+            margin-right: 10px;
+            vertical-align: middle;
+            transition: opacity 0.3s ease;
+        }
+
+        .nav-menu {
+            display: flex;
+            list-style: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        .nav-item {
+            margin-left: 0;
+        }
+
+        .nav-link {
+            display: block;
+            padding: 20px 24px;
+            color: #374151;
+            text-decoration: none;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            border-bottom: 3px solid transparent;
+        }
+
+        .nav-link:hover {
+            color: #0d9488;
+            background: rgba(13, 148, 136, 0.05);
+        }
+
+        .nav-link.active {
+            color: #0d9488;
+            border-bottom-color: #0d9488;
+            background: rgba(13, 148, 136, 0.08);
+        }
+
+        /* Mobile Navigation */
+        .nav-toggle {
+            display: none;
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            color: #0d9488;
+            cursor: pointer;
+            padding: 10px;
+        }
+
+        @media (max-width: 768px) {
+            .nav-toggle {
+                display: block;
+            }
+
+            .nav-menu {
+                position: fixed;
+                left: -100%;
+                top: 70px;
+                flex-direction: column;
+                background: white;
+                width: 100%;
+                text-align: center;
+                transition: 0.3s;
+                box-shadow: 0 10px 27px rgba(0, 0, 0, 0.05);
+                border-top: 1px solid rgba(13, 148, 136, 0.2);
+            }
+
+            .nav-menu.active {
+                left: 0;
+            }
+
+            .nav-item {
+                margin: 0;
+                border-bottom: 1px solid rgba(13, 148, 136, 0.1);
+            }
+
+            .nav-link {
+                padding: 20px;
+                border-bottom: none;
+            }
+
+            .nav-link.active {
+                background: rgba(13, 148, 136, 0.1);
+            }
+        }
+
+        .content {
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h2 {
+            color: white;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            font-weight: 600;
+            color: white;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+            color: white;
+        }
+
+        .controls {
+            background: white;
+            padding: 10px 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 15px;
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .controls label {
+            font-weight: 600;
+            color: #34495e;
+            font-size: 12px;
+            margin: 0;
+            white-space: nowrap;
+        }
+
+        .controls select, .controls input {
+            padding: 4px 8px;
+            border: 1px solid #e0e6ed;
+            border-radius: 4px;
+            font-size: 12px;
+            background: white;
+            transition: border-color 0.3s;
+            min-width: 80px;
+        }
+
+        .controls select:hover, .controls input:hover {
+            border-color: #3498db;
+        }
+
+        .controls select:focus, .controls input:focus {
+            outline: none;
+            border-color: #3498db;
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+        }
+
+        .controls select[multiple] {
+            min-height: 80px;
+            min-width: 150px;
+        }
+
+        .controls select[multiple] option {
+            padding: 4px 8px;
+            cursor: pointer;
+        }
+
+        .controls select[multiple] option:checked {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .table-container {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+
+        thead {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .source-cell {
+            position: relative;
+            white-space: nowrap;
+            font-size: 0.82em;
+            color: #6b7280;
+        }
+        .source-cell.bill-parsed {
+            color: #0d9488;
+            font-weight: 600;
+            cursor: default;
+        }
+        .source-tooltip {
+            display: none;
+            position: absolute;
+            top: calc(100% + 6px);
+            left: 0;
+            width: 240px;
+            background: #1f2937;
+            color: #f9fafb;
+            font-size: 0.78em;
+            font-weight: 400;
+            line-height: 1.4;
+            padding: 8px 10px;
+            border-radius: 6px;
+            z-index: 200;
+            white-space: normal;
+            pointer-events: none;
+        }
+        .source-cell.bill-parsed:hover .source-tooltip {
+            display: block;
+        }
+
+        th {
+            padding: 15px 12px;
+            text-align: left;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            position: relative;
+        }
+
+        th:hover {
+            background-color: rgba(255,255,255,0.1);
+        }
+
+        th.sortable::after {
+            content: ' ↕';
+            opacity: 0.5;
+            font-size: 12px;
+        }
+
+        th.sort-asc::after {
+            content: ' ↑';
+            opacity: 1;
+            color: #f1c40f;
+        }
+
+        th.sort-desc::after {
+            content: ' ↓';
+            opacity: 1;
+            color: #f1c40f;
+        }
+
+        tbody tr {
+            border-bottom: 1px solid #ecf0f1;
+            transition: background-color 0.3s;
+        }
+
+        tbody tr:hover {
+            background-color: #f8f9fa;
+        }
+
+        tbody tr:nth-child(even) {
+            background-color: #fdfdfd;
+        }
+
+        td {
+            padding: 12px;
+            text-align: left;
+        }
+
+        .solution-tag {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 15px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            background: #e9ecef;
+            color: #495057;
+            border: 1px solid #dee2e6;
+        }
+
+        .currency {
+            font-weight: 600;
+            color: #27ae60;
+        }
+
+        .negative {
+            color: #e74c3c;
+        }
+
+        .payback {
+            font-weight: 600;
+            color: #34495e;
+        }
+
+        .company-name {
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .company-name a {
+            color: #0d9488;
+            text-decoration: none;
+            font-weight: 600;
+            transition: color 0.3s ease;
+        }
+
+        .company-name a:hover {
+            color: #115e59;
+            text-decoration: underline;
+        }
+
+        .broker-margin {
+            color: #3498db !important;
+            font-weight: 600;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #7f8c8d;
+        }
+
+        .loading .spinner {
+            display: inline-block;
+            width: 30px;
+            height: 30px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #3498db;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: #fee;
+            border: 1px solid #fcc;
+            color: #c33;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+
+        .sort-code-badge {
+            display: inline-block;
+            background: #6366f1;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 11px;
+            font-weight: 600;
+            margin-left: 8px;
+        }
+
+        .refresh-btn {
+            background: #10b981;
+            color: white;
+            border: none;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .refresh-btn:hover {
+            background: #059669;
+        }
+
+        .delete-btn {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            margin-left: 10px;
+        }
+
+        .delete-btn:hover {
+            background: #c82333;
+        }
+
+        .delete-btn:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+        }
+
+        .export-btn {
+            background: #0d9488;
+            color: white;
+            border: none;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            margin-left: 10px;
+        }
+
+        .export-btn:hover {
+            background: #0f766e;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+        }
+
+        .modal-content {
+            background-color: white;
+            margin: 15% auto;
+            padding: 20px;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 400px;
+            text-align: center;
+        }
+
+        .modal-buttons {
+            margin-top: 20px;
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .modal-btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .modal-btn-cancel {
+            background: #6c757d;
+            color: white;
+        }
+
+        .modal-btn-delete {
+            background: #dc3545;
+            color: white;
+        }
+
+        @media (max-width: 768px) {
+            .controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .controls > div {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+            }
+
+            table {
+                font-size: 12px;
+            }
+
+            th, td {
+                padding: 8px 4px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation Bar -->
+    <div id="nav-placeholder"></div>
+    <div class="content">
+        <div class="header">
+            <h1><i>Chargg<sup style="font-size: 0.3em;">TM</sup></i> Match Comparison</h1>
+            <p>Compare energy solutions across facilities</p>
+        </div>
+
+        <div class="controls">
+            <div class="control-group">
+                <label for="sortBy">Sort:</label>
+                <select id="sortBy">
+                    <option value="payback_years">Payback</option>
+                    <option value="annual_savings">Savings</option>
+                    <option value="broker_margin">Margin</option>
+                    <option value="irr_percent">IRR</option>
+                    <option value="capex">CapEx</option>
+                    <option value="company_name">Company</option>
+                    <option value="solution_type">Solution</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label for="sortOrder">Order:</label>
+                <select id="sortOrder">
+                    <option value="asc">Asc</option>
+                    <option value="desc">Desc</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label for="filterSolution">Solution:</label>
+                <select id="filterSolution" multiple>
+                    <option value="">All</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label for="filterSortCode">Sort Code:</label>
+                <select id="filterSortCode" multiple>
+                    <option value="">All</option>
+                    <option value="__NO_SORT_CODE__">No Sort Code</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label for="filterCompany">Company:</label>
+                <input type="text" id="filterCompany" placeholder="Search...">
+            </div>
+
+            <button class="refresh-btn" id="refreshBtn">Refresh</button>
+            <button class="export-btn" id="exportCsvBtn">Export CSV</button>
+            <button class="delete-btn" id="deleteBtn" disabled>Delete Filtered Records</button>
+        </div>
+
+        <!-- Client Selector for Super Admins -->
+        <div class="card" id="clientSelectorCard" style="display: none; background: #fee; border: 2px solid #dc2626;">
+            <h3 style="color: #dc2626;">⚠️ Super Admin Mode</h3>
+            <div style="max-width: 400px;">
+                <label for="clientSelector" style="font-weight: 600; display: block; margin-bottom: 8px;">
+                    <strong>Select Client to View:</strong>
+                </label>
+                <select id="clientSelector" style="width: 100%; padding: 12px; border: 2px solid #dc2626; border-radius: 8px; font-size: 16px;">
+                    <option value="">Loading clients...</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Delete Confirmation Modal -->
+        <div id="deleteModal" class="modal">
+            <div class="modal-content">
+                <h3>Delete Records</h3>
+                <p id="deleteMessage">Are you sure you want to delete these records?</p>
+                <div class="modal-buttons">
+                    <button class="modal-btn modal-btn-cancel" id="cancelDeleteBtn">Cancel</button>
+                    <button class="modal-btn modal-btn-delete" id="confirmDeleteBtn">Delete</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="table-container">
+            <div id="loadingIndicator" class="loading">
+                <div class="spinner"></div>
+                <div>Loading energy matching data...</div>
+            </div>
+
+            <div id="errorMessage" class="error" style="display: none;"></div>
+
+            <table id="energyTable" style="display: none;">
+                <thead>
+                    <tr>
+                        <th style="width: 40px;">
+                            <input type="checkbox" id="selectAllCheckbox" onchange="toggleSelectAll(this)">
+                        </th>
+                        <th class="sortable" data-column="company_name">Company Name</th>
+                        <th>Source</th>
+                        <th class="sortable" data-column="annual_kwh">Annual kWh</th>
+                        <th class="sortable" data-column="electric_utility">Electric Utility</th>
+                        <th class="sortable" data-column="solution_type">Solution Type</th>
+                        <th class="sortable" data-column="capex">CapEx</th>
+                        <th class="sortable" data-column="annual_savings">Annual Savings</th>
+                        <th class="sortable" data-column="payback_years">Payback (years)</th>
+                        <th class="sortable" data-column="irr_percent">IRR</th>
+                        <th class="sortable" data-column="co2_saved_tons" style="white-space: nowrap;">
+                            CO₂ Saved<br><small style="font-weight: normal;">(tons/yr)</small>
+                        </th>
+                        <th class="sortable" data-column="broker_margin">Broker Margin</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            // Initialize authentication
+            const authenticated = await initAuthenticatedPage(
+                ['superadmin', 'client_admin', 'partner_admin', 'user'],
+                false,
+                'business'
+            );
+
+            if (!authenticated) {
+                return;
+            }
+
+            initNav(authState.userInfo.tier); // now applies this user's own client branding internally
+
+            // Hide Batch and Installer nav links if user is not superadmin or client_admin
+            if (authState.userInfo.tier !== 'superadmin' && authState.userInfo.tier !== 'client_admin') {
+                ['batchNavItem', 'installerNavItem'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.style.display = 'none';
+                });
+            }
+
+            // Global variables
+            let allData = [];
+            let filteredData = [];
+            let currentSort = {column: '', direction: 'asc'};
+            let selectedClientId = null;  // Track selected client for superadmin
+
+            // Navigate to match.html with facility data pre-loaded
+            function navigateToFacility(record) {
+                //DEBUG
+                console.log('🔍 navigateToFacility called');
+                console.log('   rate_class from record:', record.rate_class);
+                console.log('   Full record:', record);
+                // DEBUG END
+
+                const params = new URLSearchParams({
+                    company: record.company_name || '',
+                    address: record.address || '',
+                    utility: record.electric_utility || '',
+                    rate_class: record.rate_class || '',
+                    annual_kwh: record.annual_kwh || '',
+                    peak_kw: record.peak_kw || '',
+                    sheddable_kw: record.sheddable_kw || '',
+                    gas_therms: record.gas_therms || '',
+                    gas_heating_pct: record.gas_heating_pct || ''
+                });
+                if (record.capacity_override_inputs) {
+                    params.set('capacity_override_inputs', JSON.stringify(record.capacity_override_inputs));
+                }
+                if (record.solar_roof_kw) {
+                    params.set('solar_roof_kw', record.solar_roof_kw);
+                }
+                console.log('🔍 URL being built:', params.toString()); //DEBUG
+                window.location.href = `/match.html?${params.toString()}`;
+            }
+
+            // Make navigateToFacility globally accessible
+            window.navigateToFacility = navigateToFacility;
+
+            // Load data from API
+            async function loadData() {
+                document.getElementById('loadingIndicator').style.display = 'block';
+                document.getElementById('energyTable').style.display = 'none';
+                document.getElementById('errorMessage').style.display = 'none';
+
+                try {
+                    let url = `${authState.API_BASE}/api/energy-matching-data`;
+                    if (authState.userInfo.tier === 'superadmin' && selectedClientId) {
+                        url += `?client_id=${selectedClientId}`;
+                    }
+
+                    const response = await authenticatedFetch(url);
+
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                    }
+
+                    const data = await response.json();
+                    console.log('Loaded data:', data);
+
+                    if (!data.analysis_records || !Array.isArray(data.analysis_records)) {
+                        throw new Error('Invalid data format: analysis_records array not found');
+                    }
+
+                    allData = data.analysis_records;
+
+                    filteredData = [...allData];
+
+                    populateFilterDropdowns();
+                    populateTable();
+
+                    document.getElementById('loadingIndicator').style.display = 'none';
+                    document.getElementById('energyTable').style.display = 'table';
+
+                } catch (error) {
+                    console.error('Data loading error:', error);
+                    showError(`Failed to load data: ${error.message}. Make sure the API server is running and data exists.`);
+                    document.getElementById('loadingIndicator').style.display = 'none';
+                }
+            }
+
+            async function loadClients() {
+                try {
+                    const response = await authenticatedFetch(`${authState.API_BASE}/api/clients`);
+                    if (!response.ok) throw new Error('Failed to load clients');
+
+                    const clients = await response.json();
+                    const selector = document.getElementById('clientSelector');
+
+                    selector.innerHTML = '<option value="default">Default Client</option>';
+                    clients.forEach(client => {
+                        const option = document.createElement('option');
+                        option.value = client.client_id;
+                        option.textContent = `${client.name}${client.description ? ' - ' + client.description : ''}`;
+                        selector.appendChild(option);
+                    });
+
+                    // Set default selection
+                    selectedClientId = 'default';
+                    selector.value = 'default';
+
+                } catch (error) {
+                    console.error('Error loading clients:', error);
+                }
+            }
+
+            // Show error message
+            function showError(message) {
+                const errorDiv = document.getElementById('errorMessage');
+                errorDiv.textContent = message;
+                errorDiv.style.display = 'block';
+            }
+
+            // Populate filter dropdowns
+            function populateFilterDropdowns() {
+                const solutions = [...new Set(allData.map(item => item.solution_type))].sort();
+                const solutionSelect = document.getElementById('filterSolution');
+                solutionSelect.innerHTML = '<option value="">All</option>';
+                solutions.forEach(solution => {
+                    const option = document.createElement('option');
+                    option.value = solution;
+                    option.textContent = solution;
+                    solutionSelect.appendChild(option);
+                });
+
+                const sortCodes = [...new Set(allData.map(item => item.sort_code).filter(code => code && code.trim() !== ''))].sort();
+                const sortCodeSelect = document.getElementById('filterSortCode');
+                sortCodeSelect.innerHTML = '<option value="">All</option><option value="__NO_SORT_CODE__">No Sort Code</option>';
+                sortCodes.forEach(code => {
+                    const option = document.createElement('option');
+                    option.value = code;
+                    option.textContent = code;
+                    sortCodeSelect.appendChild(option);
+                });
+            }
+
+            // Get solution CSS class
+            function getSolutionClass(solution) {
+                const normalized = solution.toLowerCase().replace(/[\s&]/g, '-').replace(/[^\w-]/g, '');
+                return `solution-${normalized}`;
+            }
+
+            // Format currency
+            function formatCurrency(amount) {
+                return '$' + Math.round(amount || 0).toLocaleString();
+            }
+
+            // Populate table
+            function populateTable() {
+                const tbody = document.getElementById('tableBody');
+                tbody.innerHTML = '';
+
+                filteredData.forEach(record => {
+                    // CO2 EMISSIONS FACTOR: EPA eGRID 2023 national average — 0.000386 metric tons CO2e per kWh
+                    // Source: https://www.epa.gov/egrid | TODO: replace with regional eGRID lookup keyed by state
+                    // Same upgrade should be made in match.html (search METRIC_TONS_CO2_PER_KWH)
+                    const co2SavedTons = Math.round((record.kwh_reduced || 0) * 0.000386).toLocaleString();
+
+                    const tr = document.createElement('tr');
+
+                    let companyDisplay = `<a href="#" onclick="navigateToFacility(${JSON.stringify(record).replace(/"/g, '&quot;')}); return false;" style="color: #0d9488; text-decoration: none; font-weight: 600;">`;
+                    companyDisplay += record.company_name || 'Unknown';
+                    companyDisplay += '</a>';
+                    if (record.address) {
+                        companyDisplay += `<br><small style="color: #95a5a6; font-weight: normal;">${record.address}</small>`;
+                    }
+                    if (record.sort_code && record.sort_code.trim() !== '') {
+                        companyDisplay += `<span class="sort-code-badge">${record.sort_code}</span>`;
+                    }
+
+                    tr.innerHTML = `
+                        <td style="text-align: center;">
+                            <input type="checkbox" class="row-checkbox"
+                            data-timestamp="${record.analysis_timestamp}"
+                            data-solution="${record.solution_type}"
+                            data-company="${record.company_name}"
+                            onchange="updateDeleteButton()">
+                        </td>
+                        <td class="company-name">${companyDisplay}</td>
+                        ${record.bill_parse_notes === 'Batch upload'
+                            ? `<td class="source-cell">📋 Batch</td>`
+                            : record.bill_parse_notes
+                                ? `<td class="source-cell bill-parsed">📄 Bill upload<span class="source-tooltip">${record.bill_parse_notes.replace(/</g, '&lt;')}</span></td>`
+                                : `<td class="source-cell">Manual</td>`
+                        }
+                        <td>${(record.annual_kwh || 0).toLocaleString()}</td>
+                        <td>${record.electric_utility || '-'}</td>
+                        <td><span class="solution-tag ${getSolutionClass(record.solution_type || '')}">${record.solution_type || 'Unknown'}</span></td>
+                        <td class="currency">${formatCurrency(record.capex)}</td>
+                        <td class="currency">${formatCurrency(record.annual_savings)}</td>
+                        <td class="payback">${record.payback_years ? record.payback_years.toFixed(1) + ' years' : 'N/A'}</td>
+                        <td style="font-weight: 600; color: #27ae60;">${record.irr_percent ? record.irr_percent.toFixed(1) + '%' : 'N/A'}</td>
+                        <td style="text-align: center; color: #059669; font-weight: 600;">${co2SavedTons}</td>
+                        <td class="broker-margin">${formatCurrency(record.broker_margin)}</td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+
+                updateDeleteButton();
+            }
+
+
+            // Get selected record keys
+            function getSelectedRecordKeys() {
+                const selectedCheckboxes = document.querySelectorAll('.row-checkbox:checked');
+                return Array.from(selectedCheckboxes).map(cb => ({
+                    analysis_timestamp: cb.dataset.timestamp,
+                    solution_type: cb.dataset.solution,
+                    company_name: cb.dataset.company
+                }));
+            }
+
+            // Apply filters
+            function applyFilters() {
+                // Get selected values from multi-select dropdowns
+                const solutionSelect = document.getElementById('filterSolution');
+                const selectedSolutions = Array.from(solutionSelect.selectedOptions)
+                    .map(option => option.value)
+                    .filter(val => val !== ''); // Exclude "All" option
+
+                const sortCodeSelect = document.getElementById('filterSortCode');
+                const selectedSortCodes = Array.from(sortCodeSelect.selectedOptions)
+                    .map(option => option.value)
+                    .filter(val => val !== ''); // Exclude "All" option
+
+                const companyFilter = document.getElementById('filterCompany').value.toLowerCase();
+
+                filteredData = allData.filter(record => {
+                    // Solution filter - if selections made, record must match one of them
+                    if (selectedSolutions.length > 0 && !selectedSolutions.includes(record.solution_type)) {
+                        return false;
+                    }
+
+                    // Sort Code filter - handle special "No Sort Code" option and regular codes
+                    if (selectedSortCodes.length > 0) {
+                        const hasNoSortCode = !record.sort_code || record.sort_code.trim() === '';
+                        const matchesNoSortCodeFilter = selectedSortCodes.includes('__NO_SORT_CODE__') && hasNoSortCode;
+                        const matchesRegularCode = selectedSortCodes.includes(record.sort_code);
+
+                        if (!matchesNoSortCodeFilter && !matchesRegularCode) {
+                            return false;
+                        }
+                    }
+
+                    // Company filter
+                    if (companyFilter && !record.company_name.toLowerCase().includes(companyFilter)) {
+                        return false;
+                    }
+
+                    return true;
+                });
+
+                populateTable();
+            }
+
+            // Delete functionality
+            function showDeleteConfirmation() {
+                const selectedKeys = getSelectedRecordKeys(); // Changed from getSelectedTimestamps
+
+                if (selectedKeys.length === 0) {
+                    alert('Please select records to delete');
+                    return;
+                }
+
+                const message = `Are you sure you want to delete ${selectedKeys.length} selected record${selectedKeys.length === 1 ? '' : 's'}?`;
+                document.getElementById('deleteMessage').textContent = message;
+                document.getElementById('deleteModal').style.display = 'block';
+            }
+
+            function hideDeleteConfirmation() {
+                document.getElementById('deleteModal').style.display = 'none';
+            }
+
+            async function confirmDelete() {
+                const selectedKeys = getSelectedRecordKeys(); // Changed from getSelectedTimestamps
+
+                try {
+                    let url = `${authState.API_BASE}/api/delete-analysis-records`;
+                    if (authState.userInfo.tier === 'superadmin' && selectedClientId) {
+                        url += `?client_id=${selectedClientId}`;
+                    }
+
+                    const response = await authenticatedFetch(url, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            record_keys: selectedKeys  // Changed from timestamps
+                        })
+                    });
+
+                    if (!response.ok) {
+                        throw new Error('Delete failed');
+                    }
+
+                    const result = await response.json();
+
+                    // Close modal
+                    document.getElementById('deleteModal').style.display = 'none';
+
+                    // Reload data
+                    await loadData();
+
+                    alert(`Successfully deleted ${result.deleted_count} record(s)`);
+
+                } catch (error) {
+                    console.error('Delete error:', error);
+                    alert('Failed to delete records. Please try again.');
+                }
+            }
+
+            // Export data to CSV
+            function exportToCSV() {
+                if (filteredData.length === 0) {
+                    alert('No data to export');
+                    return;
+                }
+
+                // Define columns for export
+                const columns = [
+                    { key: 'company_name', label: 'Company Name' },
+                    { key: 'annual_kwh', label: 'Annual kWh' },
+                    { key: 'electric_utility', label: 'Electric Utility' },
+                    { key: 'solution_type', label: 'Solution Type' },
+                    { key: 'capex', label: 'CapEx' },
+                    { key: 'annual_savings', label: 'Annual Savings' },
+                    { key: 'payback_years', label: 'Payback (Years)' },
+                    { key: 'irr_percent', label: 'IRR (%)' },
+                    { key: 'co2_saved_tons', label: 'CO2 Saved (tons/yr)' },
+                    { key: 'broker_margin', label: 'Broker Margin' },
+                    { key: 'sort_code', label: 'Sort Code' }
+                ];
+
+                // Create CSV header
+                const header = columns.map(col => col.label).join(',');
+
+                // Create CSV rows
+                const rows = filteredData.map(record => {
+                    // CO2 EMISSIONS FACTOR: EPA eGRID 2023 national average — 0.000386 metric tons CO2e per kWh
+                    // Source: https://www.epa.gov/egrid | TODO: replace with regional eGRID lookup keyed by state
+                    const co2SavedTons = Math.round((record.kwh_reduced || 0) * 0.000386);
+                    const enrichedRecord = { ...record, co2_saved_tons: co2SavedTons };
+
+                    return columns.map(col => {
+                        let value = record[col.key] || '';
+
+                        // Format numbers
+                        if (['annual_kwh', 'capex', 'annual_savings', 'broker_margin', 'co2_saved_tons'].includes(col.key)) {
+                            value = value ? Number(value).toFixed(0) : '';
+                        } else if (['payback_years', 'irr_percent'].includes(col.key)) {
+                            value = value ? Number(value).toFixed(2) : '';
+                        }
+
+                        // Escape values that contain commas, quotes, or newlines
+                        if (typeof value === 'string' && (value.includes(',') || value.includes('"') || value.includes('\n'))) {
+                            value = '"' + value.replace(/"/g, '""') + '"';
+                        }
+
+                        return value;
+                    }).join(',');
+                });
+
+                // Combine header and rows
+                const csv = [header, ...rows].join('\n');
+
+                // Create download link
+                const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                const link = document.createElement('a');
+                const url = URL.createObjectURL(blob);
+
+                // Generate filename with timestamp
+                const timestamp = new Date().toISOString().slice(0, 19).replace(/:/g, '-');
+                const filename = `energy-matching-data-${timestamp}.csv`;
+
+                link.setAttribute('href', url);
+                link.setAttribute('download', filename);
+                link.style.visibility = 'hidden';
+
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+
+                console.log(`Exported ${filteredData.length} records to ${filename}`);
+            }
+
+            // Apply sorting
+            function applySorting() {
+                const sortBy = document.getElementById('sortBy').value;
+                const sortOrder = document.getElementById('sortOrder').value;
+                sortTableByColumn(sortBy, sortOrder);
+            }
+
+            // Sort table by column
+            function sortTableByColumn(column, order = null) {
+                if (order === null) {
+                    if (currentSort.column === column) {
+                        order = currentSort.direction === 'asc' ? 'desc' : 'asc';
+                    } else {
+                        order = 'asc';
+                    }
+                }
+
+                currentSort = {column, direction: order};
+
+                document.getElementById('sortBy').value = column;
+                document.getElementById('sortOrder').value = order;
+
+                document.querySelectorAll('th').forEach(th => {
+                    th.classList.remove('sort-asc', 'sort-desc');
+                });
+
+                const header = document.querySelector(`th[data-column="${column}"]`);
+                if (header) {
+                    header.classList.add(order === 'asc' ? 'sort-asc' : 'sort-desc');
+                }
+
+                filteredData.sort((a, b) => {
+                    let aVal = a[column];
+                    let bVal = b[column];
+
+                    if (['annual_kwh', 'capex', 'annual_savings', 'payback_years', 'irr_percent', 'broker_margin'].includes(column)) {
+                        aVal = parseFloat(aVal) || 0;
+                        bVal = parseFloat(bVal) || 0;
+                    }
+
+                    if (typeof aVal === 'string') {
+                        aVal = aVal.toLowerCase();
+                    }
+                    if (typeof bVal === 'string') {
+                        bVal = bVal.toLowerCase();
+                    }
+
+                    if (order === 'asc') {
+                        return aVal > bVal ? 1 : -1;
+                    } else {
+                        return aVal < bVal ? 1 : -1;
+                    }
+                });
+
+                populateTable();
+            }
+
+            // Initialize
+            await loadData();
+
+            // Initialize - add before event listeners:
+            if (authState.userInfo.tier === 'superadmin') {
+                document.getElementById('clientSelectorCard').style.display = 'block';
+                await loadClients();
+            }
+
+            await loadData();
+
+            // Attach event listeners
+            document.getElementById('sortBy').addEventListener('change', applySorting);
+            document.getElementById('sortOrder').addEventListener('change', applySorting);
+            document.getElementById('filterSolution').addEventListener('change', applyFilters);
+            document.getElementById('filterSortCode').addEventListener('change', applyFilters);
+            document.getElementById('filterCompany').addEventListener('input', applyFilters);
+            document.getElementById('refreshBtn').addEventListener('click', loadData);
+            document.getElementById('exportCsvBtn').addEventListener('click', exportToCSV);
+            document.getElementById('deleteBtn').addEventListener('click', showDeleteConfirmation);
+            document.getElementById('cancelDeleteBtn').addEventListener('click', hideDeleteConfirmation);
+            document.getElementById('confirmDeleteBtn').addEventListener('click', confirmDelete);
+            // Added with other event listeners at the bottom:
+            if (document.getElementById('clientSelector')) {
+                document.getElementById('clientSelector').addEventListener('change', async (e) => {
+                    selectedClientId = e.target.value;
+                    console.log(`Switched to client: ${selectedClientId}`);
+                    await loadData();
+                });
+            }
+
+            // Add event listeners to sortable headers
+            document.querySelectorAll('th.sortable').forEach(th => {
+                th.addEventListener('click', () => {
+                    const column = th.getAttribute('data-column');
+                    sortTableByColumn(column);
+                });
+            });
+        });
+
+        // Toggle all checkboxes
+        function toggleSelectAll(checkbox) {
+            const checkboxes = document.querySelectorAll('.row-checkbox');
+            checkboxes.forEach(cb => cb.checked = checkbox.checked);
+            updateDeleteButton();
+        }
+
+        // Update delete button text with selected count
+        function updateDeleteButton() {
+            const selectedCheckboxes = document.querySelectorAll('.row-checkbox:checked');
+            const deleteBtn = document.getElementById('deleteBtn');
+            const count = selectedCheckboxes.length;
+
+            deleteBtn.disabled = count === 0;
+            deleteBtn.textContent = count > 0
+                ? `Delete Selected Records (${count})`
+                : 'Delete Selected Records';
+
+            // Update "Select All" checkbox state
+            const allCheckboxes = document.querySelectorAll('.row-checkbox');
+            const selectAllCheckbox = document.getElementById('selectAllCheckbox');
+            if (allCheckboxes.length > 0) {
+                selectAllCheckbox.checked = selectedCheckboxes.length === allCheckboxes.length;
+                selectAllCheckbox.indeterminate = selectedCheckboxes.length > 0 && selectedCheckboxes.length < allCheckboxes.length;
+            }
+        }
+    </script>
+</body>
+</html>

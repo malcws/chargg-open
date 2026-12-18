@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chargg — Find the Right Energy Solution</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --teal-dark:  #0a7570;
+            --teal-mid:   #0d9488;
+            --teal-light: #14b8a6;
+            --teal-pale:  #ccfbf1;
+            --ink:        #0f2724;
+            --muted:      #4b7a74;
+            --white:      #ffffff;
+            --off-white:  #f0fdf9;
+        }
+
+        html, body {
+            height: 100%;
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--ink);
+            color: var(--white);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Subtle radial glow behind content */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 900px;
+            height: 900px;
+            background: radial-gradient(ellipse at center,
+                rgba(13, 148, 136, 0.18) 0%,
+                rgba(13, 148, 136, 0.06) 45%,
+                transparent 70%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Grid texture */
+        body::after {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(13,148,136,0.06) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(13,148,136,0.06) 1px, transparent 1px);
+            background-size: 60px 60px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            padding: 40px 24px;
+            max-width: 680px;
+            width: 100%;
+            animation: fadeUp 0.7s ease both;
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(24px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .logo-wrap {
+            margin-bottom: 40px;
+            animation: fadeUp 0.7s 0.1s ease both;
+        }
+
+        .logo-wrap img {
+            height: 56px;
+            max-width: 240px;
+            object-fit: contain;
+            filter: brightness(0) invert(1);
+        }
+
+        .headline {
+            font-family: 'DM Serif Display', serif;
+            font-size: clamp(2rem, 5vw, 3rem);
+            font-weight: 400;
+            line-height: 1.15;
+            letter-spacing: -0.02em;
+            color: var(--white);
+            margin-bottom: 20px;
+            animation: fadeUp 0.7s 0.15s ease both;
+        }
+
+        .headline em {
+            font-style: italic;
+            color: var(--teal-light);
+        }
+
+        .description {
+            font-size: clamp(0.95rem, 2vw, 1.05rem);
+            font-weight: 300;
+            line-height: 1.75;
+            color: rgba(255,255,255,0.65);
+            max-width: 520px;
+            margin-bottom: 52px;
+            animation: fadeUp 0.7s 0.2s ease both;
+        }
+
+        .cta-label {
+            font-size: 0.75rem;
+            font-weight: 500;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: rgba(255,255,255,0.35);
+            margin-bottom: 20px;
+            animation: fadeUp 0.7s 0.25s ease both;
+        }
+
+        .cta-group {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+            justify-content: center;
+            animation: fadeUp 0.7s 0.3s ease both;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 16px 32px;
+            border-radius: 12px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 1rem;
+            font-weight: 500;
+            text-decoration: none;
+            cursor: pointer;
+            transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+            white-space: nowrap;
+        }
+
+        .btn-primary {
+            background: var(--teal-mid);
+            color: var(--white);
+            border: none;
+            box-shadow: 0 0 0 1px rgba(13,148,136,0.4), 0 8px 32px rgba(13,148,136,0.25);
+        }
+
+        .btn-primary:hover {
+            background: var(--teal-light);
+            transform: translateY(-2px);
+            box-shadow: 0 0 0 1px rgba(20,184,166,0.5), 0 12px 40px rgba(13,148,136,0.4);
+        }
+
+        .btn-secondary {
+            background: rgba(255,255,255,0.06);
+            color: rgba(255,255,255,0.5);
+            border: 1px solid rgba(255,255,255,0.12);
+            cursor: default;
+            pointer-events: none;
+        }
+
+        .btn-icon {
+            font-size: 18px;
+            line-height: 1;
+        }
+
+        .btn-content { display: flex; flex-direction: column; align-items: flex-start; }
+        .btn-title   { font-size: 1rem; font-weight: 500; line-height: 1.2; }
+        .btn-sub     { font-size: 0.75rem; font-weight: 400; opacity: 0.75; margin-top: 1px; }
+
+        .coming-soon {
+            margin-top: 8px;
+            font-size: 0.72rem;
+            color: rgba(255,255,255,0.25);
+            letter-spacing: 0.04em;
+            animation: fadeUp 0.7s 0.35s ease both;
+        }
+
+        .divider {
+            width: 48px;
+            height: 1px;
+            background: rgba(13,148,136,0.4);
+            margin: 52px auto 0;
+            animation: fadeUp 0.7s 0.4s ease both;
+        }
+
+        .footer-note {
+            margin-top: 20px;
+            font-size: 0.75rem;
+            color: rgba(255,255,255,0.2);
+            animation: fadeUp 0.7s 0.45s ease both;
+        }
+
+        .nav-brand {
+            display: flex;
+            align-items: center;
+            text-decoration: none;
+            padding: 14px 0;
+            font-size: 1.55rem;
+            font-weight: 700;
+            color: #0d9488;
+            letter-spacing: -0.02em;
+          }
+
+        @media (max-width: 480px) {
+            .cta-group { flex-direction: column; align-items: stretch; }
+            .btn { justify-content: center; }
+            .btn-content { align-items: center; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+
+        <div class="logo-wrap">
+            <h1 style="font-family: 'DM Serif Display', serif; font-size: 5rem; font-weight: 400; color: white; letter-spacing: -0.02em;">
+                Chargg<sup style="font-size: 0.4em; vertical-align: super;">™</sup>
+            </h1>
+        </div>
+
+        <h2 class="headline">
+            The fastest way to find the<br>
+            <em>right energy solution.</em>
+        </h2>
+
+        <p class="description">
+            Chargg™ instantly evaluates every applicable energy solution —
+            ranked by savings, carbon impact, and financial return.
+            Enter your basic energy data and get results in seconds.
+        </p>
+
+        <p class="cta-label">Who are you?</p>
+
+        <div class="cta-group">
+            <a href="match.html" class="btn btn-primary">
+                <span class="btn-icon">🏢</span>
+                <span class="btn-content">
+                    <span class="btn-title">Business</span>
+                    <span class="btn-sub">Commercial &amp; industrial</span>
+                </span>
+            </a>
+            <a href="resi-match.html" class="btn btn-primary">
+                <span class="btn-icon">🏠</span>
+                <span class="btn-content">
+                    <span class="btn-title">Residential</span>
+                    <span class="btn-sub">Home &amp; apartment</span>
+                </span>
+            </a>
+        </div>
+
+        <a href="mailto:info@sustaine.com?subject=Free%20Chargg%20access" style="margin-top: 24px; font-size: 0.95rem; font-weight: 500; color: var(--teal-light); text-decoration: none; border-bottom: 1px solid rgba(20,184,166,0.4); padding-bottom: 2px; transition: border-color 0.2s, opacity 0.2s;" onmouseover="this.style.borderColor='rgba(20,184,166,0.9)'" onmouseout="this.style.borderColor='rgba(20,184,166,0.4)'">
+            To try Chargg for free contact us
+        </a>
+
+        <div class="divider"></div>
+        <p class="footer-note">© 2026 Sustaine Inc. All rights reserved.</p>
+
+    </div>
+
+</body>
+</html>

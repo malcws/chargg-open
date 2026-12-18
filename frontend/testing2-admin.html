@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="auth-core.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Overview</title>
+    <link rel="stylesheet" href="admin-theme.css">
+    <style>
+        .overview-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-top: 24px;
+        }
+
+        .overview-panel {
+            background: #2d3748;
+            border-radius: 8px;
+            padding: 20px;
+        }
+
+        .overview-panel h3 {
+            color: #e2e8f0;
+            font-size: 0.95rem;
+            margin: 0 0 4px;
+        }
+
+        .panel-count {
+            color: #718096;
+            font-size: 0.8rem;
+            margin: 0 0 16px;
+        }
+
+        .name-list {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .name-list li {
+            color: #cbd5e0;
+            font-size: 0.88rem;
+            padding: 7px 12px;
+            background: #374151;
+            border-radius: 5px;
+        }
+
+        .rc-warn {
+            font-size: 0.75rem;
+            color: #f6ad55;
+            margin-top: 3px;
+        }
+
+        .warn-toggle {
+            font-size: 0.72rem;
+            color: #f6ad55;
+            cursor: pointer;
+            margin-left: 6px;
+            user-select: none;
+            white-space: nowrap;
+        }
+
+        .warn-toggle:hover {
+            color: #fbd38d;
+        }
+
+        .idle-msg {
+            color: #718096;
+            font-size: 0.9rem;
+            padding: 60px 0;
+            text-align: center;
+        }
+
+        .controls {
+            display: flex;
+            align-items: flex-end;
+            gap: 12px;
+        }
+
+        .controls .form-group {
+            flex: 1;
+            margin: 0;
+        }
+
+        .form-group label {
+            color: #cbd5e0;
+            font-size: 0.85rem;
+            display: block;
+            margin-bottom: 6px;
+        }
+
+        select { font-size: 0.9rem; width: 100%; }
+
+        .section-heading {
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: .8px;
+            text-transform: uppercase;
+            color: #718096;
+            margin: 20px 0 8px;
+        }
+
+        .cases-section {
+            background: #2d3748;
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 24px;
+        }
+
+        .cases-section h3 {
+            color: #e2e8f0;
+            font-size: 0.95rem;
+            margin: 0 0 4px;
+        }
+
+        .cases-meta {
+            color: #9ca3af;
+            font-size: 0.82rem;
+            margin: 0 0 16px;
+        }
+
+        /* Incentives grid */
+        .grid-wrap {
+            overflow-x: auto;
+            border-radius: 6px;
+            margin-top: 8px;
+        }
+
+        table.inc-grid {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.8rem;
+            white-space: nowrap;
+        }
+
+        table.inc-grid th {
+            background: #1a202c;
+            color: #a0aec0;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.7rem;
+            letter-spacing: 0.5px;
+            padding: 8px 12px;
+            text-align: left;
+            border-bottom: 1px solid #2d3748;
+        }
+
+        table.inc-grid td {
+            padding: 7px 12px;
+            color: #cbd5e0;
+            border-bottom: 1px solid #2d3748;
+        }
+
+        table.inc-grid tr:hover td { background: #2d3748; }
+        table.inc-grid td.mono { font-family: monospace; font-size: 0.75rem; color: #9ca3af; }
+        table.inc-grid td.bool-true  { color: #68d391; }
+        table.inc-grid td.bool-false { color: #718096; }
+
+        /* ── Review results ───────────────────────────────────────── */
+        .results-area { margin-top: 28px; }
+
+        .result-section {
+            background: #2d3748;
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+
+        .result-section h3 {
+            color: #e2e8f0;
+            font-size: 0.95rem;
+            margin: 0 0 14px;
+        }
+
+        .sol-group { margin-bottom: 20px; }
+        .sol-group-heading {
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: #a0aec0;
+            text-transform: uppercase;
+            letter-spacing: .6px;
+            margin: 0 0 6px;
+        }
+
+        .status-chip {
+            display: inline-block;
+            padding: 2px 7px;
+            border-radius: 4px;
+            font-size: 0.68rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .5px;
+        }
+        .status-chip.pass { background: #276749; color: #9ae6b4; }
+        .status-chip.warn { background: #744210; color: #f6e05e; }
+        .status-chip.fail { background: #742a2a; color: #fc8181; }
+
+        .run-tally {
+            font-size: 0.82rem;
+            color: #a0aec0;
+            margin-bottom: 12px;
+        }
+        .run-tally .t-pass { color: #68d391; font-weight: 700; }
+        .run-tally .t-warn { color: #f6e05e; font-weight: 700; }
+        .run-tally .t-fail { color: #fc8181; font-weight: 700; }
+
+        table.rv-grid {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.8rem;
+            white-space: nowrap;
+        }
+        table.rv-grid th {
+            background: #1a202c;
+            color: #a0aec0;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.68rem;
+            letter-spacing: .5px;
+            padding: 7px 10px;
+            text-align: left;
+            border-bottom: 1px solid #2d3748;
+        }
+        table.rv-grid td {
+            padding: 6px 10px;
+            color: #cbd5e0;
+            border-bottom: 1px solid #2d3748;
+            white-space: nowrap;
+        }
+        table.rv-grid tr:hover td { background: #374151; }
+        table.rv-grid td.num, table.rv-grid th.num { text-align: right; font-family: monospace; font-size: 0.75rem; }
+        table.rv-grid td.issues { white-space: normal; color: #f6ad55; font-size: 0.75rem; max-width: 280px; }
+        table.rv-grid td.dim { color: #718096; font-family: monospace; font-size: 0.72rem; }
+        table.rv-grid td.bool-yes { color: #68d391; }
+        table.rv-grid td.bool-no  { color: #718096; }
+    </style>
+</head>
+<body>
+<nav id="nav-placeholder"></nav>
+
+<div class="admin-container">
+    <div class="admin-header">
+        <h1>Test Plan</h1>
+        <p class="admin-subtitle">Generate, inspect, and run tests for a utility</p>
+    </div>
+    <div class="back-link">
+        <a href="admin-dashboard.html">← Back to Admin Dashboard</a>
+    </div>
+
+    <div class="controls">
+        <div class="form-group">
+            <label for="utilitySelect">Utility</label>
+            <select id="utilitySelect">
+                <option value="">Loading utilities...</option>
+            </select>
+        </div>
+        <button class="btn" id="loadBtn" onclick="loadOverview()" disabled
+                style="background:#2c5282;color:#bee3f8;font-weight:600;">Load Plan</button>
+        <button class="btn" id="billBtn" onclick="checkBills()" disabled
+                style="background:#2c5282;color:#bee3f8;font-weight:600;">Check Bills</button>
+        <button class="btn" id="saveBtn" onclick="savePlan()" disabled
+                style="background:#2c5282;color:#bee3f8;font-weight:600;">Save Plan</button>
+        <label class="btn" style="background:#744210;color:#fbd38d;font-weight:600;cursor:pointer;margin:0;">
+            Import Plan
+            <input type="file" id="importFile" accept=".json" onchange="importPlan(this)"
+                   style="display:none;">
+        </label>
+        <button class="btn" id="runBtn" onclick="runTests()" disabled
+                style="background:#744210;color:#fbd38d;font-weight:600;">Run Tests</button>
+    </div>
+
+    <div id="idleMsg" class="idle-msg">Select a utility to see what will be tested.</div>
+
+    <div id="overviewArea" style="display:none;">
+        <div class="overview-layout">
+            <div class="overview-panel">
+                <h3>Rate Classes</h3>
+                <p class="panel-count" id="rcCount"></p>
+                <ul class="name-list" id="rcList"></ul>
+            </div>
+            <div class="overview-panel">
+                <h3>Incentives</h3>
+                <p class="panel-count" id="incCount"></p>
+                <ul class="name-list" id="incList"></ul>
+            </div>
+        </div>
+
+        <div style="margin-top:12px;">
+            <a href="#" id="casesToggleLink" onclick="toggleCases(); return false;"
+               style="font-size:0.8rem;color:#718096;text-decoration:none;">
+                show cases ▾
+            </a>
+        </div>
+
+        <div id="casesSection" class="cases-section" style="display:none;">
+            <p class="cases-meta" id="casesMeta"></p>
+            <div id="casesContent"></div>
+        </div>
+
+        <div id="incEligibilitySection" style="display:none;margin-top:20px;">
+            <div class="section-heading" style="margin-top:0;">Incentive Eligibility</div>
+            <div id="incEligibilityContent"></div>
+        </div>
+
+        <div id="billResultsArea" class="results-area" style="display:none;">
+            <div class="section-heading" style="margin-top:0;">Bill Check Results</div>
+            <div class="result-section">
+                <h3>Bill $/kWh</h3>
+                <div id="billChecksContent"></div>
+            </div>
+        </div>
+
+        <div id="resultsArea" class="results-area" style="display:none;">
+            <div class="section-heading" style="margin-top:0;">Full Test Results</div>
+
+            <div class="result-section">
+                <h3>Bill $/kWh</h3>
+                <div id="billChecksContentFull"></div>
+            </div>
+
+            <div class="result-section">
+                <h3>Solution Patterns</h3>
+                <div id="solutionChecksContent"></div>
+            </div>
+
+            <div class="result-section">
+                <h3>Incentive Amounts</h3>
+                <div id="incentiveChecksContent"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="nav.js"></script>
+<script>
+const TEST_PROFILES = [
+    {id:"R",    label:"Residential",              annual_kwh:10000,   peak_kw:0,    sheddable_kw:0,   annual_gas_therms:600,   segment:"residential", low_income:false},
+    {id:"R-LI", label:"Residential (Low Income)", annual_kwh:10000,   peak_kw:0,    sheddable_kw:0,   annual_gas_therms:600,   segment:"residential", low_income:true},
+    {id:"A",    label:"Small Commercial",         annual_kwh:75000,   peak_kw:18,   sheddable_kw:4,   annual_gas_therms:800,   segment:"business",    low_income:false},
+    {id:"B",    label:"Medium Commercial",        annual_kwh:350000,  peak_kw:85,   sheddable_kw:18,  annual_gas_therms:3500,  segment:"business",    low_income:false},
+    {id:"C",    label:"Large Commercial",         annual_kwh:2100000, peak_kw:400,  sheddable_kw:80,  annual_gas_therms:12000, segment:"business",    low_income:false},
+    {id:"D",    label:"Very Large Industrial",    annual_kwh:9200000, peak_kw:1500, sheddable_kw:300, annual_gas_therms:60000, segment:"business",    low_income:false},
+];
+
+let _casesVisible = false;
+let _incCasesVisible = false;
+
+// ── Utilities ──────────────────────────────────────────────────────────────
+
+function _resiLoadFactor() {
+    const u = document.getElementById('utilitySelect').value;
+    const ud = (window._utilitiesData || []).find(x => x.utility === u);
+    return ud?.load_factor ?? 0.25;
+}
+
+function _resiPeakKw(annual_kwh) {
+    return Math.round(annual_kwh / (8760 * _resiLoadFactor()) * 100) / 100;
+}
+
+async function loadUtilities() {
+    try {
+        const resp = await authenticatedFetch(`${authState.API_BASE}/api/utilities`);
+        const data = await resp.json();
+        window._utilitiesData = Array.isArray(data) ? data : [];
+        const sel = document.getElementById('utilitySelect');
+        const names = (Array.isArray(data) ? data.map(u => u.utility || u) : Object.keys(data)).filter(Boolean);
+        sel.innerHTML = '<option value="">— Select a utility —</option>' +
+            names.map(n => `<option value="${n}">${n}</option>`).join('');
+        sel.addEventListener('change', () => {
+            const hasVal = !!sel.value;
+            document.getElementById('loadBtn').disabled = !hasVal;
+            document.getElementById('billBtn').disabled = true;
+            document.getElementById('runBtn').disabled = true;
+            document.getElementById('saveBtn').disabled = true;
+            document.getElementById('overviewArea').style.display = 'none';
+            document.getElementById('billResultsArea').style.display = 'none';
+            document.getElementById('resultsArea').style.display = 'none';
+            document.getElementById('idleMsg').style.display = 'block';
+            document.getElementById('incEligibilitySection').style.display = 'none';
+            document.getElementById('incEligibilityContent').innerHTML = '';
+            window._previewData = null;
+            _casesVisible = false;
+            _incCasesVisible = false;
+            document.getElementById('casesSection').style.display = 'none';
+            document.getElementById('casesContent').innerHTML = '';
+            const tl = document.getElementById('casesToggleLink');
+            if (tl) tl.textContent = 'show cases ▾';
+        });
+    } catch(e) {
+        document.getElementById('utilitySelect').innerHTML = '<option value="">Error loading utilities</option>';
+    }
+}
+
+// ── Load plan ──────────────────────────────────────────────────────────────
+
+async function loadOverview() {
+    const utility = document.getElementById('utilitySelect').value;
+    if (!utility) return;
+
+    const btn = document.getElementById('loadBtn');
+    btn.disabled = true;
+    btn.textContent = 'Loading…';
+
+    try {
+        const resp = await authenticatedFetch(`${authState.API_BASE}/api/test-utility/plan`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ utility })
+        });
+        if (!resp.ok) { const t = await resp.text(); let d; try { d = JSON.parse(t).detail || t; } catch { d = t; } throw new Error(d); }
+        const data = await resp.json();
+        window._previewData = {
+            allCases: data.test_cases,
+            facilityState: data.facility_state,
+            utility,
+            rcAnnotations: data.rc_annotations || {},
+            incentiveSummaries: data.incentive_summaries || [],
+            rcWarnings: data.rc_warnings || {},
+            incentiveWarnings: data.incentive_warnings || {},
+        };
+        document.getElementById('billResultsArea').style.display = 'none';
+        document.getElementById('resultsArea').style.display = 'none';
+        renderOverview(data.test_cases);
+        renderEligibilitySection(data.incentive_summaries || []);
+        document.getElementById('billBtn').disabled = false;
+        document.getElementById('runBtn').disabled = false;
+        document.getElementById('saveBtn').disabled = false;
+        _casesVisible = true;
+        renderCasesSection();
+        document.getElementById('casesSection').style.display = 'block';
+        const tl = document.getElementById('casesToggleLink');
+        if (tl) tl.textContent = 'hide cases ▴';
+    } catch(e) {
+        alert(`Failed to load plan: ${e.message}`);
+    } finally {
+        btn.disabled = false;
+        btn.textContent = 'Load Plan';
+    }
+}
+
+// ── Overview panels ────────────────────────────────────────────────────────
+
+// ── Warning accordion ──────────────────────────────────────────────────────
+
+function _warningsHtml(warns, id) {
+    if (!warns.length) return '';
+    const detail = warns.map(w => `<div class="rc-warn">⚠ ${w}</div>`).join('');
+    return `<span class="warn-toggle" onclick="toggleWarn('${id}')" title="Toggle warnings">⚠ ▾</span><div id="${id}">${detail}</div>`;
+}
+
+function toggleWarn(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const open = el.style.display !== 'none';
+    el.style.display = open ? 'none' : '';
+    const toggle = el.previousElementSibling;
+    if (toggle) toggle.textContent = open ? '⚠ ▸' : '⚠ ▾';
+}
+
+function renderOverview(testCases) {
+    const rcSeen = new Set(), rateClasses = [];
+    testCases.filter(tc => !tc.case_id.startsWith('INC-')).forEach(tc => {
+        if (tc.rate_class && !rcSeen.has(tc.rate_class)) { rcSeen.add(tc.rate_class); rateClasses.push(tc.rate_class); }
+    });
+
+    const incSeen = new Set(), incentives = [];
+    testCases.filter(tc => tc.case_id.startsWith('INC-')).forEach(tc => {
+        [...(tc.expected?.incentives_expected || []), ...(tc.expected?.incentives_not_expected || [])]
+            .forEach(n => { if (n && !incSeen.has(n)) { incSeen.add(n); incentives.push(n); } });
+    });
+
+    const utility = window._previewData?.utility || '';
+    const linkStyle = 'color:inherit;text-decoration:none;border-bottom:1px dashed #4a5568;';
+    const hoverFix  = 'onmouseover="this.style.borderBottomColor=\'#bee3f8\'" onmouseout="this.style.borderBottomColor=\'#4a5568\'"';
+
+    const rcWarnings = window._previewData?.rcWarnings || {};
+    document.getElementById('rcCount').textContent = `${rateClasses.length} rate class${rateClasses.length !== 1 ? 'es' : ''}`;
+    document.getElementById('rcList').innerHTML = rateClasses.map((rc, i) => {
+        const href  = `tariffs-admin.html?utility=${encodeURIComponent(utility)}&rate_class=${encodeURIComponent(rc)}`;
+        return `<li><a href="${href}" target="_blank" style="${linkStyle}" ${hoverFix}>${rc}</a>${_warningsHtml(rcWarnings[rc] || [], `rcw-${i}`)}</li>`;
+    }).join('');
+
+    const incentiveWarnings = window._previewData?.incentiveWarnings || {};
+    document.getElementById('incCount').textContent = `${incentives.length} incentive${incentives.length !== 1 ? 's' : ''}`;
+    document.getElementById('incList').innerHTML = incentives.length
+        ? incentives.map((n, i) => {
+            const href  = `incentives-admin.html?incentive=${encodeURIComponent(n)}`;
+            return `<li><a href="${href}" target="_blank" style="${linkStyle}" ${hoverFix}>${n}</a>${_warningsHtml(incentiveWarnings[n] || [], `incw-${i}`)}</li>`;
+          }).join('')
+        : '<li style="color:#718096;font-style:italic;">None configured for this utility</li>';
+
+    document.getElementById('idleMsg').style.display = 'none';
+    document.getElementById('overviewArea').style.display = 'block';
+}
+
+// ── Cases section toggle ───────────────────────────────────────────────────
+
+function toggleCases() {
+    _casesVisible = !_casesVisible;
+    const link = document.getElementById('casesToggleLink');
+    if (_casesVisible) {
+        link.textContent = 'hide cases ▴';
+        renderCasesSection();
+        document.getElementById('casesSection').style.display = 'block';
+    } else {
+        link.textContent = 'show cases ▾';
+        document.getElementById('casesSection').style.display = 'none';
+    }
+}
+
+function renderCasesSection() {
+    if (!window._previewData) return;
+    const { allCases } = window._previewData;
+    const rcCases  = allCases.filter(tc => !tc.case_id.startsWith('INC-'));
+    const incCases = allCases.filter(tc =>  tc.case_id.startsWith('INC-'));
+    document.getElementById('casesMeta').textContent =
+        `${rcCases.length} rate class cases · ${incCases.length} incentive cases`;
+
+    const incToggleId = 'incCasesToggleLink';
+    const incDivId    = 'incCasesDiv';
+    const incGridHtml = buildIncentivesGridHtml(incCases);
+
+    document.getElementById('casesContent').innerHTML =
+        buildPlanPreviewHtml(allCases) +
+        `<div style="margin-top:24px;">
+            <a href="#" id="${incToggleId}" onclick="toggleIncCases(); return false;"
+               style="font-size:0.8rem;color:#718096;text-decoration:none;">
+                show incentive cases ▾
+            </a>
+        </div>
+        <div id="${incDivId}" style="display:none;margin-top:12px;">
+            <div class="section-heading" style="margin-top:0;">Incentive Cases</div>
+            ${incGridHtml}
+        </div>`;
+
+    if (_incCasesVisible) {
+        document.getElementById(incDivId).style.display = 'block';
+        document.getElementById(incToggleId).textContent = 'hide incentive cases ▴';
+    }
+}
+
+// ── Incentive cases inner toggle ───────────────────────────────────────────
+
+function toggleIncCases() {
+    _incCasesVisible = !_incCasesVisible;
+    const div  = document.getElementById('incCasesDiv');
+    const link = document.getElementById('incCasesToggleLink');
+    if (!div || !link) return;
+    div.style.display  = _incCasesVisible ? 'block' : 'none';
+    link.textContent   = _incCasesVisible ? 'hide incentive cases ▴' : 'show incentive cases ▾';
+}
+
+// ── Incentive eligibility summary ──────────────────────────────────────────
+
+function renderEligibilitySection(summaries) {
+    const el = document.getElementById('incEligibilitySection');
+    const content = document.getElementById('incEligibilityContent');
+    if (!summaries.length) { el.style.display = 'none'; return; }
+
+    const rows = summaries.map(s => {
+        const ec  = s.eligibility || {};
+        const seg = ec.segment || '—';
+        const rcs = (ec.rate_classes || []).length ? ec.rate_classes.join(', ') : 'any';
+        const kwh = [ec.min_kwh ? `≥ ${ec.min_kwh.toLocaleString()}` : null,
+                     ec.max_kwh ? `≤ ${ec.max_kwh.toLocaleString()}` : null].filter(Boolean).join(' · ') || '—';
+        const kw  = [ec.min_pk  ? `≥ ${ec.min_pk}`  : null,
+                     ec.max_pk  ? `≤ ${ec.max_pk}`  : null].filter(Boolean).join(' · ') || '—';
+        const li  = ec.low_income_required ? '<span style="color:#68d391;">required</span>' : '—';
+        const notes = s.notes ? `<span style="color:#718096;font-size:0.75rem;">${s.notes.slice(0, 120)}${s.notes.length > 120 ? '…' : ''}</span>` : '';
+        const iHref = `incentives-admin.html?incentive=${encodeURIComponent(s.name)}`;
+        return `<tr>
+            <td style="font-weight:600;color:#e2e8f0;">
+                <a href="${iHref}" target="_blank" style="color:inherit;text-decoration:none;border-bottom:1px dashed #4a5568;"
+                   onmouseover="this.style.borderBottomColor='#bee3f8'" onmouseout="this.style.borderBottomColor='#4a5568'">${s.name}</a>
+            </td>
+            <td>${seg}</td>
+            <td style="color:#a0aec0;font-size:0.78rem;">${rcs}</td>
+            <td class="num">${kwh}</td>
+            <td class="num">${kw}</td>
+            <td style="text-align:center;">${li}</td>
+            <td>${notes}</td>
+        </tr>`;
+    }).join('');
+
+    content.innerHTML = `<div class="grid-wrap"><table class="inc-grid">
+        <thead><tr>
+            <th>Incentive</th><th>Segment</th><th>Rate Classes</th>
+            <th class="num">kWh Range</th><th class="num">kW Range</th>
+            <th style="text-align:center;">LI Only</th><th>Notes</th>
+        </tr></thead>
+        <tbody>${rows}</tbody>
+    </table></div>`;
+    el.style.display = 'block';
+}
+
+// ── Save Plan ──────────────────────────────────────────────────────────────
+
+function savePlan() {
+    if (!window._previewData) return;
+    snapshotPreviewEdits();
+
+    const { allCases, utility, facilityState, rcAnnotations, incentiveSummaries } = window._previewData;
+    const payload = {
+        saved_at:            new Date().toISOString(),
+        utility,
+        facility_state:      facilityState,
+        rc_annotations:      rcAnnotations,
+        incentive_summaries: incentiveSummaries || [],
+        test_cases:          allCases,
+    };
+
+    const slug     = utility.replace(/[^a-z0-9]/gi, '-').toLowerCase();
+    const filename = `${slug}-test-plan.json`;
+    const blob     = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url      = URL.createObjectURL(blob);
+    const a        = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+
+    const btn = document.getElementById('saveBtn');
+    const orig = btn.textContent;
+    btn.textContent = `✓ Saved ${filename}`;
+    btn.style.background = '#276749';
+
+    const subject = encodeURIComponent(`Test Plan Ready: ${utility}`);
+    const body    = encodeURIComponent(
+        `Hi Malcolm,\n\nThe test plan for ${utility} has been reviewed and is ready for your review.\n\n` +
+        `Please attach the downloaded file (${filename}) to this email.\n` +
+        `To run the tests: open testing2-admin.html, click "Import Plan", select the file, then click "Run Tests".\n\n` +
+        `Thanks`
+    );
+    setTimeout(() => {
+        window.open(`mailto:malcolm.smith@sustaine.com?subject=${subject}&body=${body}`, '_blank');
+        setTimeout(() => { btn.textContent = orig; btn.style.background = '#2c5282'; }, 3000);
+    }, 500);
+}
+
+// ── Import Plan ────────────────────────────────────────────────────────────
+
+function importPlan(input) {
+    const file = input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+        try {
+            const data = JSON.parse(e.target.result);
+            if (!data.utility || !Array.isArray(data.test_cases))
+                throw new Error('Invalid plan file — missing utility or test_cases.');
+
+            window._previewData = {
+                allCases:           data.test_cases,
+                facilityState:      data.facility_state || '',
+                utility:            data.utility,
+                rcAnnotations:      data.rc_annotations || {},
+                incentiveSummaries: data.incentive_summaries || [],
+                rcWarnings:         data.rc_warnings || {},
+                incentiveWarnings:  data.incentive_warnings || {},
+            };
+
+            const sel = document.getElementById('utilitySelect');
+            for (const opt of sel.options) {
+                if (opt.value === data.utility) { sel.value = data.utility; break; }
+            }
+
+            renderOverview(data.test_cases);
+            renderEligibilitySection(data.incentive_summaries || []);
+            _casesVisible = true;
+            _incCasesVisible = false;
+            renderCasesSection();
+            document.getElementById('casesSection').style.display = 'block';
+            document.getElementById('casesToggleLink').textContent = 'hide cases ▴';
+            document.getElementById('billBtn').disabled = false;
+            document.getElementById('runBtn').disabled = false;
+            document.getElementById('saveBtn').disabled = false;
+            document.getElementById('resultsArea').style.display = 'none';
+        } catch(err) {
+            alert(`Import failed: ${err.message}`);
+        } finally {
+            input.value = '';
+        }
+    };
+    reader.readAsText(file);
+}
+
+// ── Preview render (ported from testing-admin.html) ────────────────────────
+
+function buildPlanPreviewHtml(allCases) {
+    const rcCases  = allCases.filter(tc => !tc.case_id.startsWith('INC-'));
+    const incCases = allCases.filter(tc =>  tc.case_id.startsWith('INC-'));
+
+    const byRC = {};
+    rcCases.forEach(tc => { (byRC[tc.rate_class] = byRC[tc.rate_class] || []).push(tc); });
+
+    const inputStyle = 'width:100%;background:#374151;color:#e2e8f0;border:1px solid #4a5568;border-radius:4px;padding:2px 6px;font-size:0.8rem;';
+    const rcAnnotations = window._previewData?.rcAnnotations || {};
+
+    let html = `<div class="section-heading">Rate Class Cases</div>`;
+
+    Object.entries(byRC).forEach(([rc, cases], rcIdx) => {
+        const seg = cases[0]?.inputs?.segment || 'business';
+        const rcKey = `rc${rcIdx}`;
+        const ann = rcAnnotations[rc];
+        const rationaleHtml = ann?.rationale
+            ? `<div style="font-size:0.72rem;color:#718096;font-style:italic;margin-bottom:6px;">&#x2139;&#xFE0E; ${ann.rationale}</div>`
+            : '';
+        html += `<div style="margin-bottom:18px;">
+            <div style="font-size:0.82rem;font-weight:600;color:#cbd5e0;margin-bottom:2px;">${rc} <span style="color:#718096;font-weight:normal;">(${seg})</span></div>
+            ${rationaleHtml}
+            <table style="width:100%;border-collapse:collapse;font-size:0.82rem;">
+                <thead><tr style="color:#718096;">
+                    <th style="padding:3px 8px;text-align:left;width:27%;">Case</th>
+                    <th style="padding:3px 8px;text-align:left;width:31%;">Profile</th>
+                    <th style="padding:3px 8px;text-align:left;width:21%;">kWh/yr</th>
+                    <th style="padding:3px 8px;text-align:left;width:21%;">Peak kW</th>
+                </tr></thead>
+                <tbody id="tbody_${rcKey}" data-rc="${rc}" data-seg="${seg}">`;
+
+        cases.forEach(tc => {
+            const caseSeg = tc.inputs?.segment || seg;
+            const segProfiles = TEST_PROFILES.filter(p => p.segment === caseSeg);
+            if (tc._added) {
+                const profileOpts = segProfiles.map(p =>
+                    `<option value="${p.id}" ${tc.profile_id === p.id ? 'selected' : ''}>${p.id} — ${p.label}</option>`
+                ).join('');
+                html += `<tr data-added-id="${tc.case_id}" data-rc="${rc}" data-seg="${caseSeg}" style="border-top:1px solid #374151;">
+                    <td style="padding:5px 8px;color:#9ca3af;font-style:italic;">Custom</td>
+                    <td style="padding:5px 8px;">
+                        <select class="added-profile" data-added-id="${tc.case_id}" onchange="applyAddedProfile(this)" style="${inputStyle}">
+                            <option value="omit"${tc.profile_id === 'omit' ? ' selected' : ''}>— Omit —</option>
+                            ${profileOpts}
+                        </select>
+                    </td>
+                    <td style="padding:5px 8px;">
+                        <input type="number" class="added-kwh" data-added-id="${tc.case_id}"
+                            value="${tc.inputs.annual_kwh}" step="1000" min="100" style="${inputStyle}">
+                    </td>
+                    <td style="padding:5px 8px;display:flex;align-items:center;gap:4px;">
+                        <input type="number" class="added-kw" data-added-id="${tc.case_id}"
+                            value="${tc.inputs.peak_kw}" step="1" min="0" style="${inputStyle}">
+                        <button onclick="removeAddedRow(this,'${tc.case_id}')"
+                            style="background:none;border:none;color:#718096;cursor:pointer;font-size:1rem;padding:0;flex-shrink:0;">×</button>
+                    </td>
+                </tr>`;
+            } else {
+                const profileOpts = segProfiles.map(p =>
+                    `<option value="${p.id}" ${tc.profile_id === p.id ? 'selected' : ''}>${p.id} — ${p.label}</option>`
+                ).join('');
+                const isCustom = !TEST_PROFILES.find(p => p.id === tc.profile_id) && tc.profile_id !== 'omit';
+                const shortLabel = tc.label.replace(rc + ' – ', '').replace(rc + ' — ', '').replace(rc + ' - ', '');
+                html += `<tr style="border-top:1px solid #374151;">
+                    <td style="padding:5px 8px;color:#cbd5e0;">${shortLabel}</td>
+                    <td style="padding:5px 8px;">
+                        <select class="profile-sel" data-case-id="${tc.case_id}" onchange="applyProfile(this)" style="${inputStyle}">
+                            <option value="omit"${tc.profile_id === 'omit' ? ' selected' : ''}>— Omit —</option>
+                            ${isCustom ? `<option value="custom" selected>custom</option>` : ''}
+                            ${profileOpts}
+                        </select>
+                    </td>
+                    <td style="padding:5px 8px;">
+                        <input type="number" class="kwh-input" data-case-id="${tc.case_id}"
+                            value="${tc.inputs.annual_kwh}" step="1000" min="100" style="${inputStyle}">
+                    </td>
+                    <td style="padding:5px 8px;">
+                        <input type="number" class="kw-input" data-case-id="${tc.case_id}"
+                            value="${tc.inputs.peak_kw}" step="1" min="0" style="${inputStyle}">
+                    </td>
+                </tr>`;
+            }
+        });
+
+        html += `</tbody></table>
+            <button onclick="addPreviewRow('tbody_${rcKey}')"
+                style="margin-top:6px;font-size:0.78rem;padding:3px 10px;background:#2d3748;color:#a0aec0;border:1px dashed #4a5568;border-radius:4px;cursor:pointer;">+ Add case</button>
+        </div>`;
+    });
+
+    return html;
+}
+
+function buildIncentivesGridHtml(incCases) {
+    if (!incCases.length)
+        return `<div style="color:#718096;font-size:0.82rem;font-style:italic;">None configured for this utility.</div>`;
+
+    const rows = incCases.map(tc => {
+        const i = tc.inputs || {};
+        const liClass = i.low_income ? 'bool-true' : 'bool-false';
+        return `<tr>
+            <td class="mono">${tc.case_id}</td>
+            <td>${tc.label}</td>
+            <td>${tc.rate_class || ''}</td>
+            <td>${tc.profile_id || ''}</td>
+            <td>${i.utility || ''}</td>
+            <td style="text-align:right">${(i.annual_kwh ?? '').toLocaleString()}</td>
+            <td style="text-align:right">${i.peak_kw ?? ''}</td>
+            <td style="text-align:right">${i.sheddable_kw ?? ''}</td>
+            <td style="text-align:right">${(i.annual_gas_therms ?? '').toLocaleString()}</td>
+            <td>${i.segment || ''}</td>
+            <td class="${liClass}">${i.low_income ? 'yes' : 'no'}</td>
+            <td>${i.facility_state || ''}</td>
+        </tr>`;
+    }).join('');
+
+    return `<div class="grid-wrap">
+        <table class="inc-grid">
+            <thead><tr>
+                <th>case_id</th><th>label</th><th>rate_class</th><th>profile_id</th>
+                <th>utility</th><th>annual_kwh</th><th>peak_kw</th><th>sheddable_kw</th>
+                <th>annual_gas_therms</th><th>segment</th><th>low_income</th><th>facility_state</th>
+            </tr></thead>
+            <tbody>${rows}</tbody>
+        </table>
+    </div>`;
+}
+
+// ── Editing helpers (same as testing-admin.html) ───────────────────────────
+
+function snapshotPreviewEdits() {
+    if (!window._previewData) return;
+    const { allCases, utility, facilityState } = window._previewData;
+
+    allCases.forEach(tc => {
+        if (tc._added) return;
+        const profEl = document.querySelector(`.profile-sel[data-case-id="${tc.case_id}"]`);
+        if (!profEl) return;
+        tc.profile_id = profEl.value;
+        const newP = TEST_PROFILES.find(p => p.id === tc.profile_id);
+        if (newP) tc.label = `${tc.rate_class} — ${newP.label}`;
+        const kwhEl = document.querySelector(`.kwh-input[data-case-id="${tc.case_id}"]`);
+        const kwEl  = document.querySelector(`.kw-input[data-case-id="${tc.case_id}"]`);
+        if (kwhEl) tc.inputs = { ...tc.inputs, annual_kwh: parseInt(kwhEl.value)  || tc.inputs.annual_kwh };
+        if (kwEl)  tc.inputs = { ...tc.inputs, peak_kw:    parseFloat(kwEl.value) ?? tc.inputs.peak_kw };
+    });
+
+    const knownIds = new Set(allCases.map(tc => tc.case_id));
+    document.querySelectorAll('tr[data-added-id]').forEach(tr => {
+        const id = tr.dataset.addedId, rc = tr.dataset.rc, seg = tr.dataset.seg || 'business';
+        const profEl = tr.querySelector('.added-profile');
+        const profileId = profEl?.value || 'omit';
+        const kwh = parseInt(tr.querySelector('.added-kwh')?.value)  || 0;
+        const kw  = parseFloat(tr.querySelector('.added-kw')?.value) || 0;
+        const p   = TEST_PROFILES.find(p => p.id === profileId) || {};
+        if (knownIds.has(id)) {
+            const tc = allCases.find(c => c.case_id === id);
+            if (tc) {
+                tc.profile_id = profileId;
+                tc.inputs = { ...tc.inputs, annual_kwh: kwh, peak_kw: kw,
+                    sheddable_kw: p.sheddable_kw ?? tc.inputs.sheddable_kw,
+                    annual_gas_therms: p.annual_gas_therms ?? tc.inputs.annual_gas_therms,
+                    low_income: p.low_income ?? tc.inputs.low_income };
+            }
+        } else {
+            allCases.push({
+                case_id: id, label: `${rc} — Custom`, rationale: 'Manually added test case.',
+                rate_class: rc, profile_id: profileId, _added: true,
+                inputs: { utility, rate_class: rc, annual_kwh: kwh, peak_kw: kw,
+                    sheddable_kw: p.sheddable_kw || 0, annual_gas_therms: p.annual_gas_therms || 0,
+                    segment: seg, low_income: p.low_income || false, facility_state: facilityState },
+                expected: { narrative: 'Manually added.', incentives_expected: [], incentives_not_expected: [] },
+            });
+            knownIds.add(id);
+        }
+    });
+
+    const domAddedIds = new Set([...document.querySelectorAll('tr[data-added-id]')].map(tr => tr.dataset.addedId));
+    window._previewData.allCases = allCases.filter(tc => !tc._added || domAddedIds.has(tc.case_id));
+}
+
+function applyProfile(sel) {
+    const caseId = sel.dataset.caseId;
+    const p = TEST_PROFILES.find(p => p.id === sel.value);
+    if (!p) return;
+    const kwhEl = document.querySelector(`.kwh-input[data-case-id="${caseId}"]`);
+    const kwEl  = document.querySelector(`.kw-input[data-case-id="${caseId}"]`);
+    if (kwhEl) kwhEl.value = p.annual_kwh;
+    if (kwEl)  kwEl.value  = p.peak_kw === 0 ? _resiPeakKw(p.annual_kwh) : p.peak_kw;
+}
+
+function applyAddedProfile(sel) {
+    const id = sel.dataset.addedId;
+    const p  = TEST_PROFILES.find(p => p.id === sel.value);
+    if (!p) return;
+    const kwhEl = document.querySelector(`.added-kwh[data-added-id="${id}"]`);
+    const kwEl  = document.querySelector(`.added-kw[data-added-id="${id}"]`);
+    if (kwhEl) kwhEl.value = p.annual_kwh;
+    if (kwEl)  kwEl.value  = p.peak_kw === 0 ? _resiPeakKw(p.annual_kwh) : p.peak_kw;
+}
+
+let _addedRowCounter = 0;
+function addPreviewRow(tbodyId) {
+    const tbody = document.getElementById(tbodyId);
+    if (!tbody) return;
+    const rc = tbody.dataset.rc, seg = tbody.dataset.seg || 'business';
+    const id = `ADDED-${++_addedRowCounter}`;
+    const segProfiles = TEST_PROFILES.filter(p => p.segment === seg);
+    const firstP = segProfiles[0] || TEST_PROFILES[2];
+    const profileOpts = segProfiles.map(p => `<option value="${p.id}">${p.id} — ${p.label}</option>`).join('');
+    const inputStyle = 'width:100%;background:#374151;color:#e2e8f0;border:1px solid #4a5568;border-radius:4px;padding:2px 6px;font-size:0.8rem;';
+    const tr = document.createElement('tr');
+    tr.dataset.addedId = id; tr.dataset.rc = rc; tr.dataset.seg = seg;
+    tr.style.borderTop = '1px solid #374151';
+    tr.innerHTML = `
+        <td style="padding:5px 8px;color:#9ca3af;font-style:italic;">Custom</td>
+        <td style="padding:5px 8px;">
+            <select class="added-profile" data-added-id="${id}" onchange="applyAddedProfile(this)" style="${inputStyle}">
+                <option value="omit">— Omit —</option>${profileOpts}
+            </select>
+        </td>
+        <td style="padding:5px 8px;">
+            <input type="number" class="added-kwh" data-added-id="${id}"
+                value="${firstP.annual_kwh}" step="1000" min="100" style="${inputStyle}">
+        </td>
+        <td style="padding:5px 8px;display:flex;align-items:center;gap:4px;">
+            <input type="number" class="added-kw" data-added-id="${id}"
+                value="${firstP.peak_kw}" step="1" min="0" style="${inputStyle}">
+            <button onclick="removeAddedRow(this,'${id}')"
+                style="background:none;border:none;color:#718096;cursor:pointer;font-size:1rem;padding:0;flex-shrink:0;">×</button>
+        </td>`;
+    tbody.appendChild(tr);
+    if (window._previewData) {
+        window._previewData.allCases.push({
+            case_id: id, label: `${rc} — Custom`, rationale: 'Manually added test case.',
+            rate_class: rc, profile_id: firstP.id, _added: true,
+            inputs: { utility: window._previewData.utility, rate_class: rc,
+                annual_kwh: firstP.annual_kwh, peak_kw: firstP.peak_kw,
+                sheddable_kw: firstP.sheddable_kw, annual_gas_therms: firstP.annual_gas_therms,
+                segment: seg, low_income: firstP.low_income,
+                facility_state: window._previewData.facilityState },
+            expected: { narrative: 'Manually added.', incentives_expected: [], incentives_not_expected: [] },
+        });
+    }
+}
+
+function removeAddedRow(btn, caseId) {
+    btn.closest('tr').remove();
+    if (window._previewData)
+        window._previewData.allCases = window._previewData.allCases.filter(tc => tc.case_id !== caseId);
+}
+
+// ── Test runner ────────────────────────────────────────────────────────────
+
+async function _runCases(cases, btn, label) {
+    const results = [];
+    for (let i = 0; i < cases.length; i++) {
+        const tc = cases[i];
+        btn.textContent = `Running… ${i + 1}/${cases.length}`;
+        try {
+            const resp = await authenticatedFetch(`${authState.API_BASE}/api/analyze`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ company: `Test ${tc.case_id}`, ...tc.inputs }),
+            });
+            const output = await resp.json();
+            results.push({
+                case_id: tc.case_id,
+                output: resp.ok ? output : { error: output.detail || `HTTP ${resp.status}` },
+            });
+        } catch(e) {
+            results.push({ case_id: tc.case_id, output: { error: e.message } });
+        }
+    }
+    return results;
+}
+
+async function checkBills() {
+    if (!window._previewData) { alert('Load a utility plan first.'); return; }
+
+    snapshotPreviewEdits();
+
+    const { allCases } = window._previewData;
+    const rcCases = allCases.filter(tc => !tc.case_id.startsWith('INC-') && tc.profile_id !== 'omit');
+    if (!rcCases.length) { alert('No active rate class cases to check.'); return; }
+
+    const btn = document.getElementById('billBtn');
+    btn.disabled = true;
+    document.getElementById('resultsArea').style.display = 'none';
+
+    try {
+        const results = await _runCases(rcCases, btn, 'Check Bills');
+        btn.textContent = 'Reviewing…';
+        const reviewResp = await authenticatedFetch(`${authState.API_BASE}/api/test-utility/review2`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ test_cases: rcCases, results }),
+        });
+        if (!reviewResp.ok) throw new Error((await reviewResp.json()).detail);
+        const { review } = await reviewResp.json();
+        document.getElementById('billChecksContent').innerHTML = buildBillChecksHtml(review.bill_checks);
+        document.getElementById('billResultsArea').style.display = 'block';
+        document.getElementById('billResultsArea').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } catch(e) {
+        alert(`Bill check failed: ${e.message}`);
+    } finally {
+        btn.disabled = false;
+        btn.textContent = 'Check Bills';
+    }
+}
+
+async function runTests() {
+    if (!window._previewData) { alert('Load a utility plan first.'); return; }
+
+    snapshotPreviewEdits();
+
+    const { allCases } = window._previewData;
+    const activeCases = allCases.filter(tc => tc.profile_id !== 'omit');
+    if (!activeCases.length) { alert('No active cases to run.'); return; }
+
+    const btn = document.getElementById('runBtn');
+    btn.disabled = true;
+    document.getElementById('billResultsArea').style.display = 'none';
+
+    try {
+        const results = await _runCases(activeCases, btn, 'Run Tests');
+        btn.textContent = 'Reviewing…';
+        const reviewResp = await authenticatedFetch(`${authState.API_BASE}/api/test-utility/review2`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ test_cases: activeCases, results }),
+        });
+        if (!reviewResp.ok) throw new Error((await reviewResp.json()).detail);
+        const { review } = await reviewResp.json();
+        renderReview(review);
+    } catch(e) {
+        alert(`Review failed: ${e.message}`);
+    } finally {
+        btn.disabled = false;
+        btn.textContent = 'Run Tests';
+    }
+}
+
+function renderReview(review) {
+    document.getElementById('resultsArea').style.display = 'block';
+    document.getElementById('billChecksContentFull').innerHTML   = buildBillChecksHtml(review.bill_checks);
+    document.getElementById('solutionChecksContent').innerHTML   = buildSolutionChecksHtml(review.solution_checks);
+    document.getElementById('incentiveChecksContent').innerHTML  = buildIncentiveChecksHtml(review.incentive_checks);
+    document.getElementById('resultsArea').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ── Bill checks table ───────────────────────────────────────────────────────
+
+const _linkStyle = 'color:inherit;text-decoration:none;border-bottom:1px dashed #4a5568;';
+const _hoverFix  = 'onmouseover="this.style.borderBottomColor=\'#bee3f8\'" onmouseout="this.style.borderBottomColor=\'#4a5568\'"';
+
+function buildBillChecksHtml(checks) {
+    if (!checks.length) return '<div style="color:#718096;font-style:italic;font-size:.82rem;">No rate class cases.</div>';
+
+    const tally = tallyStatus(checks);
+    const rows = checks.map(c => {
+        const eff = c.effective_rate_kwh != null ? `$${c.effective_rate_kwh.toFixed(4)}` : '—';
+        const avg = c.state_avg_kwh      != null ? `$${c.state_avg_kwh.toFixed(4)}`      : '—';
+        const pct = c.pct_delta          != null ? `${c.pct_delta.toFixed(1)}%`           : '—';
+        const bill = c.annual_bill       != null ? `$${Math.round(c.annual_bill).toLocaleString()}` : '—';
+        const kwh  = c.annual_kwh        != null ? c.annual_kwh.toLocaleString()          : '—';
+        const errCell = c.error ? `<td colspan="4" style="color:#fc8181;font-size:.75rem;">${c.error}</td>` :
+            `<td class="num">${bill}</td><td class="num">${eff}</td><td class="num">${avg}</td><td class="num">${pct}</td>`;
+        const shortLabel = c.label.replace((c.rate_class || '') + ' – ', '').replace((c.rate_class || '') + ' — ', '');
+        const utility = window._previewData?.utility || '';
+        const rcDisplay = (c.status === 'fail' || c.status === 'warn') && c.rate_class
+            ? `<a href="tariffs-admin.html?utility=${encodeURIComponent(utility)}&rate_class=${encodeURIComponent(c.rate_class)}" target="_blank" style="${_linkStyle}" ${_hoverFix}>${c.rate_class}</a>`
+            : (c.rate_class || '');
+        return `<tr>
+            <td>${chipHtml(c.status)}</td>
+            <td>${rcDisplay}</td>
+            <td class="dim">${c.profile_id || ''}</td>
+            <td>${shortLabel}</td>
+            ${errCell}
+        </tr>`;
+    }).join('');
+
+    return tallyHtml(tally) + `<div class="grid-wrap"><table class="rv-grid">
+        <thead><tr>
+            <th>Status</th><th>Rate Class</th><th>Profile</th><th>Label</th>
+            <th class="num">Annual Bill</th><th class="num">$/kWh</th><th class="num">State Avg</th><th class="num">% Delta</th>
+        </tr></thead>
+        <tbody>${rows}</tbody>
+    </table></div>`;
+}
+
+// ── Solution pattern checks ────────────────────────────────────────────────
+
+function buildSolutionChecksHtml(checks) {
+    if (!checks.length) return '<div style="color:#718096;font-style:italic;font-size:.82rem;">No solution results (all cases may have zero savings).</div>';
+
+    const tally = tallyStatus(checks);
+
+    // Group by solution name
+    const byName = {};
+    checks.forEach(c => { (byName[c.solution] = byName[c.solution] || []).push(c); });
+
+    let html = tallyHtml(tally);
+    Object.entries(byName).forEach(([sol, items]) => {
+        const rows = items.map(c => {
+            const fmt = v => v != null ? v.toFixed(1) + '%' : '—';
+            const savings = `$${Math.round(c.annual_savings).toLocaleString()}`;
+            const billPct = c.savings_pct_of_bill != null ? `${c.savings_pct_of_bill.toFixed(1)}%` : '—';
+            const issueCell = c.issues.length
+                ? `<td class="issues">${c.issues.join('; ')}</td>`
+                : `<td></td>`;
+            const shortLabel = c.label.replace((c.rate_class || '') + ' – ', '').replace((c.rate_class || '') + ' — ', '');
+            return `<tr>
+                <td>${chipHtml(c.status)}</td>
+                <td>${c.rate_class || ''}</td>
+                <td class="dim">${c.profile_id || ''}</td>
+                <td>${shortLabel}</td>
+                <td class="num">${fmt(c.kwh_pct)}</td>
+                <td class="num">${fmt(c.ncp_pct)}</td>
+                <td class="num">${fmt(c.cp_pct)}</td>
+                <td class="num">${savings}</td>
+                <td class="num">${billPct}</td>
+                ${issueCell}
+            </tr>`;
+        }).join('');
+
+        html += `<div class="sol-group">
+            <div class="sol-group-heading">${sol} &mdash; ${items.length} case${items.length !== 1 ? 's' : ''}</div>
+            <div class="grid-wrap"><table class="rv-grid">
+                <thead><tr>
+                    <th>Status</th><th>Rate Class</th><th>Profile</th><th>Label</th>
+                    <th class="num">kWh%</th><th class="num">NCP%</th><th class="num">CP%</th><th class="num">Savings</th><th class="num">% of Bill</th><th>Issues</th>
+                </tr></thead>
+                <tbody>${rows}</tbody>
+            </table></div>
+        </div>`;
+    });
+    return html;
+}
+
+// ── Incentive checks table ─────────────────────────────────────────────────
+
+function buildIncentiveChecksHtml(checks) {
+    if (!checks.length) return '<div style="color:#718096;font-style:italic;font-size:.82rem;">No incentive cases.</div>';
+
+    const tally = tallyStatus(checks);
+    const rows = checks.map(c => {
+        const amtStr    = c.amount    != null ? `$${Math.round(c.amount).toLocaleString()}`     : '—';
+        const pctStr    = c.amount_pct != null ? `${c.amount_pct.toFixed(1)}%`                  : '—';
+        const freqStr   = (c.frequency || '').replace('one_time_capex', 'one-time').replace('annual', 'annual');
+        const capexStr  = c.capex     != null ? `$${Math.round(c.capex).toLocaleString()}`      : '—';
+        const shortLabel = c.label.replace(c.incentive_name + ' – ', '').replace(c.incentive_name + ' — ', '');
+        const eligRow = c.elig_detail
+            ? `<tr><td colspan="9" style="font-size:0.75rem;color:#f6ad55;padding:2px 8px 6px 32px;">↳ ${c.elig_detail}</td></tr>`
+            : '';
+        const incDisplay = (c.status === 'fail' || c.status === 'warn')
+            ? `<a href="incentives-admin.html?incentive=${encodeURIComponent(c.incentive_name)}" target="_blank" style="${_linkStyle}" ${_hoverFix}>${c.incentive_name}</a>`
+            : c.incentive_name;
+        return `<tr>
+            <td>${chipHtml(c.status)}</td>
+            <td>${incDisplay}</td>
+            <td class="dim" style="font-size:0.78rem;">${shortLabel}</td>
+            <td class="${c.expected_triggered  ? 'bool-yes' : 'bool-no'}">${c.expected_triggered  ? 'yes' : 'no'}</td>
+            <td class="${c.actually_triggered ? 'bool-yes' : 'bool-no'}">${c.actually_triggered ? 'yes' : 'no'}</td>
+            <td class="num">${amtStr}</td>
+            <td>${freqStr}</td>
+            <td class="num">${capexStr}</td>
+            <td class="num">${pctStr}</td>
+        </tr>${eligRow}`;
+    }).join('');
+
+    return tallyHtml(tally) + `<div class="grid-wrap"><table class="rv-grid">
+        <thead><tr>
+            <th>Status</th><th>Incentive</th><th>Case</th>
+            <th>Expected</th><th>Got</th>
+            <th class="num">Amount</th><th>Frequency</th><th class="num">Capex</th><th class="num">% of Capex/Bill</th>
+        </tr></thead>
+        <tbody>${rows}</tbody>
+    </table></div>`;
+}
+
+// ── Shared helpers ──────────────────────────────────────────────────────────
+
+function chipHtml(status) {
+    return `<span class="status-chip ${status}">${status}</span>`;
+}
+
+function tallyStatus(items) {
+    return items.reduce((t, c) => { t[c.status] = (t[c.status] || 0) + 1; return t; }, {});
+}
+
+function tallyHtml(tally) {
+    const total = Object.values(tally).reduce((a, b) => a + b, 0);
+    const p = tally.pass || 0, w = tally.warn || 0, f = tally.fail || 0;
+    return `<div class="run-tally">${total} cases &mdash; `
+        + `<span class="t-pass">${p} pass</span> · `
+        + `<span class="t-warn">${w} warn</span> · `
+        + `<span class="t-fail">${f} fail</span></div>`;
+}
+
+// ── Init ───────────────────────────────────────────────────────────────────
+
+document.addEventListener('DOMContentLoaded', async () => {
+    const hasAccess = await initAuthenticatedPage(['superadmin'], false);
+    if (!hasAccess) return;
+    loadUtilities();
+});
+</script>
+</body>
+</html>

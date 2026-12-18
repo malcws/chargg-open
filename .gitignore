@@ -1,0 +1,34 @@
+# Python cache and compiled files
+__pycache__/
+*.pyc
+
+# Virtual env
+.venv/
+venv/
+
+# Mac finder junk
+.DS_Store
+
+# IDE config
+.idea/
+
+# Local env files
+.env
+*.sqlite3
+
+# Runtime data — holds real credentials/PII once this is actually running;
+# never commit these. The two sample quote files under data/clients/ are
+# deliberately re-included below — they're the clean, synthetic fixtures
+# this project shipped with on day one, not real data.
+data/shared/clients_config.json
+data/shared/users_config.json
+data/shared/pending_users.json
+data/shared/installers.json
+data/shared/one_time_secrets.json
+data/energy_analysis.db
+data/partner_analyses.db
+data/clients/*
+!data/clients/acme_energy/
+!data/clients/acme_energy/quote-requests.json
+!data/clients/default/
+!data/clients/default/quotes.json

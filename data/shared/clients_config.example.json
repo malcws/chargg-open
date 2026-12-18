@@ -1,0 +1,48 @@
+{
+  "version": "1.0",
+  "created": "2025-01-01",
+  "last_updated": "2025-01-01",
+  "clients": {
+    "default": {
+      "api_key": "dev_local_default_key",
+      "name": "Local Development",
+      "allowed_utilities": [],
+      "tier": "development",
+      "active": true,
+      "created": "2025-01-01",
+      "notes": "Default client for local development. No API key required. Empty allowed_utilities means all utilities are accessible."
+    },
+    "acme_energy": {
+      "api_key": "sk_acme_abc123def456ghi789",
+      "name": "ACME Energy Solutions",
+      "allowed_utilities": [
+        "PSE&G (NJ)",
+        "Eversource (MA) – Western MA"
+      ],
+      "tier": "standard",
+      "active": true,
+      "created": "2025-01-15",
+      "notes": "Standard tier client with access to NJ and MA utilities only"
+    },
+    "northeast_consulting": {
+      "api_key": "sk_northeast_xyz789abc456def123",
+      "name": "Northeast Energy Consulting",
+      "allowed_utilities": [],
+      "tier": "premium",
+      "active": true,
+      "created": "2025-02-01",
+      "notes": "Premium tier client with unrestricted utility access (empty list = all utilities)"
+    },
+    "demo_client": {
+      "api_key": "sk_demo_test123demo456test789",
+      "name": "Demo Account",
+      "allowed_utilities": [
+        "PSE&G (NJ)"
+      ],
+      "tier": "demo",
+      "active": true,
+      "created": "2025-01-20",
+      "notes": "Demo account with limited access for testing"
+    }
+  }
+}

@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="auth-core.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Utility Testing</title>
+    <link rel="stylesheet" href="admin-theme.css">
+    <style>
+        #alertContainer { position:fixed;top:16px;left:50%;transform:translateX(-50%);width:620px;max-width:calc(100vw - 32px);z-index:9999; }
+
+        .test-layout { display:grid; grid-template-columns:320px 1fr; gap:20px; min-height:600px; }
+
+        .sidebar { background:#2d3748; border-radius:8px; padding:20px; display:flex; flex-direction:column; gap:16px; }
+        .sidebar h3 { color:#e2e8f0; font-size:1rem; margin:0; }
+
+        .stage-list { display:flex; flex-direction:column; gap:10px; margin-top:8px; }
+        .stage { display:flex; align-items:center; gap:12px; padding:10px 14px; border-radius:6px; background:#374151; }
+        .stage-num { width:26px; height:26px; border-radius:50%; background:#4a5568; color:#e2e8f0; display:flex; align-items:center; justify-content:center; font-size:0.8rem; font-weight:bold; flex-shrink:0; }
+        .stage.active .stage-num { background:#3182ce; }
+        .stage.done .stage-num { background:#276749; }
+        .stage.error .stage-num { background:#c53030; }
+        .stage-text { color:#cbd5e0; font-size:0.85rem; flex:1; }
+        .stage-status { font-size:0.75rem; color:#718096; }
+        .stage.active .stage-status { color:#63b3ed; }
+        .stage.done .stage-status { color:#68d391; }
+        .stage.error .stage-status { color:#fc8181; }
+
+        .main-panel { background:#2d3748; border-radius:8px; padding:24px; }
+        .main-panel h3 { color:#e2e8f0; margin:0 0 16px; font-size:1rem; }
+
+        .idle-msg { color:#9ca3af; font-size:0.9rem; padding:40px 0; text-align:center; }
+
+        /* Report */
+        .report-summary { display:flex; gap:20px; margin-bottom:20px; flex-wrap:wrap; }
+        .summary-chip { padding:8px 18px; border-radius:20px; font-size:0.85rem; font-weight:600; }
+        .chip-total { background:#374151; color:#e2e8f0; }
+        .chip-pass  { background:#1c4532; color:#68d391; }
+        .chip-warn  { background:#4a3521; color:#f6ad55; }
+        .chip-fail  { background:#4a1c1c; color:#fc8181; }
+
+        .case-list { display:flex; flex-direction:column; gap:8px; }
+        .case-card { border-radius:6px; overflow:hidden; }
+        .case-header { display:flex; align-items:center; gap:10px; padding:10px 14px; cursor:pointer; }
+        .case-header:hover { filter:brightness(1.1); }
+        .case-card.pass .case-header { background:#1c4532; }
+        .case-card.warn .case-header { background:#4a3521; }
+        .case-card.fail .case-header { background:#4a1c1c; }
+        .case-badge { padding:2px 9px; border-radius:10px; font-size:0.72rem; font-weight:700; letter-spacing:.5px; text-transform:uppercase; flex-shrink:0; }
+        .case-card.pass .case-badge { background:#276749; color:#c6f6d5; }
+        .case-card.warn .case-badge { background:#b7791f; color:#fefcbf; }
+        .case-card.fail .case-badge { background:#c53030; color:#fed7d7; }
+        .case-label { color:#e2e8f0; font-size:0.88rem; flex:1; }
+        .case-summary { color:#a0aec0; font-size:0.78rem; }
+        .case-body { display:none; padding:14px 16px; background:#1a202c; border-top:1px solid #2d3748; }
+        .case-body.open { display:block; }
+        .case-body p { margin:4px 0; font-size:0.83rem; color:#cbd5e0; }
+        .case-body .fix { color:#f6ad55; margin-top:8px; }
+        .case-body .fix strong { color:#fbd38d; }
+
+        .section-heading { font-size:0.75rem; font-weight:700; letter-spacing:.8px; text-transform:uppercase; color:#718096; margin:20px 0 8px; }
+
+        .dl-btn { margin-top:16px; }
+
+        select, .btn { font-size:0.9rem; }
+        .form-group label { color:#cbd5e0; font-size:0.85rem; display:block; margin-bottom:6px; }
+    </style>
+</head>
+<body>
+<div id="alertContainer"></div>
+<nav id="nav-placeholder"></nav>
+
+<div class="admin-container">
+    <div class="admin-header">
+        <h1>Utility Testing</h1>
+        <p class="admin-subtitle">Automatically test rate classes and incentives for a utility</p>
+    </div>
+    <div class="back-link">
+        <a href="admin-dashboard.html">← Back to Admin Dashboard</a>
+    </div>
+
+    <div class="test-layout">
+        <!-- Sidebar: controls + stage tracker -->
+        <div class="sidebar">
+            <h3>Select Utility</h3>
+            <div class="form-group">
+                <label for="utilitySelect">Utility</label>
+                <select id="utilitySelect" style="width:100%">
+                    <option value="">Loading utilities...</option>
+                </select>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+                <button class="btn btn-primary" onclick="runTest('all')" disabled data-runbtn>Test All</button>
+                <div style="display:flex;gap:8px;">
+                    <button class="btn" onclick="runTest('rate_classes')" disabled data-runbtn style="flex:1;background:#2b6cb0;color:#fff;font-weight:600;">Rate Classes</button>
+                    <button class="btn" onclick="runTest('incentives')" disabled data-runbtn style="flex:1;background:#2b6cb0;color:#fff;font-weight:600;">Incentives</button>
+                </div>
+                <button class="btn" onclick="previewPlan()" disabled data-runbtn style="background:#4a5568;color:#fff;font-weight:600;">Preview &amp; Edit Plan</button>
+            </div>
+
+            <div class="stage-list" id="stageList">
+                <div class="stage" id="stage1">
+                    <div class="stage-num">1</div>
+                    <div class="stage-text">Generate test plan</div>
+                    <div class="stage-status" id="s1status">Waiting</div>
+                </div>
+                <div class="stage" id="stage2">
+                    <div class="stage-num">2</div>
+                    <div class="stage-text">Run test cases</div>
+                    <div class="stage-status" id="s2status">Waiting</div>
+                </div>
+                <div class="stage" id="stage3">
+                    <div class="stage-num">3</div>
+                    <div class="stage-text">Review results</div>
+                    <div class="stage-status" id="s3status">Waiting</div>
+                </div>
+                <div class="stage" id="stage4">
+                    <div class="stage-num">4</div>
+                    <div class="stage-text">Report ready</div>
+                    <div class="stage-status" id="s4status">Waiting</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main panel: report -->
+        <div class="main-panel" id="mainPanel">
+            <div class="idle-msg" id="idleMsg">Select a utility and click Run Test to begin.</div>
+            <div id="reportArea" style="display:none"></div>
+        </div>
+    </div>
+</div>
+
+<script src="nav.js"></script>
+<script>
+// API_BASE resolved from authState after init
+
+const TEST_PROFILES = [
+    {id:"R",    label:"Residential",              annual_kwh:10000,   peak_kw:0,    sheddable_kw:0,   annual_gas_therms:600,   segment:"residential", low_income:false},
+    {id:"R-LI", label:"Residential (Low Income)", annual_kwh:10000,   peak_kw:0,    sheddable_kw:0,   annual_gas_therms:600,   segment:"residential", low_income:true},
+    {id:"A",    label:"Small Commercial",         annual_kwh:75000,   peak_kw:18,   sheddable_kw:4,   annual_gas_therms:800,   segment:"business",    low_income:false},
+    {id:"B",    label:"Medium Commercial",        annual_kwh:350000,  peak_kw:85,   sheddable_kw:18,  annual_gas_therms:3500,  segment:"business",    low_income:false},
+    {id:"C",    label:"Large Commercial",         annual_kwh:1200000, peak_kw:400,  sheddable_kw:80,  annual_gas_therms:12000, segment:"business",    low_income:false},
+    {id:"D",    label:"Very Large Industrial",    annual_kwh:6000000, peak_kw:1500, sheddable_kw:300, annual_gas_therms:60000, segment:"business",    low_income:false},
+];
+
+function showAlert(msg, type='error') {
+    const c = document.getElementById('alertContainer');
+    const d = document.createElement('div');
+    d.className = `alert alert-${type}`;
+    d.style.cssText = 'display:flex;align-items:flex-start;gap:12px;padding-right:12px;';
+    const text = document.createElement('span');
+    text.style.flex = '1';
+    text.textContent = msg;
+    const btn = document.createElement('button');
+    btn.textContent = '✕';
+    btn.style.cssText = 'background:none;border:none;color:inherit;cursor:pointer;font-size:1rem;line-height:1;padding:0;flex-shrink:0;';
+    btn.onclick = () => d.remove();
+    d.appendChild(text);
+    d.appendChild(btn);
+    c.appendChild(d);
+}
+
+// --- Stage tracker ---
+function setStage(n, state, statusText) {
+    const el = document.getElementById(`stage${n}`);
+    const st = document.getElementById(`s${n}status`);
+    el.className = `stage ${state}`;
+    st.textContent = statusText;
+}
+function resetStages() {
+    [1,2,3,4].forEach(n => setStage(n, '', 'Waiting'));
+}
+function setRunBtnsEnabled(enabled) {
+    document.querySelectorAll('[data-runbtn]').forEach(b => b.disabled = !enabled);
+}
+
+// --- Load utilities ---
+async function loadUtilities() {
+    try {
+        const resp = await authenticatedFetch(`${authState.API_BASE}/api/utilities`);
+        const data = await resp.json();
+        const sel = document.getElementById('utilitySelect');
+        const names = (Array.isArray(data) ? data.map(u => u.utility || u) : Object.keys(data)).filter(Boolean);
+        sel.innerHTML = '<option value="">Select a utility...</option>' +
+            names.sort().map(u => `<option value="${u}">${u}</option>`).join('');
+        sel.addEventListener('change', () => setRunBtnsEnabled(!!sel.value));
+    } catch(e) {
+        document.getElementById('utilitySelect').innerHTML = '<option value="">Failed to load utilities</option>';
+    }
+}
+
+// --- Preview Plan ---
+async function previewPlan() {
+    const utility = document.getElementById('utilitySelect').value;
+    if (!utility) return;
+
+    // Same utility and prior preview exists — snapshot edits and re-render without fetching
+    if (window._previewData?.utility === utility) {
+        snapshotPreviewEdits();
+        document.getElementById('idleMsg').style.display = 'none';
+        renderPlanPreview(window._previewData.allCases);
+        const rcCount  = window._previewData.allCases.filter(tc => !tc.case_id.startsWith('INC-')).length;
+        const incCount = window._previewData.allCases.filter(tc =>  tc.case_id.startsWith('INC-')).length;
+        setStage(1, 'done', `${rcCount} RC · ${incCount} incentive`);
+        return;
+    }
+
+    setRunBtnsEnabled(false);
+    document.getElementById('idleMsg').style.display = 'none';
+    document.getElementById('reportArea').style.display = 'none';
+    resetStages();
+
+    setStage(1, 'active', 'Running...');
+    try {
+        const resp = await authenticatedFetch(`${authState.API_BASE}/api/test-utility/plan`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ utility })
+        });
+        if (!resp.ok) throw new Error((await resp.json()).detail);
+        const data = await resp.json();
+        window._previewData = { allCases: data.test_cases, facilityState: data.facility_state, utility };
+        const rcCount  = data.test_cases.filter(tc => !tc.case_id.startsWith('INC-')).length;
+        const incCount = data.test_cases.filter(tc =>  tc.case_id.startsWith('INC-')).length;
+        setStage(1, 'done', `${rcCount} RC · ${incCount} incentive`);
+        renderPlanPreview(data.test_cases);
+    } catch(e) {
+        setStage(1, 'error', 'Failed');
+        showAlert(`Plan generation failed: ${e.message}`);
+    }
+    setRunBtnsEnabled(true);
+}
+
+function snapshotPreviewEdits() {
+    if (!window._previewData) return;
+    const { allCases, utility, facilityState } = window._previewData;
+
+    // Update non-added cases from their DOM inputs
+    allCases.forEach(tc => {
+        if (tc._added) return;
+        const profEl = document.querySelector(`.profile-sel[data-case-id="${tc.case_id}"]`);
+        if (!profEl) return; // incentive case — not in table
+        tc.profile_id = profEl.value;
+        const kwhEl = document.querySelector(`.kwh-input[data-case-id="${tc.case_id}"]`);
+        const kwEl  = document.querySelector(`.kw-input[data-case-id="${tc.case_id}"]`);
+        if (kwhEl) tc.inputs = { ...tc.inputs, annual_kwh: parseInt(kwhEl.value)  || tc.inputs.annual_kwh };
+        if (kwEl)  tc.inputs = { ...tc.inputs, peak_kw:    parseFloat(kwEl.value) ?? tc.inputs.peak_kw };
+    });
+
+    // Sync added rows from DOM
+    const knownIds = new Set(allCases.map(tc => tc.case_id));
+    document.querySelectorAll('tr[data-added-id]').forEach(tr => {
+        const id        = tr.dataset.addedId;
+        const rc        = tr.dataset.rc;
+        const seg       = tr.dataset.seg || 'business';
+        const profEl    = tr.querySelector('.added-profile');
+        const profileId = profEl?.value || 'omit';
+        const kwh = parseInt(tr.querySelector('.added-kwh')?.value)  || 0;
+        const kw  = parseFloat(tr.querySelector('.added-kw')?.value) || 0;
+        const p   = TEST_PROFILES.find(p => p.id === profileId) || {};
+        if (knownIds.has(id)) {
+            const tc = allCases.find(c => c.case_id === id);
+            if (tc) {
+                tc.profile_id = profileId;
+                tc.inputs = { ...tc.inputs, annual_kwh: kwh, peak_kw: kw,
+                    sheddable_kw: p.sheddable_kw ?? tc.inputs.sheddable_kw,
+                    annual_gas_therms: p.annual_gas_therms ?? tc.inputs.annual_gas_therms,
+                    low_income: p.low_income ?? tc.inputs.low_income,
+                };
+            }
+        } else {
+            allCases.push({
+                case_id: id, label: `${rc} — Custom`, rationale: 'Manually added test case.',
+                rate_class: rc, profile_id: profileId, _added: true,
+                inputs: { utility, rate_class: rc, annual_kwh: kwh, peak_kw: kw,
+                    sheddable_kw: p.sheddable_kw || 0, annual_gas_therms: p.annual_gas_therms || 0,
+                    segment: seg, low_income: p.low_income || false, facility_state: facilityState },
+                expected: { narrative: 'Manually added.', incentives_expected: [], incentives_not_expected: [] },
+            });
+            knownIds.add(id);
+        }
+    });
+
+    // Remove any added cases whose rows were deleted from DOM
+    const domAddedIds = new Set([...document.querySelectorAll('tr[data-added-id]')].map(tr => tr.dataset.addedId));
+    window._previewData.allCases = allCases.filter(tc => !tc._added || domAddedIds.has(tc.case_id));
+}
+
+function renderPlanPreview(allCases) {
+    const rcCases  = allCases.filter(tc => !tc.case_id.startsWith('INC-'));
+    const incCases = allCases.filter(tc =>  tc.case_id.startsWith('INC-'));
+
+    const byRC = {};
+    rcCases.forEach(tc => { (byRC[tc.rate_class] = byRC[tc.rate_class] || []).push(tc); });
+
+    const inputStyle = 'width:100%;background:#374151;color:#e2e8f0;border:1px solid #4a5568;border-radius:4px;padding:2px 6px;font-size:0.8rem;';
+    const runBar = `<div style="display:flex;gap:8px;">
+        <button class="btn" onclick="runFromPreview('rate_classes')" style="background:#2b6cb0;color:#fff;font-weight:600;">Run Rate Classes</button>
+        <button class="btn" onclick="runFromPreview('incentives')" style="background:#2b6cb0;color:#fff;font-weight:600;">Run Incentives</button>
+        <button class="btn btn-primary" onclick="runFromPreview('all')">Run All</button>
+    </div>`;
+
+    let html = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+            <h3 style="margin:0;">Test Plan Preview</h3>
+            ${runBar}
+        </div>
+        <p style="color:#9ca3af;font-size:0.82rem;margin:0 0 16px;">${rcCases.length} rate class cases · ${incCases.length} incentive cases. Adjust profiles or values, then run.</p>
+        <div class="section-heading">Rate Class Cases</div>`;
+
+    Object.entries(byRC).forEach(([rc, cases]) => {
+        const seg = cases[0]?.inputs?.segment || 'business';
+        const rcKey = rc.replace(/[^a-z0-9]/gi, '_');
+        html += `<div style="margin-bottom:18px;">
+            <div style="font-size:0.82rem;font-weight:600;color:#cbd5e0;margin-bottom:4px;">${rc} <span style="color:#718096;font-weight:normal;">(${seg})</span></div>
+            <table style="width:100%;border-collapse:collapse;font-size:0.82rem;">
+                <thead><tr style="color:#718096;">
+                    <th style="padding:3px 8px;text-align:left;width:27%;">Case</th>
+                    <th style="padding:3px 8px;text-align:left;width:31%;">Profile</th>
+                    <th style="padding:3px 8px;text-align:left;width:21%;">kWh/yr</th>
+                    <th style="padding:3px 8px;text-align:left;width:21%;">Peak kW</th>
+                </tr></thead>
+                <tbody id="tbody_${rcKey}" data-rc="${rc}" data-seg="${seg}">`;
+
+        cases.forEach(tc => {
+            const caseSeg = tc.inputs?.segment || seg;
+            const segProfiles = TEST_PROFILES.filter(p => p.segment === caseSeg);
+            if (tc._added) {
+                // Persisted added row — render with added-* attributes and × button
+                const profileOpts = segProfiles.map(p =>
+                    `<option value="${p.id}" ${tc.profile_id === p.id ? 'selected' : ''}>${p.id} — ${p.label}</option>`
+                ).join('');
+                html += `<tr data-added-id="${tc.case_id}" data-rc="${rc}" data-seg="${caseSeg}" style="border-top:1px solid #374151;">
+                    <td style="padding:5px 8px;color:#9ca3af;font-style:italic;">Custom</td>
+                    <td style="padding:5px 8px;">
+                        <select class="added-profile" data-added-id="${tc.case_id}" onchange="applyAddedProfile(this)" style="${inputStyle}">
+                            <option value="omit"${tc.profile_id === 'omit' ? ' selected' : ''}>— Omit —</option>
+                            ${profileOpts}
+                        </select>
+                    </td>
+                    <td style="padding:5px 8px;">
+                        <input type="number" class="added-kwh" data-added-id="${tc.case_id}"
+                            value="${tc.inputs.annual_kwh}" step="1000" min="100" style="${inputStyle}">
+                    </td>
+                    <td style="padding:5px 8px;display:flex;align-items:center;gap:4px;">
+                        <input type="number" class="added-kw" data-added-id="${tc.case_id}"
+                            value="${tc.inputs.peak_kw}" step="1" min="0" style="${inputStyle}">
+                        <button onclick="removeAddedRow(this,'${tc.case_id}')"
+                            style="background:none;border:none;color:#718096;cursor:pointer;font-size:1rem;padding:0;flex-shrink:0;">×</button>
+                    </td>
+                </tr>`;
+            } else {
+                const profileOpts = segProfiles.map(p =>
+                    `<option value="${p.id}" ${tc.profile_id === p.id ? 'selected' : ''}>${p.id} — ${p.label}</option>`
+                ).join('');
+                const isCustom = !TEST_PROFILES.find(p => p.id === tc.profile_id) && tc.profile_id !== 'omit';
+                const shortLabel = tc.label.replace(rc + ' – ', '').replace(rc + ' — ', '').replace(rc + ' - ', '');
+                html += `<tr style="border-top:1px solid #374151;">
+                    <td style="padding:5px 8px;color:#cbd5e0;">${shortLabel}</td>
+                    <td style="padding:5px 8px;">
+                        <select class="profile-sel" data-case-id="${tc.case_id}" onchange="applyProfile(this)" style="${inputStyle}">
+                            <option value="omit"${tc.profile_id === 'omit' ? ' selected' : ''}>— Omit —</option>
+                            ${isCustom ? `<option value="custom" selected>custom</option>` : ''}${profileOpts}
+                        </select>
+                    </td>
+                    <td style="padding:5px 8px;">
+                        <input type="number" class="kwh-input" data-case-id="${tc.case_id}"
+                            value="${tc.inputs.annual_kwh}" step="1000" min="100" style="${inputStyle}">
+                    </td>
+                    <td style="padding:5px 8px;">
+                        <input type="number" class="kw-input" data-case-id="${tc.case_id}"
+                            value="${tc.inputs.peak_kw}" step="1" min="0" style="${inputStyle}">
+                    </td>
+                </tr>`;
+            }
+        });
+        html += `</tbody></table>
+            <button onclick="addPreviewRow('tbody_${rcKey}')"
+                style="margin-top:6px;font-size:0.78rem;padding:3px 10px;background:#2d3748;color:#a0aec0;border:1px dashed #4a5568;border-radius:4px;cursor:pointer;">+ Add case</button>
+        </div>`;
+    });
+
+    if (incCases.length) {
+        html += `<div class="section-heading">Incentive Cases (${incCases.length} — not editable here)</div>
+            <div style="color:#9ca3af;font-size:0.82rem;line-height:1.8;">`;
+        incCases.forEach(tc => { html += `${tc.label}<br>`; });
+        html += `</div>`;
+    }
+
+    html += `<div style="margin-top:20px;">${runBar}</div>`;
+
+    const area = document.getElementById('reportArea');
+    area.innerHTML = html;
+    area.style.display = 'block';
+}
+
+function applyProfile(sel) {
+    const caseId = sel.dataset.caseId;
+    const p = TEST_PROFILES.find(p => p.id === sel.value);
+    if (!p) return;
+    const kwhEl = document.querySelector(`.kwh-input[data-case-id="${caseId}"]`);
+    const kwEl  = document.querySelector(`.kw-input[data-case-id="${caseId}"]`);
+    if (kwhEl) kwhEl.value = p.annual_kwh;
+    if (kwEl)  kwEl.value  = p.peak_kw;
+}
+
+let _addedRowCounter = 0;
+function addPreviewRow(tbodyId) {
+    const tbody = document.getElementById(tbodyId);
+    if (!tbody) return;
+    const rc  = tbody.dataset.rc;
+    const seg = tbody.dataset.seg || 'business';
+    const id  = `ADDED-${++_addedRowCounter}`;
+    const segProfiles = TEST_PROFILES.filter(p => p.segment === seg);
+    const firstP = segProfiles[0] || TEST_PROFILES[2];
+    const profileOpts = segProfiles.map(p =>
+        `<option value="${p.id}">${p.id} — ${p.label}</option>`
+    ).join('');
+    const inputStyle = 'width:100%;background:#374151;color:#e2e8f0;border:1px solid #4a5568;border-radius:4px;padding:2px 6px;font-size:0.8rem;';
+    const tr = document.createElement('tr');
+    tr.dataset.addedId = id;
+    tr.dataset.rc = rc;
+    tr.dataset.seg = seg;
+    tr.style.borderTop = '1px solid #374151';
+    tr.innerHTML = `
+        <td style="padding:5px 8px;color:#9ca3af;font-style:italic;">Custom</td>
+        <td style="padding:5px 8px;">
+            <select class="added-profile" data-added-id="${id}" onchange="applyAddedProfile(this)"
+                style="${inputStyle}">
+                <option value="omit">— Omit —</option>
+                ${profileOpts}
+            </select>
+        </td>
+        <td style="padding:5px 8px;">
+            <input type="number" class="added-kwh" data-added-id="${id}"
+                value="${firstP.annual_kwh}" step="1000" min="100" style="${inputStyle}">
+        </td>
+        <td style="padding:5px 8px;display:flex;align-items:center;gap:4px;">
+            <input type="number" class="added-kw" data-added-id="${id}"
+                value="${firstP.peak_kw}" step="1" min="0" style="${inputStyle}">
+            <button onclick="removeAddedRow(this,'${id}')"
+                style="background:none;border:none;color:#718096;cursor:pointer;font-size:1rem;padding:0;flex-shrink:0;">×</button>
+        </td>`;
+    tbody.appendChild(tr);
+
+    if (window._previewData) {
+        window._previewData.allCases.push({
+            case_id: id, label: `${rc} — Custom`, rationale: 'Manually added test case.',
+            rate_class: rc, profile_id: firstP.id, _added: true,
+            inputs: { utility: window._previewData.utility, rate_class: rc,
+                annual_kwh: firstP.annual_kwh, peak_kw: firstP.peak_kw,
+                sheddable_kw: firstP.sheddable_kw, annual_gas_therms: firstP.annual_gas_therms,
+                segment: seg, low_income: firstP.low_income,
+                facility_state: window._previewData.facilityState },
+            expected: { narrative: 'Manually added.', incentives_expected: [], incentives_not_expected: [] },
+        });
+    }
+}
+
+function removeAddedRow(btn, caseId) {
+    btn.closest('tr').remove();
+    if (window._previewData)
+        window._previewData.allCases = window._previewData.allCases.filter(tc => tc.case_id !== caseId);
+}
+
+function applyAddedProfile(sel) {
+    const id = sel.dataset.addedId;
+    const p  = TEST_PROFILES.find(p => p.id === sel.value);
+    if (!p) return;
+    const kwhEl = document.querySelector(`.added-kwh[data-added-id="${id}"]`);
+    const kwEl  = document.querySelector(`.added-kw[data-added-id="${id}"]`);
+    if (kwhEl) kwhEl.value = p.annual_kwh;
+    if (kwEl)  kwEl.value  = p.peak_kw;
+}
+
+async function runFromPreview(mode) {
+    if (!window._previewData) return;
+    snapshotPreviewEdits();
+    const { allCases, facilityState, utility } = window._previewData;
+
+    const modeLabel = mode === 'rate_classes' ? 'Rate Classes' : mode === 'incentives' ? 'Incentives' : 'All';
+    let testCases = allCases.filter(tc => tc.profile_id !== 'omit');
+    if (mode === 'rate_classes') testCases = testCases.filter(tc => !tc.case_id.startsWith('INC-'));
+    if (mode === 'incentives')   testCases = testCases.filter(tc =>  tc.case_id.startsWith('INC-'));
+
+    await runStages(utility, facilityState, modeLabel, testCases);
+}
+
+// --- Main test runner ---
+async function runTest(mode) {
+    const utility = document.getElementById('utilitySelect').value;
+    if (!utility) return;
+
+    setRunBtnsEnabled(false);
+    document.getElementById('idleMsg').style.display = 'none';
+    document.getElementById('reportArea').style.display = 'none';
+    resetStages();
+
+    const modeLabel = mode === 'rate_classes' ? 'Rate Classes' : mode === 'incentives' ? 'Incentives' : 'All';
+    let testCases, facilityState;
+
+    setStage(1, 'active', 'Running...');
+    try {
+        const resp = await authenticatedFetch(`${authState.API_BASE}/api/test-utility/plan`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ utility })
+        });
+        if (!resp.ok) throw new Error((await resp.json()).detail);
+        const data = await resp.json();
+        let allCases = data.test_cases;
+        facilityState = data.facility_state;
+        if (mode === 'rate_classes') allCases = allCases.filter(tc => !tc.case_id.startsWith('INC-'));
+        if (mode === 'incentives')   allCases = allCases.filter(tc =>  tc.case_id.startsWith('INC-'));
+        testCases = allCases;
+        setStage(1, 'done', `${testCases.length} cases`);
+    } catch(e) {
+        setStage(1, 'error', 'Failed');
+        showAlert(`Test plan generation failed: ${e.message}`);
+        setRunBtnsEnabled(true);
+        return;
+    }
+
+    await runStages(utility, facilityState, modeLabel, testCases);
+}
+
+async function runStages(utility, facilityState, modeLabel, testCases) {
+    setRunBtnsEnabled(false);
+
+    // Stage 2: Run test cases against /api/analyze
+    setStage(2, 'active', `0/${testCases.length}`);
+    const results = [];
+    let completed = 0;
+    await Promise.all(testCases.map(async (tc) => {
+        try {
+            const resp = await authenticatedFetch(`${authState.API_BASE}/api/analyze`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    company: `Test Case ${tc.case_id}`,
+                    address: '',
+                    ...tc.inputs,
+                    facility_state: tc.inputs.facility_state || facilityState,
+                    client_id: 'default'
+                })
+            });
+            const data = resp.ok ? await resp.json() : { error: (await resp.json()).detail };
+            results.push({ case_id: tc.case_id, output: data });
+        } catch(e) {
+            results.push({ case_id: tc.case_id, output: { error: e.message } });
+        }
+        completed++;
+        setStage(2, 'active', `${completed}/${testCases.length}`);
+    }));
+    setStage(2, 'done', `${testCases.length} complete`);
+
+    // Stage 3: Review results
+    setStage(3, 'active', 'Analyzing...');
+    let review;
+    try {
+        const resp = await authenticatedFetch(`${authState.API_BASE}/api/test-utility/review`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ test_cases: testCases, results })
+        });
+        if (!resp.ok) {
+            let detail;
+            try { detail = (await resp.json()).detail; } catch { detail = `Server error (HTTP ${resp.status}) — may be a timeout. Try again.`; }
+            throw new Error(detail);
+        }
+        const data = await resp.json();
+        review = data.review;
+        setStage(3, 'done', 'Complete');
+    } catch(e) {
+        setStage(3, 'error', 'Failed');
+        showAlert(`Review failed: ${e.message}`);
+        setRunBtnsEnabled(true);
+        return;
+    }
+
+    // Stage 4: Render report
+    setStage(4, 'done', 'Ready');
+    renderReport(utility, modeLabel, testCases, review);
+    setRunBtnsEnabled(true);
+}
+
+function renderReport(utility, modeLabel, testCases, review) {
+    // Build lookup from review by case_id
+    const reviewMap = {};
+    review.forEach(r => { reviewMap[r.case_id] = r; });
+
+    const counts = { pass: 0, warn: 0, fail: 0 };
+    review.forEach(r => { if (counts[r.status] !== undefined) counts[r.status]++; });
+
+    // Group cases by rate class
+    const byRC = {};
+    testCases.forEach(tc => {
+        const rc = tc.rate_class || 'Other';
+        if (!byRC[rc]) byRC[rc] = [];
+        byRC[rc].push(tc);
+    });
+
+    let html = `
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:16px;">
+            <h3 style="margin:0;">${utility} — ${modeLabel} Test Results</h3>
+            <button class="btn" onclick="downloadReport('${utility}')" style="font-size:0.78rem;padding:5px 12px;">Download Report</button>
+        </div>
+        <div class="report-summary">
+            <span class="summary-chip chip-total">${review.length} cases</span>
+            <span class="summary-chip chip-pass">✓ ${counts.pass} passed</span>
+            ${counts.warn  ? `<span class="summary-chip chip-warn">⚠ ${counts.warn} warnings</span>` : ''}
+            ${counts.fail  ? `<span class="summary-chip chip-fail">✗ ${counts.fail} failed</span>` : ''}
+        </div>
+    `;
+
+    // Failures first, then warnings, then passes — grouped by rate class
+    const order = ['fail', 'warn', 'pass'];
+    const sectionLabels = { fail: 'Failed', warn: 'Warnings', pass: 'Passed' };
+
+    order.forEach(status => {
+        const statusCases = testCases.filter(tc => reviewMap[tc.case_id]?.status === status);
+        if (!statusCases.length) return;
+
+        html += `<div class="section-heading">${sectionLabels[status]} (${statusCases.length})</div><div class="case-list">`;
+        statusCases.forEach(tc => {
+            const r = reviewMap[tc.case_id] || {};
+            const bodyId = `body_${tc.case_id.replace(/[^a-z0-9]/gi,'_')}`;
+            html += `
+                <div class="case-card ${status}">
+                    <div class="case-header" onclick="toggleCase('${bodyId}')">
+                        <span class="case-badge">${status}</span>
+                        <span class="case-label">${tc.label}</span>
+                        <span class="case-summary">${r.summary || ''}</span>
+                    </div>
+                    <div class="case-body" id="${bodyId}">
+                        <p><strong>Rationale:</strong> ${tc.rationale}</p>
+                        <p><strong>Rate class:</strong> ${tc.rate_class} &nbsp;|&nbsp; ${r.solution ? `<strong>Solution:</strong> ${r.solution} &nbsp;|&nbsp; ` : ''}<strong>Profile:</strong> ${tc.profile_id}${tc.inputs ? ` (${(tc.inputs.annual_kwh||0).toLocaleString()} kWh, ${tc.inputs.peak_kw ?? 0} kW)` : ''}</p>
+                        <p><strong>Expected:</strong> ${tc.expected?.narrative || '—'}</p>
+                        ${(r.effective_rate_kwh != null && r.state_avg_kwh != null) ? (() => { const delta = ((r.effective_rate_kwh - r.state_avg_kwh) / r.state_avg_kwh * 100).toFixed(1); const sign = delta > 0 ? '+' : ''; return `<p><strong>$/kWh:</strong> $${r.effective_rate_kwh.toFixed(4)} actual &nbsp;|&nbsp; $${r.state_avg_kwh.toFixed(4)} state avg &nbsp;|&nbsp; <strong>${sign}${delta}%</strong></p>`; })() : ''}
+                        ${r.detail ? `<p><strong>Issue:</strong> ${r.detail}</p>` : ''}
+                        ${r.suggested_fix ? `<p class="fix"><strong>Suggested fix:</strong> ${r.suggested_fix}</p>` : ''}
+                    </div>
+                </div>`;
+        });
+        html += `</div>`;
+    });
+
+    const area = document.getElementById('reportArea');
+    area.innerHTML = html;
+    area.style.display = 'block';
+
+    // Auto-expand fails
+    testCases.filter(tc => reviewMap[tc.case_id]?.status === 'fail').forEach(tc => {
+        const bodyId = `body_${tc.case_id.replace(/[^a-z0-9]/gi,'_')}`;
+        const el = document.getElementById(bodyId);
+        if (el) el.classList.add('open');
+    });
+
+    // Store for download
+    window._lastReport = { utility, modeLabel, testCases, review };
+}
+
+function toggleCase(bodyId) {
+    const el = document.getElementById(bodyId);
+    if (el) el.classList.toggle('open');
+}
+
+function downloadReport(utility) {
+    if (!window._lastReport) return;
+    const { modeLabel, testCases, review } = window._lastReport;
+    const reviewMap = {};
+    review.forEach(r => { reviewMap[r.case_id] = r; });
+
+    let text = `UTILITY TEST REPORT: ${utility} — ${modeLabel}\nGenerated: ${new Date().toLocaleString()}\n\n`;
+    text += `Cases: ${review.length} | `;
+    text += `Passed: ${review.filter(r=>r.status==='pass').length} | `;
+    text += `Warnings: ${review.filter(r=>r.status==='warn').length} | `;
+    text += `Failed: ${review.filter(r=>r.status==='fail').length}\n`;
+    text += '='.repeat(60) + '\n\n';
+
+    ['fail','warn','pass'].forEach(status => {
+        const cases = testCases.filter(tc => reviewMap[tc.case_id]?.status === status);
+        if (!cases.length) return;
+        text += `${status.toUpperCase()}ED (${cases.length})\n${'─'.repeat(40)}\n`;
+        cases.forEach(tc => {
+            const r = reviewMap[tc.case_id] || {};
+            text += `${r.status === 'pass' ? '✓' : r.status === 'warn' ? '⚠' : '✗'}  ${tc.label}\n`;
+            text += `   Rate class: ${tc.rate_class} | Profile: ${tc.profile_id}\n`;
+            if (r.summary) text += `   ${r.summary}\n`;
+            if (r.detail) text += `   Issue: ${r.detail}\n`;
+            if (r.suggested_fix) text += `   Fix: ${r.suggested_fix}\n`;
+            text += '\n';
+        });
+    });
+
+    const blob = new Blob([text], { type: 'text/plain' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `chargg-test-${utility.replace(/[^a-z0-9]/gi,'-')}-${new Date().toISOString().slice(0,10)}.txt`;
+    a.click();
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
+    const hasAccess = await initAuthenticatedPage(['superadmin'], false);
+    if (!hasAccess) return;
+    loadUtilities();
+});
+</script>
+</body>
+</html>

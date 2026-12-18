@@ -1,0 +1,513 @@
+{
+  "utilities": {
+    "Eversource (MA) \u2013 Western MA": {
+      "utility_name": "Eversource (MA) \u2013 Western MA",
+      "state": "MA",
+      "service_area": "Southwestern Massachusetts",
+      "representative_city": "Pittsfield",
+      "hdd": 7100.0,
+      "seasonal_cop": 2.6,
+      "solar_yield": 1150.0,
+      "export_credit_rate": 1.0
+    },
+    "Eversource (MA) \u2013 East": {
+      "utility_name": "Eversource (MA) \u2013 East",
+      "state": "MA",
+      "service_area": "Eastern MA former NSTAR",
+      "representative_city": "Boston",
+      "hdd": 6200.0,
+      "seasonal_cop": 2.7,
+      "solar_yield": 1200.0,
+      "export_credit_rate": 1.0
+    },
+    "ComEd": {
+      "utility_name": "Commonwealth Edison",
+      "state": "IL",
+      "service_area": "Greater Chicago",
+      "representative_city": "Chicago",
+      "hdd": 6350.0,
+      "seasonal_cop": 2.7,
+      "solar_yield": 1330.0,
+      "export_credit_rate": 1.0
+    },
+    "PSE&G (NJ)": {
+      "utility_name": "PSE&G - NJ",
+      "state": "NJ",
+      "service_area": "Eastern and Central NJ",
+      "representative_city": "Newark",
+      "hdd": 4900.0,
+      "seasonal_cop": 3.0,
+      "solar_yield": 1300.0,
+      "export_credit_rate": 1.0
+    },
+    "JCPL": {
+      "utility_name": "JCPL",
+      "state": "NJ",
+      "service_area": "Central NJ",
+      "representative_city": "Lakewood",
+      "hdd": 4900.0,
+      "seasonal_cop": 3.0,
+      "solar_yield": 1310.0,
+      "export_credit_rate": 1.0
+    },
+    "ConEd": {
+      "utility_name": "Consolidated Edison Company of New York, Inc. (Con Edison) \u2013 New York",
+      "state": "NY",
+      "service_area": "New York City and Westchester County",
+      "representative_city": "New York",
+      "hdd": 4553.0,
+      "seasonal_cop": 3.0,
+      "solar_yield": 1290.0,
+      "export_credit_rate": 1.0,
+      "load_factor": 0.2
+    },
+    "National Grid (MA)": {
+      "utility_name": "National Grid (MA)",
+      "state": "MA",
+      "service_area": "MA",
+      "representative_city": "Boston and Northampton avg",
+      "hdd": 6100.0,
+      "seasonal_cop": 2.8,
+      "solar_yield": 1150.0,
+      "export_credit_rate": 1.0
+    },
+    "AEP Ohio": {
+      "utility_name": "Ohio Power Company (AEP Ohio) \u2014 Ohio",
+      "state": "OH",
+      "service_area": "Central, Southern and Eastern Ohio (one rate zone)",
+      "representative_city": "Columbus",
+      "hdd": 5233.0,
+      "seasonal_cop": 3.0,
+      "solar_yield": 1298.0,
+      "export_credit_rate": 0.38,
+      "load_factor": 0.25
+    },
+    "Atlantic City Electric": {
+      "utility_name": "Atlantic City Electrice",
+      "state": "NJ",
+      "service_area": "NJ",
+      "representative_city": "Atlantic City",
+      "hdd": 4900.0,
+      "seasonal_cop": 3.0,
+      "solar_yield": 1330.0,
+      "export_credit_rate": 1.0
+    },
+    "Ameren Illinois": {
+      "utility_name": "Ameren Illinois",
+      "state": "IL",
+      "service_area": "MISO",
+      "representative_city": "Springfield",
+      "hdd": 5497.0,
+      "seasonal_cop": 2.9,
+      "solar_yield": 1250.0,
+      "export_credit_rate": 0.55
+    },
+    "CL&P (CT)": {
+      "utility_name": "CL&P (CT)",
+      "state": "CT",
+      "service_area": "Connecticut",
+      "representative_city": "Hartford",
+      "hdd": 5864.0,
+      "seasonal_cop": 2.8,
+      "solar_yield": 1200.0,
+      "export_credit_rate": 1.0
+    },
+    "Unitil (MA)": {
+      "utility_name": "Unitil (MA)",
+      "state": "MA",
+      "service_area": "Around Fitchburg",
+      "representative_city": "Fitchburg or Worcester",
+      "hdd": 6400.0,
+      "seasonal_cop": 2.4,
+      "solar_yield": 1150.0,
+      "export_credit_rate": 1.0,
+      "load_factor": 0.3
+    },
+    "PECO Energy": {
+      "utility_name": "PECO Energy (PA)",
+      "state": "PA",
+      "service_area": "Southeastern Pennsylvania",
+      "representative_city": "Philadelphia",
+      "hdd": 4510.0,
+      "seasonal_cop": 3.2,
+      "solar_yield": 1200.0,
+      "export_credit_rate": 1.0
+    },
+    "PPL Electric": {
+      "utility_name": "PPL Electric",
+      "state": "PA",
+      "service_area": "Eastern and Central PA",
+      "representative_city": "Allentown",
+      "hdd": 5800.0,
+      "seasonal_cop": 3.0,
+      "solar_yield": 1200.0,
+      "export_credit_rate": 0.4
+    },
+    "Baltimore Gas and Electric (MD)": {
+      "utility_name": "Baltimore Gas and Electric (MD)",
+      "state": "MD",
+      "service_area": "Central Maryland",
+      "representative_city": "Baltimore",
+      "hdd": 4365.0,
+      "seasonal_cop": 3.1,
+      "solar_yield": 1300.0,
+      "export_credit_rate": 1.0
+    },
+    "United Illuminating (CT)": {
+      "utility_name": "United Illuminating (CT)",
+      "state": "CT",
+      "service_area": "Southern Connecticut",
+      "representative_city": "Bridgeport",
+      "hdd": 5400.0,
+      "seasonal_cop": 2.8,
+      "solar_yield": 1250.0,
+      "export_credit_rate": 1.0
+    },
+    "Delmarva Power (DE)": {
+      "utility_name": "Delmarva Power (DE)",
+      "state": "DE",
+      "service_area": "Delaware",
+      "representative_city": "Wilmington",
+      "hdd": 4646.0,
+      "seasonal_cop": 3.2,
+      "solar_yield": 1300.0,
+      "export_credit_rate": 1.0
+    },
+    "PEPCO (DC)": {
+      "utility_name": "PEPCO (DC)",
+      "state": "DC",
+      "service_area": "District of Columbia",
+      "representative_city": "DC",
+      "hdd": 3800.0,
+      "seasonal_cop": 3.2,
+      "solar_yield": 1300.0,
+      "export_credit_rate": 1.0
+    },
+    "Dominion Virginia": {
+      "utility_name": "Dominion Virginia",
+      "state": "VA",
+      "service_area": "Central, northern and southeastern Virginia",
+      "representative_city": "Richmond",
+      "hdd": 3736.0,
+      "seasonal_cop": 2.6,
+      "solar_yield": 1360.0,
+      "export_credit_rate": 1.0,
+      "load_factor": 0.2
+    },
+    "DTE Electric": {
+      "utility_name": "DTE Electric",
+      "state": "MI",
+      "service_area": "Southeastern Michigan / greater Detroit",
+      "representative_city": "Detroit",
+      "hdd": 6100.0,
+      "seasonal_cop": 2.5,
+      "solar_yield": 1200.0,
+      "export_credit_rate": 0.5,
+      "load_factor": 0.3
+    },
+    "Oncor Electric (TX)": {
+      "utility_name": "Oncor Electric (TX)",
+      "state": "TX",
+      "service_area": "Northwest & northeast Texas",
+      "representative_city": "Dallas Forth-Worth",
+      "hdd": 2200.0,
+      "seasonal_cop": 3.3,
+      "solar_yield": 1450.0,
+      "export_credit_rate": 0.0
+    },
+    "Consumers Energy Company (MI)": {
+      "utility_name": "Consumers Energy Company (MI)",
+      "state": "MI",
+      "service_area": "Lower Peninsula of Michigan",
+      "representative_city": "Grand Rapids",
+      "hdd": 6408.0,
+      "seasonal_cop": 2.5,
+      "solar_yield": 1200.0,
+      "export_credit_rate": 0.53,
+      "load_factor": 0.18
+    },
+    "CenterPoint Energy (TX)": {
+      "utility_name": "CenterPoint Energy (TX)",
+      "state": "TX",
+      "service_area": "Greater Houston Area",
+      "representative_city": "Houston",
+      "hdd": 1258.0,
+      "seasonal_cop": 3.6,
+      "solar_yield": 1450.0,
+      "export_credit_rate": 0.0,
+      "load_factor": 0.27
+    },
+    "AEP Texas": {
+      "utility_name": "AEP Texas",
+      "state": "TX",
+      "service_area": "North and Central Texas",
+      "representative_city": "Corpus Christi",
+      "hdd": 950.0,
+      "seasonal_cop": 3.6,
+      "solar_yield": 1425.0,
+      "export_credit_rate": 0.0
+    },
+    "TNMP (TX)": {
+      "utility_name": "TNMP (TX)",
+      "state": "TX",
+      "service_area": "North, Gulf Coast, and West Texas",
+      "representative_city": "Lewisville",
+      "hdd": 2220.0,
+      "seasonal_cop": 3.6,
+      "solar_yield": 1500.0,
+      "export_credit_rate": 0.0
+    },
+    "Northern States Power Company (MN)": {
+      "utility_name": "Northern States Power Company (MN)",
+      "state": "MN",
+      "service_area": "Minnesota retail territory only",
+      "representative_city": "Minneapolis",
+      "hdd": 8000.0,
+      "seasonal_cop": 2.3,
+      "solar_yield": 1250.0,
+      "export_credit_rate": 0.92,
+      "load_factor": 0.22
+    },
+    "CPS Energy (TX)": {
+      "utility_name": "CPS Energy (TX)",
+      "state": "TX",
+      "service_area": "South Texas",
+      "representative_city": "San Antonio",
+      "hdd": 1438.0,
+      "seasonal_cop": 3.5,
+      "solar_yield": 1450.0,
+      "export_credit_rate": 1.0,
+      "load_factor": 0.18
+    },
+    "Austin Energy (TX)": {
+      "utility_name": "Austin Energy (TX)",
+      "state": "TX",
+      "service_area": "Central Texas",
+      "representative_city": "Austin",
+      "hdd": 1500.0,
+      "seasonal_cop": 3.5,
+      "solar_yield": 1450.0,
+      "export_credit_rate": 0.0,
+      "load_factor": 0.2
+    },
+    "Wisconsin Electric Power Company": {
+      "utility_name": "Wisconsin Electric Power Company",
+      "state": "WI",
+      "service_area": "Southeastern Wisconsin; East-Central Wisconsin; a Northern Wisconsin pocket",
+      "representative_city": "Milwaukee",
+      "hdd": 6450.0,
+      "seasonal_cop": 2.8,
+      "solar_yield": 1225.0,
+      "export_credit_rate": 0.19,
+      "load_factor": 0.2
+    },
+    "Florida Power & Light Co": {
+      "utility_name": "Florida Power & Light Company (FPL)",
+      "state": "FL",
+      "service_area": "East coast from the Keys through Volusia County (excluding Jacksonville and four municipal systems); agricultural areas around southern and eastern Lake Okeechobee; the lower west coast; portions of central and north central Florida; and the western panhandle (former Gulf Power). Approximately 5.9 million accounts.",
+      "representative_city": "West Palm Beach",
+      "hdd": 202.0,
+      "seasonal_cop": 4.0,
+      "solar_yield": 1450.0,
+      "export_credit_rate": 1.0,
+      "load_factor": 0.19
+    },
+    "Duke Energy Florida": {
+      "utility_name": "Duke Energy Florida",
+      "state": "FL",
+      "service_area": "North-central peninsular Florida",
+      "representative_city": "St. Petersburg",
+      "hdd": 553.0,
+      "seasonal_cop": 4.0,
+      "solar_yield": 1450.0,
+      "export_credit_rate": 1.0,
+      "load_factor": 0.24
+    },
+    "Tampa Electric Company": {
+      "utility_name": "Tampa Electric Company",
+      "state": "FL",
+      "service_area": "Hillsborough County in full, plus parts of Polk, Pasco, Pinellas",
+      "representative_city": "Tampa",
+      "hdd": 433.0,
+      "seasonal_cop": 3.5,
+      "solar_yield": 1450.0,
+      "export_credit_rate": 1.0,
+      "load_factor": 0.3
+    },
+    "Georgia Power Company": {
+      "utility_name": "Georgia Power Company",
+      "state": "GA",
+      "service_area": "Most of Georgia outside EMC and municipal territories",
+      "representative_city": "Atlanta",
+      "hdd": 2531.0,
+      "seasonal_cop": 3.0,
+      "solar_yield": 1420.0,
+      "export_credit_rate": 0.45,
+      "load_factor": 0.25
+    },
+    "Entergy Louisiana": {
+      "utility_name": "Entergy Louisiana",
+      "state": "LA",
+      "service_area": "Most of Louisiana outside Orleans Parish",
+      "representative_city": "Baton Rouge",
+      "hdd": 1534.0,
+      "seasonal_cop": 3.2,
+      "solar_yield": 1461.0,
+      "export_credit_rate": 0.32,
+      "load_factor": 0.3
+    },
+    "NYSEG": {
+      "utility_name": "NYSEG",
+      "state": "NY",
+      "service_area": "Upstate New York",
+      "representative_city": "Binghamton",
+      "hdd": 7162.0,
+      "seasonal_cop": 2.7,
+      "solar_yield": 1100.0,
+      "export_credit_rate": 1.0
+    },
+    "Central Hudson": {
+      "utility_name": "Central Hudson",
+      "state": "NY",
+      "service_area": "South New York",
+      "representative_city": "Poughkeepsie",
+      "hdd": 4700.0,
+      "seasonal_cop": 2.7,
+      "solar_yield": 1200.0,
+      "export_credit_rate": 1.0
+    },
+    "Duke Energy Carolinas, LLC (SC)": {
+      "utility_name": "Duke Energy Carolinas, LLC \u2014 South Carolina",
+      "state": "SC",
+      "service_area": "Upstate South Carolina",
+      "representative_city": "Greenville",
+      "hdd": 3019.0,
+      "seasonal_cop": 3.0,
+      "solar_yield": 1437.0,
+      "export_credit_rate": 0.28,
+      "load_factor": 0.3
+    },
+    "Duke Energy Progress, LLC (NC)": {
+      "utility_name": "Duke Energy Progress, LLC \u2014 North Carolina",
+      "state": "NC",
+      "service_area": "Eastern North Carolina plus the Western Region (Asheville)",
+      "representative_city": "Raleigh",
+      "hdd": 3153.0,
+      "seasonal_cop": 3.0,
+      "solar_yield": 1355.0,
+      "export_credit_rate": 0.24,
+      "load_factor": 0.29
+    },
+    "Alabama Power Company": {
+      "utility_name": "Alabama Power Company",
+      "state": "AL",
+      "service_area": "Southern two-thirds of Alabama",
+      "representative_city": "Birmingham",
+      "hdd": 2533.0,
+      "seasonal_cop": 3.1,
+      "solar_yield": 1367.0,
+      "export_credit_rate": 0.26,
+      "load_factor": 0.31
+    },
+    "Salt River Project": {
+      "utility_name": "Salt River Project",
+      "state": "AZ",
+      "service_area": "Central and East Valley Phoenix metro",
+      "representative_city": "Phoenix",
+      "hdd": 874.0,
+      "seasonal_cop": 3.4,
+      "solar_yield": 1790.0,
+      "export_credit_rate": 0.15,
+      "load_factor": 0.23
+    },
+    "Public Service Company of Colorado (CO)": {
+      "utility_name": "Public Service Company of Colorado (Xcel Energy)",
+      "state": "CO",
+      "service_area": "Colorado retail territory: Denver metro and Front Range, plus mountain and Western Slope areas",
+      "representative_city": "Denver",
+      "hdd": 5862.0,
+      "seasonal_cop": 2.6,
+      "solar_yield": 1550.0,
+      "export_credit_rate": 1.0,
+      "load_factor": 0.22
+    },
+    "Southern California Edison Company": {
+      "utility_name": "Southern California Edison Company (SCE) \u2014 California",
+      "state": "CA",
+      "service_area": "Central, coastal and Southern California, 15 counties",
+      "representative_city": "Long Beach",
+      "hdd": 1173.0,
+      "seasonal_cop": 3.4,
+      "solar_yield": 1678.0,
+      "export_credit_rate": 0.17,
+      "load_factor": 0.17
+    },
+    "San Diego Gas & Electric Company": {
+      "utility_name": "San Diego Gas & Electric Company (SDG&E) \u2014 California",
+      "state": "CA",
+      "service_area": "San Diego County and southern Orange County",
+      "representative_city": "San Diego",
+      "hdd": 990.0,
+      "seasonal_cop": 3.4,
+      "solar_yield": 1599.0,
+      "export_credit_rate": 0.18,
+      "load_factor": 0.2
+    },
+    "Pacific Gas & Electric Company": {
+      "utility_name": "Pacific Gas and Electric Company (PG&E)",
+      "state": "CA",
+      "service_area": "Northern and central California",
+      "representative_city": "San Jose",
+      "hdd": 2184.0,
+      "seasonal_cop": 3.2,
+      "solar_yield": 1639.0,
+      "export_credit_rate": 0.18,
+      "load_factor": 0.17
+    },
+    "National Grid (NY)": {
+      "utility_name": "National Grid (NY)",
+      "state": "NY",
+      "service_area": "Upstate NY, NYC, and Long Island",
+      "representative_city": "Syracuse",
+      "hdd": 6480.0,
+      "seasonal_cop": 2.5,
+      "solar_yield": 1144.0,
+      "export_credit_rate": 1.0
+    },
+    "Nevada Power Company": {
+      "utility_name": "Nevada Power Company (NV Energy) \u2014 Nevada",
+      "state": "NV",
+      "service_area": "Southern Nevada (Las Vegas valley and surroundings)",
+      "representative_city": "Las Vegas",
+      "hdd": 1836.0,
+      "seasonal_cop": 3.3,
+      "solar_yield": 1753.0,
+      "export_credit_rate": 0.95,
+      "load_factor": 0.2
+    }
+  },
+  "metadata": {
+    "description": "Climate data for utilities by service territory",
+    "hdd_source": "NOAA Climate Divisions (nClimDiv)",
+    "hdd_base": "65\u00b0F",
+    "seasonal_cop_methodology": "Derived from climate zone analysis - typical performance of modern commercial cold-climate heat pumps",
+    "update_frequency": "Add new utilities as tariffs are analyzed",
+    "last_updated": "2025-11-05"
+  },
+  "how_to_add_utility": {
+    "step_1": "When analyzing a new utility tariff, identify a major city in the service area",
+    "step_2": "Look up the city's NOAA climate division: https://psl.noaa.gov/data/usclimdivs/data/map.html",
+    "step_3": "Get HDD for that division from NOAA nClimDiv data",
+    "step_4": "Determine Seasonal COP based on climate zone:",
+    "climate_zones": {
+      "very_cold": "HDD > 7000, Seasonal COP: 2.0-2.3 (AK, northern MN, ND, MT, WY, VT, ME, NH, WI)",
+      "cold": "HDD 5000-7000, Seasonal COP: 2.3-2.9 (MI, NY, MA, CT, RI, SD, IA, NE, CO, ID)",
+      "mixed": "HDD 4000-5500, Seasonal COP: 2.6-3.2 (PA, NJ, OH, IN, IL, MO, KS, WV, MD, DE, VA, KY, UT, NV)",
+      "warm": "HDD 2000-4000, Seasonal COP: 2.9-3.5 (NC, TN, AR, OK, NM, AZ, SC, GA, AL, MS, LA, TX)",
+      "hot_mild": "HDD Under 2000, Seasonal COP: 3.2-3.8 (FL, HI, southern CA, OR, WA)"
+    },
+    "step_5": "Add entry using the exact utility name as key",
+    "key_format_note": "Use the exact utility name as it appears in tariff library (including state indicator if present)",
+    "example": "For 'Eversource (MA) \u2013 Western MA', the key is exactly that: 'Eversource (MA) \u2013 Western MA'"
+  }
+}

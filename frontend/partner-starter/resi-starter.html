@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Partner Starter — Residential Energy Match</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+    /* ──────────────────────────────────────────────────────────────────
+     * PARTNER STARTER — Residential Energy Match
+     * ──────────────────────────────────────────────────────────────────
+     * This is a reference implementation, not a production page — fork
+     * it, restyle it, extend it. See the big comment block at the top of
+     * the <script> below for the backend contract it expects.
+     * ────────────────────────────────────────────────────────────────── */
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+        --teal-dark:  #0a7570;
+        --teal-mid:   #0d9488;
+        --teal-light: #14b8a6;
+        --teal-pale:  #ccfbf1;
+        --ink:        #0f2724;
+        --muted:      #4b7a74;
+        --white:      #ffffff;
+        --off-white:  #f0fdf9;
+        --amber:      #b45309;
+    }
+
+    body {
+        font-family: 'DM Sans', sans-serif;
+        background: var(--ink);
+        color: var(--ink);
+        min-height: 100vh;
+    }
+
+    .page { width: 100%; max-width: 560px; margin: 0 auto; padding: 32px 16px 80px; }
+
+    .brand { text-align: center; color: var(--white); margin-bottom: 24px; }
+    .brand h1 { font-family: 'DM Serif Display', serif; font-size: 1.9rem; font-weight: 400; }
+    .brand p { color: rgba(255,255,255,0.6); font-size: 0.9rem; margin-top: 6px; }
+
+    .dev-banner {
+        background: rgba(255,255,255,0.06);
+        border: 1px dashed rgba(255,255,255,0.25);
+        color: rgba(255,255,255,0.55);
+        font-size: 0.78rem;
+        line-height: 1.5;
+        border-radius: 10px;
+        padding: 10px 14px;
+        margin-bottom: 24px;
+    }
+    .dev-banner code { color: var(--teal-light); }
+
+    .card {
+        background: var(--white);
+        border-radius: 16px;
+        padding: 28px 24px;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+    }
+
+    label { display: block; font-size: 0.85rem; font-weight: 500; color: var(--ink); margin: 16px 0 6px; }
+    label:first-of-type { margin-top: 0; }
+    .hint { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
+
+    select, input[type="text"], input[type="number"] {
+        width: 100%;
+        padding: 11px 12px;
+        border: 1px solid #d8e6e3;
+        border-radius: 8px;
+        font-size: 0.95rem;
+        font-family: inherit;
+        background: var(--white);
+        color: var(--ink);
+    }
+    select:disabled { background: #f3f6f5; color: var(--muted); }
+
+    .radio-row { display: flex; gap: 10px; margin-top: 4px; }
+    .radio-pill {
+        flex: 1;
+        text-align: center;
+        padding: 9px 12px;
+        border: 1px solid #d8e6e3;
+        border-radius: 8px;
+        font-size: 0.88rem;
+        cursor: pointer;
+        user-select: none;
+        transition: background 0.15s, border-color 0.15s;
+    }
+    .radio-pill input { display: none; }
+    .radio-pill.selected { background: var(--teal-pale); border-color: var(--teal-mid); color: var(--teal-dark); font-weight: 500; }
+
+    .upload-row {
+        border: 1px dashed #c7d9d5;
+        border-radius: 10px;
+        padding: 14px;
+        text-align: center;
+        margin-top: 4px;
+        background: var(--off-white);
+    }
+    .upload-row label.upload-label {
+        margin: 0;
+        display: inline-block;
+        cursor: pointer;
+        color: var(--teal-dark);
+        font-weight: 500;
+        font-size: 0.88rem;
+    }
+    .upload-row input[type="file"] { display: none; }
+
+    .btn-primary {
+        width: 100%;
+        margin-top: 24px;
+        padding: 14px;
+        background: var(--teal-mid);
+        color: var(--white);
+        border: none;
+        border-radius: 10px;
+        font-size: 1rem;
+        font-weight: 600;
+        font-family: inherit;
+        cursor: pointer;
+        transition: background 0.15s;
+    }
+    .btn-primary:hover { background: var(--teal-light); }
+    .btn-primary:disabled { opacity: 0.6; cursor: default; }
+
+    .btn-link {
+        display: block;
+        text-align: center;
+        margin-top: 14px;
+        color: var(--muted);
+        font-size: 0.85rem;
+        cursor: pointer;
+        background: none;
+        border: none;
+        font-family: inherit;
+    }
+
+    .error-banner {
+        display: none;
+        background: #fef2f2;
+        border: 1px solid #fecaca;
+        color: #991b1b;
+        border-radius: 8px;
+        padding: 10px 14px;
+        font-size: 0.85rem;
+        margin-bottom: 16px;
+    }
+
+    /* ── Results view ── */
+    #resultsView { display: none; }
+
+    .baseline-card {
+        background: var(--white);
+        border-radius: 16px;
+        padding: 22px 24px;
+        margin-bottom: 18px;
+    }
+    .baseline-card .amt { font-size: 1.7rem; font-weight: 600; color: var(--ink); }
+    .baseline-card .sub { font-size: 0.82rem; color: var(--muted); margin-top: 4px; }
+    .baseline-breakdown { display: flex; gap: 18px; margin-top: 12px; font-size: 0.82rem; color: var(--muted); }
+
+    .section-label {
+        color: rgba(255,255,255,0.55);
+        font-size: 0.78rem;
+        font-weight: 500;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        margin: 22px 0 10px;
+    }
+
+    .solution-card {
+        background: var(--white);
+        border-radius: 14px;
+        padding: 18px 20px;
+        margin-bottom: 12px;
+    }
+    .solution-card h3 { font-size: 1.05rem; color: var(--ink); }
+    .solution-card .savings { color: var(--teal-dark); font-weight: 600; font-size: 0.95rem; margin-top: 4px; }
+    .solution-card .savings.negative { color: var(--amber); }
+    .solution-card .meta { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 10px; font-size: 0.82rem; color: var(--muted); }
+    .solution-card .note { font-size: 0.78rem; color: var(--amber); margin-top: 8px; }
+    .solution-card .incentives { font-size: 0.78rem; color: var(--muted); margin-top: 6px; }
+    .solution-card .btn-quote {
+        margin-top: 14px;
+        padding: 9px 16px;
+        background: var(--off-white);
+        border: 1px solid var(--teal-mid);
+        color: var(--teal-dark);
+        border-radius: 8px;
+        font-size: 0.85rem;
+        font-weight: 500;
+        font-family: inherit;
+        cursor: pointer;
+    }
+    .solution-card .btn-quote:hover { background: var(--teal-pale); }
+
+    .empty-note { color: rgba(255,255,255,0.5); font-size: 0.88rem; text-align: center; padding: 20px 0; }
+
+    /* ── Quote request modal ── */
+    .modal-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 39, 36, 0.6);
+        z-index: 100;
+        align-items: flex-start;
+        justify-content: center;
+        overflow-y: auto;
+        padding: 40px 16px;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal-card {
+        background: var(--white);
+        border-radius: 16px;
+        padding: 26px 24px;
+        max-width: 480px;
+        width: 100%;
+    }
+    .modal-card h2 { font-size: 1.15rem; color: var(--ink); margin-bottom: 4px; }
+    .modal-card .modal-sub { font-size: 0.85rem; color: var(--muted); margin-bottom: 18px; }
+    .modal-card .q-group { margin-bottom: 16px; }
+    .modal-card .q-group label { margin: 0 0 6px; }
+    .modal-card .q-tooltip { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
+    .disq-warning {
+        display: none;
+        background: #fffbeb;
+        border: 1px solid #fde68a;
+        color: var(--amber);
+        border-radius: 8px;
+        padding: 10px 14px;
+        font-size: 0.82rem;
+        margin-bottom: 16px;
+    }
+    .disq-warning.show { display: block; }
+    .modal-divider { border-top: 1px solid #e5efed; margin: 18px 0; }
+    .modal-actions { display: flex; gap: 10px; margin-top: 20px; }
+    .modal-actions .btn-primary { margin-top: 0; }
+    .btn-secondary {
+        flex: 1;
+        padding: 14px;
+        background: var(--white);
+        border: 1px solid #d8e6e3;
+        color: var(--muted);
+        border-radius: 10px;
+        font-size: 1rem;
+        font-weight: 500;
+        font-family: inherit;
+        cursor: pointer;
+    }
+    .modal-confirm { text-align: center; padding: 10px 0; }
+    .modal-confirm .big-check { font-size: 2.4rem; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+
+<div class="page">
+    <div class="brand">
+        <h1>Find Your Home Energy Savings</h1>
+        <p>A few details about your home and your current bill.</p>
+    </div>
+
+    <div class="dev-banner">
+        <strong>Starter template.</strong> This page never holds an API credential —
+        it calls <code>/coverage</code>, <code>/analyze</code>, <code>/bill-parse</code>,
+        <code>/solution-questions</code>, and <code>/quote-request</code> on your own
+        backend, which proxies to Sustaine's partner API server-side.
+        See the comment at the top of the script below before wiring up your proxy.
+    </div>
+
+    <div id="errorBanner" class="error-banner"></div>
+
+    <!-- ── Entry form ── -->
+    <div id="formView" class="card">
+        <form id="resiForm">
+            <label for="utility">Utility</label>
+            <select id="utility" required></select>
+
+            <label for="rateClass">Rate class</label>
+            <select id="rateClass" required disabled>
+                <option value="">Select a utility first...</option>
+            </select>
+
+            <label for="annualKwh">Annual electricity usage (kWh)</label>
+            <input type="number" id="annualKwh" min="1" placeholder="e.g. 9000">
+            <div class="hint">Not sure? Upload a bill photo below and we'll read it for you.</div>
+
+            <div class="upload-row">
+                <label class="upload-label" for="billPhotoInput" id="billUploadLabel">📷 Upload a photo of your bill</label>
+                <input type="file" id="billPhotoInput" accept="image/*,application/pdf">
+            </div>
+
+            <label>Do you own or rent your home?</label>
+            <div class="radio-row" id="ownRentRow">
+                <label class="radio-pill selected" data-value="own"><input type="radio" name="ownRent" value="own" checked>Own</label>
+                <label class="radio-pill" data-value="rent"><input type="radio" name="ownRent" value="rent">Rent</label>
+            </div>
+
+            <label>Do you qualify for a low-income utility discount?</label>
+            <div class="radio-row" id="lowIncomeRow">
+                <label class="radio-pill selected" data-value="no"><input type="radio" name="lowIncome" value="no" checked>No</label>
+                <label class="radio-pill" data-value="yes"><input type="radio" name="lowIncome" value="yes">Yes</label>
+            </div>
+
+            <label for="heatingSource">Home heating fuel — optional</label>
+            <select id="heatingSource">
+                <option value="natural_gas">Natural gas</option>
+                <option value="propane">Propane</option>
+                <option value="fuel_oil">Fuel oil</option>
+                <option value="electric_resistive">Electric (baseboard/resistive)</option>
+                <option value="electric_heat_pump">Electric (heat pump)</option>
+            </select>
+
+            <div id="gasThermsGroup">
+                <label for="annualGasTherms">Annual heating fuel usage (therms) — optional</label>
+                <input type="number" id="annualGasTherms" min="0" placeholder="e.g. 600">
+            </div>
+
+            <label for="address">Home address — optional</label>
+            <input type="text" id="address" placeholder="Used to estimate solar roof size">
+
+            <button type="submit" class="btn-primary" id="submitBtn">Find My Options</button>
+        </form>
+    </div>
+
+    <!-- ── Results ── -->
+    <div id="resultsView">
+        <div class="baseline-card">
+            <div class="amt" id="baselineAmt">$0/yr</div>
+            <div class="sub" id="baselineSub"></div>
+            <div class="baseline-breakdown" id="baselineBreakdown"></div>
+        </div>
+
+        <div class="section-label">Worth a look</div>
+        <div id="goodSolutions"></div>
+
+        <div class="section-label" id="otherLabel">Not quite there yet</div>
+        <div id="otherSolutions"></div>
+
+        <div class="section-label" id="renterBlockedLabel" style="display:none;">Requires home ownership</div>
+        <div class="hint" id="renterBlockedHint" style="display:none; color: rgba(255,255,255,0.5); margin: -6px 0 10px;">
+            These options typically can't be installed without the landlord's involvement, so they're shown separately rather than ranked alongside what you can act on directly.
+        </div>
+        <div id="renterBlockedSolutions"></div>
+
+        <button type="button" class="btn-link" id="startOverBtn">← Start over</button>
+    </div>
+</div>
+
+<!-- ── Quote request modal ── -->
+<div class="modal-overlay" id="quoteModalOverlay">
+    <div class="modal-card">
+        <div id="quoteFormView">
+            <h2 id="quoteModalTitle">Request a Quote</h2>
+            <div class="modal-sub" id="quoteModalSub"></div>
+
+            <div id="quoteErrorBanner" class="error-banner"></div>
+
+            <div id="disqWarning" class="disq-warning"></div>
+
+            <div id="quoteQuestions"></div>
+
+            <div class="modal-divider"></div>
+
+            <label for="quoteCustomerName">Your name</label>
+            <input type="text" id="quoteCustomerName" required>
+
+            <label for="quoteCustomerEmail">Email</label>
+            <input type="text" id="quoteCustomerEmail" required>
+
+            <label for="quoteCustomerPhone">Phone — optional</label>
+            <input type="text" id="quoteCustomerPhone">
+
+            <label for="quotesRequested">How many installer quotes would you like?</label>
+            <select id="quotesRequested">
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <option value="3" selected>3</option>
+                <option value="4">4</option>
+                <option value="5">5</option>
+                <option value="6">6</option>
+            </select>
+
+            <div class="modal-actions">
+                <button type="button" class="btn-secondary" id="quoteCancelBtn">Cancel</button>
+                <button type="button" class="btn-primary" id="quoteSubmitBtn">Request Quote</button>
+            </div>
+        </div>
+
+        <div id="quoteConfirmView" style="display:none;">
+            <div class="modal-confirm">
+                <div class="big-check">✓</div>
+                <h2>Quote requested</h2>
+                <p class="modal-sub">We'll be in touch about next steps shortly.</p>
+                <button type="button" class="btn-primary" id="quoteDoneBtn">Done</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+/* ════════════════════════════════════════════════════════════════════════
+ * BACKEND CONTRACT
+ * ════════════════════════════════════════════════════════════════════════
+ * This file calls three RELATIVE endpoints on YOUR OWN backend. It never
+ * holds, sends, or even sees a Sustaine API credential — that's the whole
+ * point of the proxy. Your backend holds the partner Bearer token and
+ * attaches it server-side on each call below.
+ *
+ *   GET  /coverage                -> proxy of  GET  https://chargg-api.onrender.com/v1/coverage
+ *       Forward query params (?utility=, ?state=) if you want them;
+ *       forward the response body verbatim.
+ *
+ *   POST /analyze                 -> proxy of  POST https://chargg-api.onrender.com/v1/analyses
+ *       Forward the JSON body verbatim; forward the response body and
+ *       status code verbatim (so a 422/403/429 from Sustaine's API comes
+ *       straight through to this page's error handling).
+ *
+ *   POST /bill-parse (multipart)  -> proxy of  POST https://chargg-api.onrender.com/v1/bill-parse
+ *       Forward the uploaded file(s) and the response body/status
+ *       verbatim. This one is rate-limited hard on Sustaine's side (it's
+ *       real AI spend per call, not deterministic compute) — surface a
+ *       429 to the person rather than silently retrying.
+ *
+ *   GET  /solution-questions      -> proxy of  GET  https://chargg-api.onrender.com/v1/solution-questions
+ *       Static per-client content ("Next Step" qualifying questions, keyed
+ *       by solution_id) — fetch once and cache, don't call this per quote
+ *       request. Forward the response body verbatim.
+ *
+ *   POST /quote-request           -> proxy of  POST https://chargg-api.onrender.com/v1/quote-requests
+ *       Forward the JSON body verbatim; forward the response body and
+ *       status code verbatim. Note the singular/plural mismatch is
+ *       deliberate here (this file's own relative route is named to match
+ *       /analyze's singular-verb convention) — your proxy still forwards
+ *       to Sustaine's actual plural path, /v1/quote-requests.
+ *
+ * All five are straight pass-throughs in their simplest form: forward
+ * the request, add one header, forward the response. See the Sustaine
+ * Engine API — Partner Reference doc for the full request/response shape
+ * of each endpoint.
+ * ════════════════════════════════════════════════════════════════════════ */
+
+(function () {
+    // Optional manual override for local testing against a backend on a
+    // different origin: ?api=http://localhost:4000
+    const urlApi = new URLSearchParams(location.search).get('api');
+    window.API_BASE = urlApi || '';
+})();
+
+let coverage = { rate_classes: [], solution_types: [] };
+let solutionCatalog = {}; // solution_id -> { description }
+let billParsedAnnualKwh = null;
+
+let currentAnalysisId = null;
+let currentSolutionsById = {}; // solution_id -> PartnerSolutionResult, from the last /analyze call
+let solutionQuestionsCache = null; // lazy-loaded, GET /solution-questions is called at most once
+
+// Per-open-modal state
+let modalSolutionId = null;
+let modalQuestions = [];
+let modalAnswers = {}; // question_id -> answer string
+
+document.addEventListener('DOMContentLoaded', () => {
+    loadCoverage();
+    wireRadioPills();
+
+    document.getElementById('utility').addEventListener('change', populateRateClassDropdown);
+    document.getElementById('resiForm').addEventListener('submit', handleSubmit);
+    document.getElementById('billPhotoInput').addEventListener('change', handleBillUpload);
+    document.getElementById('startOverBtn').addEventListener('click', () => {
+        document.getElementById('resultsView').style.display = 'none';
+        document.getElementById('formView').style.display = 'block';
+    });
+
+    document.getElementById('goodSolutions').addEventListener('click', handleQuoteButtonClick);
+    document.getElementById('otherSolutions').addEventListener('click', handleQuoteButtonClick);
+    document.getElementById('renterBlockedSolutions').addEventListener('click', handleQuoteButtonClick);
+
+    document.getElementById('quoteCancelBtn').addEventListener('click', closeQuoteModal);
+    document.getElementById('quoteDoneBtn').addEventListener('click', closeQuoteModal);
+    document.getElementById('quoteSubmitBtn').addEventListener('click', handleQuoteSubmit);
+});
+
+function handleQuoteButtonClick(e) {
+    const btn = e.target.closest('.btn-quote');
+    if (btn) openQuoteModal(btn.dataset.solutionId);
+}
+
+async function loadCoverage() {
+    try {
+        const res = await fetch(`${API_BASE}/coverage`);
+        if (!res.ok) throw new Error('Failed to load coverage');
+        coverage = await res.json();
+        (coverage.solution_types || []).forEach(s => { solutionCatalog[s.solution_id] = s; });
+        populateUtilityDropdown();
+    } catch (e) {
+        showError('Could not load utility/rate class data. Please refresh and try again.');
+    }
+}
+
+function residentialUtilities() {
+    const set = new Set();
+    (coverage.rate_classes || []).forEach(rc => {
+        if (rc.residential && rc.available) set.add(rc.utility);
+    });
+    return Array.from(set).sort();
+}
+
+function residentialRateClasses(utility) {
+    return (coverage.rate_classes || [])
+        .filter(rc => rc.utility === utility && rc.residential && rc.available);
+}
+
+function populateUtilityDropdown() {
+    const select = document.getElementById('utility');
+    const utilities = residentialUtilities();
+    select.innerHTML = '<option value="">Select your utility...</option>';
+    utilities.forEach(u => {
+        const opt = document.createElement('option');
+        opt.value = u;
+        opt.textContent = u;
+        select.appendChild(opt);
+    });
+    if (utilities.length === 0) {
+        showError('No residential utilities are available on this credential yet.');
+    }
+}
+
+function populateRateClassDropdown() {
+    const utility = document.getElementById('utility').value;
+    const rcSelect = document.getElementById('rateClass');
+    rcSelect.innerHTML = '';
+    if (!utility) {
+        rcSelect.innerHTML = '<option value="">Select a utility first...</option>';
+        rcSelect.disabled = true;
+        return;
+    }
+    const classes = residentialRateClasses(utility);
+    rcSelect.disabled = false;
+    rcSelect.innerHTML = '<option value="">Select rate class...</option>';
+    classes.forEach(rc => {
+        const opt = document.createElement('option');
+        opt.value = rc.rate_class;
+        opt.textContent = rc.rate_class;
+        rcSelect.appendChild(opt);
+    });
+}
+
+function wireRadioPills() {
+    document.querySelectorAll('.radio-pill').forEach(pill => {
+        pill.addEventListener('click', () => {
+            const row = pill.closest('.radio-row');
+            row.querySelectorAll('.radio-pill').forEach(p => p.classList.remove('selected'));
+            pill.classList.add('selected');
+            pill.querySelector('input').checked = true;
+        });
+    });
+}
+
+async function handleBillUpload(e) {
+    const files = Array.from(e.target.files);
+    if (!files.length) return;
+    const label = document.getElementById('billUploadLabel');
+    label.textContent = '⏳ Reading bill…';
+
+    try {
+        const formData = new FormData();
+        files.forEach(f => formData.append('files', f));
+
+        const res = await fetch(`${API_BASE}/bill-parse`, { method: 'POST', body: formData });
+        if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            throw new Error((err.detail && err.detail.message) || err.detail || res.statusText);
+        }
+        const data = await res.json();
+        const filled = [];
+
+        if (data.utility_name) {
+            const utilitySelect = document.getElementById('utility');
+            const match = Array.from(utilitySelect.options).find(o => o.value === data.utility_name);
+            if (match) {
+                utilitySelect.value = data.utility_name;
+                populateRateClassDropdown();
+                filled.push('utility');
+            }
+        }
+        if (data.rate_class) {
+            const rcSelect = document.getElementById('rateClass');
+            const match = Array.from(rcSelect.options).find(o => o.value === data.rate_class);
+            if (match) {
+                rcSelect.value = data.rate_class;
+                filled.push('rate class');
+            }
+        }
+        if (data.annual_kwh) {
+            billParsedAnnualKwh = data.annual_kwh;
+            document.getElementById('annualKwh').value = Math.round(data.annual_kwh);
+            filled.push('usage');
+        }
+
+        label.textContent = filled.length ? `✓ Filled: ${filled.join(', ')}` : '⚠️ No fields matched — please fill in manually';
+    } catch (err) {
+        label.textContent = '⚠️ ' + err.message;
+    }
+    e.target.value = '';
+}
+
+async function handleSubmit(e) {
+    e.preventDefault();
+    hideError();
+
+    const utility = document.getElementById('utility').value;
+    const rateClass = document.getElementById('rateClass').value;
+    const annualKwh = parseFloat(document.getElementById('annualKwh').value) || billParsedAnnualKwh;
+    const ownRent = (document.querySelector('input[name="ownRent"]:checked') || {}).value;
+    const lowIncome = (document.querySelector('input[name="lowIncome"]:checked') || {}).value === 'yes';
+    const fuelType = document.getElementById('heatingSource').value;
+    const annualGasTherms = parseFloat(document.getElementById('annualGasTherms').value) || null;
+    const address = document.getElementById('address').value.trim();
+
+    if (!utility || !rateClass) { showError('Please select your utility and rate class.'); return; }
+    if (!annualKwh || annualKwh <= 0) { showError('Please enter your annual usage, or upload a bill above.'); return; }
+
+    const submitBtn = document.getElementById('submitBtn');
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Finding your options…';
+
+    try {
+        const body = {
+            partner_facility_ref: `web-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+            utility,
+            rate_class: rateClass,
+            annual_kwh: annualKwh,
+            peak_kw: 0,
+            annual_gas_therms: annualGasTherms,
+            fuel_type: fuelType,
+            address: address || null,
+            low_income: lowIncome,
+        };
+
+        const res = await fetch(`${API_BASE}/analyze`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+        });
+
+        if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            throw new Error((err.detail && err.detail.message) || err.detail || res.statusText);
+        }
+
+        const analysis = await res.json();
+        renderResults(analysis, ownRent);
+    } catch (err) {
+        showError('Analysis failed: ' + err.message);
+    } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Find My Options';
+    }
+}
+
+function renderResults(analysis, ownRent) {
+    document.getElementById('formView').style.display = 'none';
+    document.getElementById('resultsView').style.display = 'block';
+
+    currentAnalysisId = analysis.analysis_id;
+    currentSolutionsById = {};
+    (analysis.solutions || []).forEach(s => { currentSolutionsById[s.solution_id] = s; });
+
+    const bb = analysis.baseline_bill || {};
+    document.getElementById('baselineAmt').textContent = `$${Math.round(bb.total || 0).toLocaleString()}/yr`;
+    document.getElementById('baselineSub').textContent = `${(bb.carbon_tons || 0).toLocaleString()} metric tons CO₂/yr`;
+    document.getElementById('baselineBreakdown').innerHTML =
+        `<span>Supply: $${Math.round(bb.supply_total || 0).toLocaleString()}</span>` +
+        `<span>Delivery: $${Math.round(bb.delivery_total || 0).toLocaleString()}</span>`;
+
+    const allSolutions = analysis.solutions || [];
+    // renter_eligible is advisory from the API, not a reason to drop a
+    // solution outright — a renter should see WHY something's missing,
+    // not just not see it. Split it into its own labeled section instead
+    // of filtering it out silently.
+    const renterBlocked = ownRent === 'rent' ? allSolutions.filter(s => s.renter_eligible === false) : [];
+    const solutions = allSolutions.filter(s => !(ownRent === 'rent' && s.renter_eligible === false));
+
+    const good = solutions.filter(s => s.net_benefit_after_opex > 0).sort((a, b) => b.net_benefit_after_opex - a.net_benefit_after_opex);
+    const other = solutions.filter(s => s.net_benefit_after_opex <= 0).sort((a, b) => b.net_benefit_after_opex - a.net_benefit_after_opex);
+
+    document.getElementById('goodSolutions').innerHTML = good.length
+        ? good.map(s => renderSolutionCard(s)).join('')
+        : '<div class="empty-note">No solutions currently pencil out for this facility.</div>';
+
+    const otherEl = document.getElementById('otherSolutions');
+    const otherLabel = document.getElementById('otherLabel');
+    if (other.length) {
+        otherLabel.style.display = '';
+        otherEl.innerHTML = other.map(s => renderSolutionCard(s)).join('');
+    } else {
+        otherLabel.style.display = 'none';
+        otherEl.innerHTML = '';
+    }
+
+    const renterEl = document.getElementById('renterBlockedSolutions');
+    const renterLabel = document.getElementById('renterBlockedLabel');
+    const renterHint = document.getElementById('renterBlockedHint');
+    if (renterBlocked.length) {
+        renterLabel.style.display = '';
+        renterHint.style.display = '';
+        renterEl.innerHTML = renterBlocked
+            .sort((a, b) => b.net_benefit_after_opex - a.net_benefit_after_opex)
+            .map(s => renderSolutionCard(s)).join('');
+    } else {
+        renterLabel.style.display = 'none';
+        renterHint.style.display = 'none';
+        renterEl.innerHTML = '';
+    }
+}
+
+function renderSolutionCard(s) {
+    const description = (solutionCatalog[s.solution_id] || {}).description || '';
+    const savingsClass = s.net_benefit_after_opex < 0 ? ' negative' : '';
+    const savingsText = s.net_benefit_after_opex < 0
+        ? `Would cost ~$${Math.round(Math.abs(s.net_benefit_after_opex) / 12).toLocaleString()}/month more`
+        : `Save ~$${Math.round(s.net_benefit_after_opex / 12).toLocaleString()}/month`;
+
+    const paybackText = (s.payback_years === null || !isFinite(s.payback_years))
+        ? 'N/A' : (s.payback_years <= 0.05 ? 'Immediate' : `${s.payback_years.toFixed(1)} yrs payback`);
+    const irrText = (s.irr_percent === null || s.irr_percent === undefined) ? '' : `${s.irr_percent.toFixed(1)}% IRR`;
+
+    const incentiveNames = (s.incentives_applied || []).map(i => i.name).filter(Boolean);
+    const incentiveLine = incentiveNames.length ? `<div class="incentives">Incentives: ${incentiveNames.join(', ')}</div>` : '';
+    const noteLine = s.rate_class_note ? `<div class="note">⚠ ${s.rate_class_note}</div>` : '';
+
+    return `
+        <div class="solution-card">
+            <h3>${s.name}</h3>
+            ${description ? `<div class="hint">${description}</div>` : ''}
+            <div class="savings${savingsClass}">${savingsText}</div>
+            <div class="meta">
+                <span>${formatNum(s.capacity)} ${s.capacity_unit}</span>
+                <span>Cost: $${Math.round(s.installed_cost_after_incentives).toLocaleString()}</span>
+                <span>${paybackText}</span>
+                ${irrText ? `<span>${irrText}</span>` : ''}
+            </div>
+            ${incentiveLine}
+            ${noteLine}
+            <button type="button" class="btn-quote" data-solution-id="${s.solution_id}">Request a Quote</button>
+        </div>`;
+}
+
+function formatNum(n) {
+    if (n === null || n === undefined) return '';
+    return (Math.round(n * 10) / 10).toLocaleString();
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+ * QUOTE REQUEST MODAL — GET /solution-questions + POST /quote-request
+ * ════════════════════════════════════════════════════════════════════════
+ * The "Next Step" qualifying questions are fetched once (cached) and are
+ * NOT bundled into the analysis response — see the Sustaine Engine API —
+ * Partner Reference doc for why. disqualifying_answers is informational
+ * only: it never blocks submission here, matching Chargg's own product.
+ * ════════════════════════════════════════════════════════════════════════ */
+
+async function loadSolutionQuestionsIfNeeded() {
+    if (solutionQuestionsCache) return solutionQuestionsCache;
+    try {
+        const res = await fetch(`${API_BASE}/solution-questions`);
+        solutionQuestionsCache = res.ok ? await res.json() : {};
+    } catch (e) {
+        solutionQuestionsCache = {}; // non-fatal — a quote can still be requested with no Q&A
+    }
+    return solutionQuestionsCache;
+}
+
+async function openQuoteModal(solutionId) {
+    const solution = currentSolutionsById[solutionId];
+    if (!solution) return;
+
+    modalSolutionId = solutionId;
+    modalAnswers = {};
+
+    document.getElementById('quoteModalTitle').textContent = `Request a Quote: ${solution.name}`;
+    document.getElementById('quoteModalSub').textContent =
+        `We'll reach out to up to the number of installers you choose below for a free quote.`;
+    document.getElementById('quoteErrorBanner').style.display = 'none';
+    document.getElementById('disqWarning').classList.remove('show');
+    document.getElementById('quoteCustomerName').value = '';
+    document.getElementById('quoteCustomerEmail').value = '';
+    document.getElementById('quoteCustomerPhone').value = '';
+    document.getElementById('quoteFormView').style.display = 'block';
+    document.getElementById('quoteConfirmView').style.display = 'none';
+
+    const catalog = await loadSolutionQuestionsIfNeeded();
+    modalQuestions = catalog[solutionId] || [];
+    renderQuoteQuestions();
+
+    document.getElementById('quoteModalOverlay').classList.add('open');
+}
+
+function closeQuoteModal() {
+    document.getElementById('quoteModalOverlay').classList.remove('open');
+}
+
+function renderQuoteQuestions() {
+    const container = document.getElementById('quoteQuestions');
+    if (!modalQuestions.length) {
+        container.innerHTML = '';
+        return;
+    }
+
+    container.innerHTML = modalQuestions.map(q => renderQuestionField(q)).join('');
+
+    container.querySelectorAll('[data-qid]').forEach(el => {
+        el.addEventListener('change', () => {
+            modalAnswers[el.dataset.qid] = el.value;
+            updateSubQuestionVisibility();
+            updateDisqualificationWarning();
+        });
+    });
+
+    updateSubQuestionVisibility();
+}
+
+function renderQuestionField(q) {
+    const tooltip = q.tooltip ? `<div class="q-tooltip">${q.tooltip}</div>` : '';
+
+    let field;
+    if (q.type === 'select') {
+        const options = (q.options || []).map(o => `<option value="${o}">${o}</option>`).join('');
+        field = `<select data-qid="${q.id}"><option value="">Select...</option>${options}</select>`;
+    } else {
+        field = `<input type="text" data-qid="${q.id}">`;
+    }
+
+    let subField = '';
+    if (q.sub_question) {
+        const sub = q.sub_question;
+        subField = `
+            <div class="q-group" id="subq-${sub.id}" style="display:none;">
+                <label for="subq-input-${sub.id}">${sub.label}</label>
+                <input type="text" id="subq-input-${sub.id}" data-qid="${sub.id}" data-parent-qid="${q.id}" data-show-when='${JSON.stringify(sub.show_when || [])}'>
+            </div>`;
+    }
+
+    return `
+        <div class="q-group">
+            <label>${q.label}</label>
+            ${field}
+            ${tooltip}
+        </div>
+        ${subField}`;
+}
+
+function updateSubQuestionVisibility() {
+    document.querySelectorAll('[data-parent-qid]').forEach(subInput => {
+        const parentId = subInput.dataset.parentQid;
+        const showWhen = JSON.parse(subInput.dataset.showWhen || '[]');
+        const parentAnswer = modalAnswers[parentId];
+        const group = subInput.closest('.q-group');
+        const shouldShow = parentAnswer && showWhen.includes(parentAnswer);
+        group.style.display = shouldShow ? 'block' : 'none';
+        if (!shouldShow) {
+            subInput.value = '';
+            delete modalAnswers[subInput.dataset.qid];
+        }
+    });
+}
+
+function updateDisqualificationWarning() {
+    const flagged = modalQuestions.filter(q => {
+        const ans = modalAnswers[q.id];
+        return ans && q.disqualifying_answers && q.disqualifying_answers.includes(ans);
+    });
+    const banner = document.getElementById('disqWarning');
+    if (flagged.length) {
+        banner.textContent = "Based on your answers, this solution may not be a great fit — but you're welcome to request a quote anyway and an installer can take a closer look.";
+        banner.classList.add('show');
+    } else {
+        banner.classList.remove('show');
+    }
+}
+
+async function handleQuoteSubmit() {
+    const errBanner = document.getElementById('quoteErrorBanner');
+    errBanner.style.display = 'none';
+
+    const name = document.getElementById('quoteCustomerName').value.trim();
+    const email = document.getElementById('quoteCustomerEmail').value.trim();
+    const phone = document.getElementById('quoteCustomerPhone').value.trim();
+    const quotesRequested = parseInt(document.getElementById('quotesRequested').value, 10);
+
+    if (!name || !email) {
+        errBanner.textContent = 'Please provide your name and email.';
+        errBanner.style.display = 'block';
+        return;
+    }
+
+    const submitBtn = document.getElementById('quoteSubmitBtn');
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Submitting…';
+
+    try {
+        const body = {
+            analysis_id: currentAnalysisId,
+            solution_id: modalSolutionId,
+            customer: { name, email, phone: phone || null },
+            quotes_requested: quotesRequested,
+            answers: Object.keys(modalAnswers).length ? modalAnswers : null,
+        };
+
+        const res = await fetch(`${API_BASE}/quote-request`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+        });
+
+        if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            throw new Error((err.detail && err.detail.message) || err.detail || res.statusText);
+        }
+
+        document.getElementById('quoteFormView').style.display = 'none';
+        document.getElementById('quoteConfirmView').style.display = 'block';
+    } catch (err) {
+        errBanner.textContent = 'Could not submit your quote request: ' + err.message;
+        errBanner.style.display = 'block';
+    } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Request Quote';
+    }
+}
+
+function showError(message) {
+    const banner = document.getElementById('errorBanner');
+    banner.textContent = message;
+    banner.style.display = 'block';
+}
+function hideError() {
+    document.getElementById('errorBanner').style.display = 'none';
+}
+</script>
+</body>
+</html>

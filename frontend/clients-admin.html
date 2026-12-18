@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="auth-core.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Client — Chargg Admin</title>
+    <link rel="stylesheet" href="admin-theme.css">
+    <style>
+        .container { max-width: 640px; }
+        .hint {
+            font-size: 0.8rem;
+            color: #94a3b8;
+            margin-top: 4px;
+        }
+        #result {
+            display: none;
+            margin-top: 20px;
+        }
+        #result code {
+            background: #1a1f2e;
+            padding: 2px 6px;
+            border-radius: 4px;
+            color: #6ee7b7;
+        }
+        #existingClients {
+            margin-bottom: 20px;
+        }
+        #existingClients select {
+            display: block;
+            width: 100%;
+            margin-top: 8px;
+            padding: 8px 10px;
+            border: 1px solid #4a5568;
+            border-radius: 4px;
+            background: #1a1f2e;
+            color: #e2e8f0;
+            font-size: 0.95rem;
+        }
+        #utilitiesList {
+            max-height: 220px;
+            overflow-y: auto;
+            border: 1px solid #4a5568;
+            border-radius: 4px;
+            padding: 10px 12px;
+            background: #1a1f2e;
+        }
+        #utilitiesList label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 3px 0;
+            font-weight: normal;
+            color: #e2e8f0;
+        }
+        /* admin-theme.css's .form-group input rule (width:100%, padded box)
+           otherwise applies to these checkboxes too, stretching them into
+           full-width boxes and throwing off alignment with their label text. */
+        #utilitiesList input[type="checkbox"],
+        .checkbox-row input[type="checkbox"] {
+            width: auto;
+            flex: 0 0 auto;
+            padding: 0;
+            margin: 0;
+        }
+        .checkbox-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="back-link"><a href="admin-dashboard.html">&larr; Back to Admin Dashboard</a></div>
+
+        <div class="header">
+            <h1>Manage Client</h1>
+            <p id="subhead">Onboard a new client for your partner.</p>
+        </div>
+
+        <div class="form-group" id="partnerIdGroup" style="display:none;">
+            <label for="partnerId">Partner ID</label>
+            <select id="partnerId"></select>
+            <div class="hint">Which partner this client belongs to — choose this first; it determines which existing clients are listed below and which utilities can be granted.</div>
+        </div>
+
+        <div id="existingClients" style="display:none;">
+            <strong>Existing clients</strong>
+            <select id="existingClientsSelect">
+                <option value="">— Select an existing client —</option>
+            </select>
+        </div>
+
+        <div class="card">
+            <div class="card-content">
+                <div id="formAlert" class="alert" style="display:none;"></div>
+
+                <form id="clientForm">
+                    <div class="form-group">
+                        <label for="clientId">Client ID</label>
+                        <input type="text" id="clientId" required placeholder="acme_energy">
+                        <div class="hint" id="clientIdHint">Letters, digits, underscores, and hyphens only. If this matches an existing client, its details load below for editing.</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="name">Name</label>
+                        <input type="text" id="name" required placeholder="ACME Energy Corp">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="description">Description (optional)</label>
+                        <textarea id="description" rows="2" placeholder="Anything worth remembering about this client"></textarea>
+                    </div>
+
+                    <div class="form-group" id="logoGroup" style="display:none;">
+                        <label for="logoFile">Logo</label>
+                        <div style="display:flex; align-items:center; gap:12px;">
+                            <img id="logoPreview" alt="Current logo" style="max-height:48px; max-width:160px; display:none; border-radius:4px; background:#1a1f2e;">
+                            <input type="file" id="logoFile" accept="image/png,image/jpeg,image/webp">
+                            <button type="button" class="btn btn-secondary" id="uploadLogoBtn">Upload</button>
+                        </div>
+                        <div class="hint">PNG, JPEG, or WebP, up to 2MB. Shown in the nav bar for this client's own users. No logo uploaded shows as a broken image — that's deliberate, a visible signal that this client still needs one, not a bug.</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="checkbox-row">
+                            <input type="checkbox" id="allUtilities">
+                            All utilities
+                        </label>
+                        <div class="hint">Required: check this, or pick at least one utility below. Blanket access to every utility the engine supports isn't the usual case — most clients should leave this unchecked and pick specific utilities instead.</div>
+                    </div>
+
+                    <div class="form-group" id="utilitiesGroup">
+                        <label>Allowed utilities</label>
+                        <div id="utilitiesList"></div>
+                    </div>
+
+                    <div style="display:flex; gap:10px; align-items:center;">
+                        <button type="submit" class="btn btn-primary" id="submitBtn">Create Client</button>
+                        <button type="button" class="btn btn-danger" id="toggleActiveBtn" style="display:none;">Deactivate Client</button>
+                    </div>
+                </form>
+
+                <div id="result" class="alert alert-success">
+                    <strong id="resultHeading">Client created.</strong>
+                    <div class="hint" id="resultHint"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let isSuperAdmin = false;
+        let existingClientId = null; // non-null => form is in "update" mode for this client_id
+        let existingClientActive = true; // active state of the client currently loaded for editing
+
+        function showAlert(message, type = 'error') {
+            const el = document.getElementById('formAlert');
+            el.className = `alert alert-${type}`;
+            el.textContent = message;
+            el.style.display = 'block';
+        }
+
+        function hideAlert() {
+            document.getElementById('formAlert').style.display = 'none';
+        }
+
+        function currentPartnerIdParam() {
+            if (!isSuperAdmin) return '';
+            const v = document.getElementById('partnerId').value.trim();
+            return v ? `?partner_id=${encodeURIComponent(v)}` : '';
+        }
+
+        // For the utilities picker specifically: resolves to "sustaine" when
+        // blank, matching create_client_admin's own default — unlike
+        // currentPartnerIdParam() above, which leaves it blank and lets the
+        // backend apply that same default itself for the client-lookup GET.
+        // Needed here because the backend can't default an empty partner_id
+        // on its own: this same endpoint is also called by
+        // partners-admin.html with no partner_id at all, where blank means
+        // "don't filter," not "assume sustaine."
+        function currentPartnerIdForCatalog() {
+            if (!isSuperAdmin) return '';
+            return document.getElementById('partnerId').value.trim() || 'sustaine';
+        }
+
+        async function loadUtilitiesCatalog() {
+            try {
+                const partnerId = currentPartnerIdForCatalog();
+                const url = partnerId
+                    ? `${authState.API_BASE}/api/admin/utilities-catalog?partner_id=${encodeURIComponent(partnerId)}`
+                    : `${authState.API_BASE}/api/admin/utilities-catalog`;
+                const resp = await authenticatedFetch(url);
+                if (!resp.ok) return;
+                const utilities = await resp.json();
+                const container = document.getElementById('utilitiesList');
+                container.innerHTML = '';
+                utilities.forEach(u => {
+                    const label = document.createElement('label');
+                    const checkbox = document.createElement('input');
+                    checkbox.type = 'checkbox';
+                    checkbox.value = u;
+                    checkbox.className = 'utility-checkbox';
+                    label.appendChild(checkbox);
+                    label.appendChild(document.createTextNode(u));
+                    container.appendChild(label);
+                });
+            } catch (err) {
+                console.error('Failed to load utilities catalog:', err);
+            }
+        }
+
+        async function loadPartnersCatalog() {
+            try {
+                const resp = await authenticatedFetch(`${authState.API_BASE}/api/admin/partners-catalog`);
+                if (!resp.ok) return;
+                const partners = await resp.json();
+                const select = document.getElementById('partnerId');
+                const previousValue = select.value; // preserve a lookup that may have already set this
+                select.innerHTML = '';
+                partners.forEach(p => {
+                    const opt = document.createElement('option');
+                    opt.value = p.partner_id;
+                    opt.textContent = p.name;
+                    select.appendChild(opt);
+                });
+                select.value = partners.some(p => p.partner_id === previousValue) ? previousValue : 'sustaine';
+            } catch (err) {
+                console.error('Failed to load partners:', err);
+            }
+        }
+
+        async function loadExistingClients() {
+            try {
+                const resp = await authenticatedFetch(`${authState.API_BASE}/api/clients${currentPartnerIdParam()}`);
+                if (!resp.ok) return;
+                const clients = await resp.json();
+                if (!clients.length) return;
+                const select = document.getElementById('existingClientsSelect');
+                select.innerHTML = '<option value="">— Select an existing client —</option>';
+                clients.forEach(c => {
+                    const option = document.createElement('option');
+                    option.value = c.client_id;
+                    option.textContent = (c.name || c.client_id) + (c.active === false ? ' (inactive)' : '');
+                    select.appendChild(option);
+                });
+                document.getElementById('existingClients').style.display = 'block';
+            } catch (err) {
+                console.error('Failed to load existing clients:', err);
+            }
+        }
+
+        function setUtilityCheckboxes(allowed) {
+            const allowedSet = new Set(allowed || []);
+            document.querySelectorAll('.utility-checkbox').forEach(cb => {
+                cb.checked = allowedSet.has(cb.value);
+            });
+        }
+
+        function getCheckedUtilities() {
+            return Array.from(document.querySelectorAll('.utility-checkbox:checked')).map(cb => cb.value);
+        }
+
+        function updateAllUtilitiesUI() {
+            const all = document.getElementById('allUtilities').checked;
+            document.getElementById('utilitiesGroup').style.display = all ? 'none' : 'block';
+        }
+
+        document.getElementById('allUtilities').addEventListener('change', updateAllUtilitiesUI);
+
+        // Switching which partner this client belongs to re-scopes everything
+        // under it: the utilities picker's ceiling, and which clients even
+        // show up in "Existing clients" at all — a client_id that was valid
+        // under the old partner may not exist under the new one, so drop
+        // any in-progress lookup rather than leave the form showing a client
+        // that no longer matches what's selected above it. "change" fires as
+        // soon as a different option is picked — "blur" was the right event
+        // for the free-text input this used to be, not for a <select>.
+        document.getElementById('partnerId').addEventListener('change', async () => {
+            existingClientId = null;
+            document.getElementById('clientId').value = '';
+            document.getElementById('existingClientsSelect').value = '';
+            clearFormExceptClientId();
+            updateModeUI();
+            await Promise.all([loadUtilitiesCatalog(), loadExistingClients()]);
+        });
+
+        document.getElementById('uploadLogoBtn').addEventListener('click', async () => {
+            hideAlert();
+            if (!currentLogoClientId) return; // shouldn't be reachable — logoGroup is hidden in create mode
+
+            const fileInput = document.getElementById('logoFile');
+            const file = fileInput.files[0];
+            if (!file) {
+                showAlert('Choose a PNG, JPEG, or WebP file first.');
+                return;
+            }
+
+            const uploadBtn = document.getElementById('uploadLogoBtn');
+            uploadBtn.disabled = true;
+            uploadBtn.textContent = 'Uploading…';
+
+            try {
+                const formData = new FormData();
+                formData.append('file', file);
+                const partnerParam = isSuperAdmin ? `?partner_id=${encodeURIComponent(currentLogoPartnerId)}` : '';
+                const resp = await authenticatedFetch(
+                    `${authState.API_BASE}/api/admin/clients/${encodeURIComponent(currentLogoClientId)}/logo${partnerParam}`,
+                    { method: 'POST', body: formData }
+                );
+                const data = await resp.json();
+
+                if (!resp.ok) {
+                    showAlert(data.detail || 'Could not upload logo. Please try again.');
+                    return;
+                }
+
+                fileInput.value = '';
+                refreshLogoPreview(data.partner_id, data.client_id);
+
+            } catch (err) {
+                showAlert('Could not reach the server. Please try again.');
+            } finally {
+                uploadBtn.disabled = false;
+                uploadBtn.textContent = 'Upload';
+            }
+        });
+
+        function clearFormExceptClientId() {
+            document.getElementById('name').value = '';
+            document.getElementById('description').value = '';
+            document.getElementById('allUtilities').checked = false;
+            setUtilityCheckboxes([]);
+            updateAllUtilitiesUI();
+            existingClientActive = true;
+        }
+
+        // Logo upload only makes sense for a client that already exists —
+        // the upload endpoint requires a real client_id to attach the file
+        // to. currentLogoPartnerId/currentLogoClientId track what the
+        // upload button should actually target, set whenever an existing
+        // client loads successfully.
+        let currentLogoPartnerId = null;
+        let currentLogoClientId = null;
+
+        function refreshLogoPreview(partnerId, clientId) {
+            currentLogoPartnerId = partnerId;
+            currentLogoClientId = clientId;
+            const img = document.getElementById('logoPreview');
+            img.onload = () => { img.style.display = 'inline-block'; };
+            img.onerror = () => { img.style.display = 'none'; }; // no logo uploaded yet — not an error here, just nothing to preview
+            img.src = `${authState.API_BASE}/api/client-logo/${encodeURIComponent(partnerId)}/${encodeURIComponent(clientId)}?t=${Date.now()}`;
+        }
+
+        function updateModeUI() {
+            const toggleBtn = document.getElementById('toggleActiveBtn');
+            const logoGroup = document.getElementById('logoGroup');
+            if (existingClientId) {
+                document.getElementById('subhead').textContent = existingClientActive
+                    ? `Editing ${existingClientId}.`
+                    : `Editing ${existingClientId} (inactive).`;
+                document.getElementById('submitBtn').textContent = 'Update Client';
+                document.getElementById('clientId').readOnly = true;
+                document.getElementById('clientIdHint').textContent =
+                    'Locked while editing an existing client — renaming a client isn\'t supported here.';
+                toggleBtn.style.display = 'inline-block';
+                toggleBtn.textContent = existingClientActive ? 'Deactivate Client' : 'Reactivate Client';
+                toggleBtn.className = existingClientActive ? 'btn btn-danger' : 'btn btn-secondary';
+                logoGroup.style.display = 'block';
+            } else {
+                document.getElementById('subhead').textContent = isSuperAdmin
+                    ? 'Onboard a new client for any partner.'
+                    : 'Onboard a new client for your partner.';
+                document.getElementById('submitBtn').textContent = 'Create Client';
+                document.getElementById('clientId').readOnly = false;
+                document.getElementById('clientIdHint').textContent =
+                    'Letters, digits, underscores, and hyphens only. If this matches an existing client, its details load below for editing.';
+                toggleBtn.style.display = 'none';
+                logoGroup.style.display = 'none';
+                document.getElementById('logoPreview').style.display = 'none';
+                document.getElementById('logoFile').value = '';
+                currentLogoPartnerId = null;
+                currentLogoClientId = null;
+            }
+        }
+
+        async function lookupClient() {
+            const clientId = document.getElementById('clientId').value.trim();
+            hideAlert();
+            document.getElementById('result').style.display = 'none';
+
+            if (!clientId) {
+                existingClientId = null;
+                updateModeUI();
+                return;
+            }
+
+            try {
+                const resp = await authenticatedFetch(
+                    `${authState.API_BASE}/api/admin/clients/${encodeURIComponent(clientId)}${currentPartnerIdParam()}`
+                );
+
+                if (resp.status === 404) {
+                    existingClientId = null;
+                    clearFormExceptClientId();
+                    updateModeUI();
+                    return;
+                }
+
+                if (!resp.ok) return; // leave form as-is on an unexpected error
+
+                const entry = await resp.json();
+                existingClientId = clientId;
+                existingClientActive = entry.active !== false;
+                document.getElementById('name').value = entry.name || '';
+                document.getElementById('description').value = entry.description || '';
+                refreshLogoPreview(entry.partner_id, clientId);
+                document.getElementById('allUtilities').checked = !!entry.all_utilities;
+                // Re-fetch filtered to this client's own partner before applying its
+                // saved checkboxes — the picker may still be showing whichever
+                // partner was current the last time it loaded.
+                await loadUtilitiesCatalog();
+                setUtilityCheckboxes(entry.allowed_utilities || []);
+                updateAllUtilitiesUI();
+                updateModeUI();
+
+            } catch (err) {
+                console.error('Lookup failed:', err);
+            }
+        }
+
+        document.getElementById('clientId').addEventListener('blur', lookupClient);
+
+        document.getElementById('existingClientsSelect').addEventListener('change', (e) => {
+            const clientId = e.target.value;
+            if (!clientId) return;
+            document.getElementById('clientId').value = clientId;
+            lookupClient();
+        });
+
+        document.getElementById('clientForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            hideAlert();
+
+            const allUtilitiesCheck = document.getElementById('allUtilities').checked;
+            if (!allUtilitiesCheck && getCheckedUtilities().length === 0) {
+                showAlert('Check "All utilities", or pick at least one utility below.');
+                return;
+            }
+
+            const submitBtn = document.getElementById('submitBtn');
+            const isUpdate = !!existingClientId;
+            submitBtn.disabled = true;
+            submitBtn.textContent = isUpdate ? 'Updating…' : 'Creating…';
+
+            const clientId = document.getElementById('clientId').value.trim();
+            const allUtilities = document.getElementById('allUtilities').checked;
+            const body = {
+                name: document.getElementById('name').value.trim(),
+                description: document.getElementById('description').value.trim(),
+                all_utilities: allUtilities,
+                allowed_utilities: allUtilities ? [] : getCheckedUtilities(),
+            };
+            if (isUpdate) body.active = existingClientActive; // this form doesn't change active state — the toggle button does
+            if (!isUpdate) body.client_id = clientId;
+            if (isSuperAdmin) body.partner_id = document.getElementById('partnerId').value.trim();
+
+            try {
+                const url = isUpdate
+                    ? `${authState.API_BASE}/api/admin/clients/${encodeURIComponent(clientId)}`
+                    : `${authState.API_BASE}/api/admin/clients`;
+
+                const resp = await authenticatedFetch(url, {
+                    method: isUpdate ? 'PUT' : 'POST',
+                    body: JSON.stringify(body),
+                });
+                const data = await resp.json();
+
+                if (!resp.ok) {
+                    showAlert(data.detail || 'Something went wrong. Please try again.');
+                    return;
+                }
+
+                document.getElementById('resultHeading').textContent = isUpdate ? 'Client updated.' : 'Client created.';
+                document.getElementById('resultHint').textContent =
+                    `${data.client_id} (partner: ${data.partner_id})`;
+                document.getElementById('result').style.display = 'block';
+
+                existingClientId = null;
+                existingClientActive = true;
+                document.getElementById('clientForm').reset();
+                document.getElementById('existingClientsSelect').value = '';
+                setUtilityCheckboxes([]);
+                updateAllUtilitiesUI();
+                updateModeUI();
+                loadExistingClients();
+
+            } catch (err) {
+                showAlert('Could not reach the server. Please try again.');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = existingClientId ? 'Update Client' : 'Create Client';
+            }
+        });
+
+        document.getElementById('toggleActiveBtn').addEventListener('click', async () => {
+            if (!existingClientId) return;
+
+            const deactivating = existingClientActive;
+            const confirmMsg = deactivating
+                ? `Deactivate ${existingClientId}? Any user already assigned to this client keeps their account as-is — this doesn't touch them. You can reactivate it here later.`
+                : `Reactivate ${existingClientId}?`;
+            if (!confirm(confirmMsg)) return;
+
+            hideAlert();
+            const toggleBtn = document.getElementById('toggleActiveBtn');
+            toggleBtn.disabled = true;
+            toggleBtn.textContent = deactivating ? 'Deactivating…' : 'Reactivating…';
+
+            try {
+                let resp, data;
+                if (deactivating) {
+                    resp = await authenticatedFetch(
+                        `${authState.API_BASE}/api/admin/clients/${encodeURIComponent(existingClientId)}${currentPartnerIdParam()}`,
+                        { method: 'DELETE' }
+                    );
+                    data = await resp.json();
+                } else {
+                    const allUtilities = document.getElementById('allUtilities').checked;
+                    const body = {
+                        name: document.getElementById('name').value.trim(),
+                        description: document.getElementById('description').value.trim(),
+                        all_utilities: allUtilities,
+                        allowed_utilities: allUtilities ? [] : getCheckedUtilities(),
+                        active: true,
+                    };
+                    if (isSuperAdmin) body.partner_id = document.getElementById('partnerId').value.trim();
+                    resp = await authenticatedFetch(
+                        `${authState.API_BASE}/api/admin/clients/${encodeURIComponent(existingClientId)}`,
+                        { method: 'PUT', body: JSON.stringify(body) }
+                    );
+                    data = await resp.json();
+                }
+
+                if (!resp.ok) {
+                    showAlert(data.detail || 'Something went wrong. Please try again.');
+                    return;
+                }
+
+                existingClientActive = !deactivating;
+                document.getElementById('resultHeading').textContent = deactivating ? 'Client deactivated.' : 'Client reactivated.';
+                document.getElementById('resultHint').textContent = existingClientId;
+                document.getElementById('result').style.display = 'block';
+                updateModeUI();
+                loadExistingClients();
+
+            } catch (err) {
+                showAlert('Could not reach the server. Please try again.');
+            } finally {
+                toggleBtn.disabled = false;
+                toggleBtn.textContent = existingClientActive ? 'Deactivate Client' : 'Reactivate Client';
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            const authenticated = await initAuthenticatedPage(['superadmin', 'partner_admin'], false);
+            if (!authenticated) return;
+
+            isSuperAdmin = authState.userInfo.tier === 'superadmin';
+            document.getElementById('partnerIdGroup').style.display = isSuperAdmin ? 'block' : 'none';
+            if (isSuperAdmin) await loadPartnersCatalog();
+
+            await loadUtilitiesCatalog();
+            await loadExistingClients();
+            updateAllUtilitiesUI();
+            updateModeUI();
+        });
+    </script>
+</body>
+</html>

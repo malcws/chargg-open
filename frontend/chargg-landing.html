@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chargg — Energy Solution Matching</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: white;
+    color: #333;
+    min-height: 100vh;
+    font-size: 16px;
+    line-height: 1.6;
+  }
+
+  /* ── NAVBAR (matches app exactly) ── */
+  .navbar {
+    background: rgba(255,255,255,0.95);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid rgba(13,148,136,0.2);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+  }
+
+  .nav-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px;
+  }
+
+  .nav-brand {
+    display: flex;
+    align-items: center;
+    text-decoration: none;
+    padding: 14px 0;
+    font-size: 1.55rem;
+    font-weight: 700;
+    color: #0d9488;
+    letter-spacing: -0.02em;
+  }
+
+  .nav-brand sup {
+    font-size: 0.38em;
+    font-weight: 400;
+    color: #9ca3af;
+    vertical-align: super;
+    margin-left: 1px;
+  }
+
+  .nav-menu {
+    display: flex;
+    list-style: none;
+    align-items: center;
+  }
+
+  .nav-link {
+    display: block;
+    padding: 20px 22px;
+    color: #374151;
+    text-decoration: none;
+    font-weight: 500;
+    font-size: 0.95rem;
+    transition: all 0.3s ease;
+    border-bottom: 3px solid transparent;
+  }
+
+  .nav-link:hover {
+    color: #0d9488;
+    background: rgba(13,148,136,0.05);
+  }
+
+  .nav-cta {
+    background: linear-gradient(135deg, #0d9488 0%, #115e59 100%) !important;
+    color: white !important;
+    border-radius: 8px;
+    margin-left: 8px;
+    border-bottom: none !important;
+    padding: 10px 20px !important;
+    font-weight: 600 !important;
+  }
+
+  .nav-cta:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 15px rgba(13,148,136,0.35);
+    background: linear-gradient(135deg, #0d9488 0%, #115e59 100%) !important;
+    color: white !important;
+  }
+
+  .nav-toggle-btn {
+    display: none;
+    background: none;
+    border: none;
+    font-size: 1.5rem;
+    color: #0d9488;
+    cursor: pointer;
+    padding: 10px;
+  }
+
+  /* ── HERO ── */
+  .hero {
+    background: linear-gradient(160deg, #f0fdfa 0%, #ffffff 55%, #f8fafc 100%);
+    padding: 80px 20px 70px;
+    text-align: center;
+    border-bottom: 1px solid rgba(13,148,136,0.12);
+  }
+
+  .hero-inner { max-width: 740px; margin: 0 auto; }
+
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: #f0fdfa;
+    border: 1px solid rgba(13,148,136,0.3);
+    border-radius: 100px;
+    padding: 6px 16px;
+    font-size: 0.78rem;
+    color: #0f766e;
+    font-weight: 600;
+    margin-bottom: 28px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .hero-badge::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #0d9488;
+    animation: pulse 2s ease infinite;
+  }
+
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  .hero h1 {
+    font-size: clamp(2.2rem, 5vw, 3.2rem);
+    font-weight: 700;
+    color: #111827;
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+    margin-bottom: 18px;
+  }
+
+  .hero h1 em { font-style: italic; color: #0d9488; }
+
+  .hero p {
+    font-size: 1.12rem;
+    color: #6b7280;
+    max-width: 540px;
+    margin: 0 auto 34px;
+    line-height: 1.7;
+  }
+
+  .hero-cta-row {
+    display: flex;
+    gap: 14px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+
+  .btn {
+    display: inline-block;
+    padding: 14px 28px;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    border: none;
+    font-family: inherit;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, #0d9488 0%, #115e59 100%);
+    color: white;
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(13,148,136,0.3); }
+
+  .btn-outline {
+    background: white;
+    color: #0d9488;
+    border: 2px solid #0d9488;
+  }
+  .btn-outline:hover { background: #f0fdfa; transform: translateY(-1px); }
+
+  .hero-note { font-size: 0.82rem; color: #9ca3af; }
+  .hero-note strong { color: #059669; }
+
+  /* ── PREVIEW TABLE ── */
+  .preview-wrap {
+    max-width: 1100px;
+    margin: 50px auto 0;
+    padding: 0 20px;
+  }
+
+  .preview-label {
+    text-align: center;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #9ca3af;
+    font-weight: 600;
+    margin-bottom: 14px;
+  }
+
+  .card {
+    background: white;
+    border-radius: 16px;
+    padding: 28px 28px 20px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+  }
+
+  .card-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #111827;
+    margin-bottom: 4px;
+  }
+
+  .card-sub { font-size: 0.84rem; color: #6b7280; margin-bottom: 16px; }
+
+  .results-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+
+  .results-table th {
+    background: #f0fdfa;
+    color: #0f766e;
+    font-weight: 600;
+    font-size: 12px;
+    padding: 10px 10px;
+    text-align: left;
+    border-bottom: 1px solid #e5e7eb;
+    white-space: nowrap;
+  }
+
+  .results-table td {
+    padding: 10px 10px;
+    border-bottom: 1px solid #e5e7eb;
+    color: #374151;
+  }
+
+  .results-table tbody tr:last-child td { border-bottom: none; }
+  .results-table tbody tr:hover { background: #f0fdfa; }
+
+  .money { font-weight: 600; color: #059669; }
+  .irr-val { color: #6366f1; font-weight: 600; }
+  .payback-val { color: #6366f1; font-weight: 600; }
+
+  .rank-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .rank-1 { background: #0d9488; color: white; }
+  .rank-2 { background: #6366f1; color: white; }
+  .rank-other { background: #f3f4f6; color: #6b7280; }
+
+  .sol-name { font-weight: 600; color: #111827; }
+  .carbon-tag { font-size: 11px; color: #6b7280; margin-top: 2px; }
+
+  .results-table tbody tr {
+    opacity: 0;
+    animation: rowFade 0.3s ease forwards;
+  }
+  .results-table tbody tr:nth-child(1) { animation-delay: 0.25s; }
+  .results-table tbody tr:nth-child(2) { animation-delay: 0.45s; }
+  .results-table tbody tr:nth-child(3) { animation-delay: 0.65s; }
+  .results-table tbody tr:nth-child(4) { animation-delay: 0.85s; }
+  .results-table tbody tr:nth-child(5) { animation-delay: 1.05s; }
+  @keyframes rowFade { to { opacity: 1; } }
+
+  /* ── GRANT STRIP ── */
+  .grant-strip {
+    background: #fffbeb;
+    border-top: 1px solid #fde68a;
+    border-bottom: 1px solid #fde68a;
+    padding: 14px 20px;
+    text-align: center;
+    font-size: 0.875rem;
+    color: #92400e;
+    margin-top: 40px;
+  }
+  .grant-strip strong { color: #b45309; }
+
+  /* ── SECTIONS ── */
+  .section { padding: 68px 20px; }
+
+  .section-inner { max-width: 1100px; margin: 0 auto; }
+
+  .section-label {
+    font-size: 0.74rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #0d9488;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  .section h2 {
+    font-size: clamp(1.6rem, 3.5vw, 2.3rem);
+    font-weight: 700;
+    color: #111827;
+    letter-spacing: -0.02em;
+    margin-bottom: 8px;
+    line-height: 1.2;
+  }
+
+  .section-sub {
+    font-size: 0.98rem;
+    color: #6b7280;
+    max-width: 500px;
+    margin-bottom: 36px;
+    line-height: 1.65;
+  }
+
+  /* ── STEPS ── */
+  .steps-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+  }
+
+  .step-card {
+    background: white;
+    border: 2px solid #e5e7eb;
+    border-radius: 16px;
+    padding: 28px 22px;
+    transition: border-color 0.3s, box-shadow 0.3s;
+  }
+  .step-card:hover { border-color: #0d9488; box-shadow: 0 8px 25px rgba(13,148,136,0.12); }
+
+  .step-num {
+    font-size: 2.4rem;
+    font-weight: 700;
+    color: #e5e7eb;
+    line-height: 1;
+    margin-bottom: 14px;
+  }
+
+  .step-card h3 { font-size: 1rem; font-weight: 700; color: #111827; margin-bottom: 8px; }
+  .step-card p { font-size: 0.88rem; color: #6b7280; line-height: 1.6; }
+
+  .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+
+  .chip {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 100px;
+    font-size: 0.71rem;
+    background: #f0fdfa;
+    border: 1px solid rgba(13,148,136,0.25);
+    color: #0f766e;
+    font-weight: 500;
+  }
+
+  /* ── SOLUTIONS ── */
+  .solutions-bg {
+    background: #f9fafb;
+    border-top: 1px solid #e5e7eb;
+    border-bottom: 1px solid #e5e7eb;
+  }
+
+  .solutions-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 14px;
+  }
+
+  .sol-card {
+    background: white;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 20px 18px;
+    transition: border-color 0.3s, box-shadow 0.3s;
+  }
+  .sol-card:hover { border-color: #0d9488; box-shadow: 0 4px 15px rgba(13,148,136,0.1); }
+  .sol-icon { font-size: 1.5rem; margin-bottom: 8px; }
+  .sol-card h4 { font-size: 0.93rem; font-weight: 700; color: #111827; margin-bottom: 5px; }
+  .sol-card p { font-size: 0.81rem; color: #6b7280; line-height: 1.5; }
+
+  .sol-extensible {
+    background: #f0fdfa;
+    border: 1px dashed rgba(13,148,136,0.4);
+    border-radius: 12px;
+    padding: 18px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .sol-extensible p { font-size: 0.84rem; color: #374151; line-height: 1.5; }
+  .sol-extensible strong { color: #0d9488; }
+
+  /* ── AUDIENCES ── */
+  .audience-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 18px;
+  }
+
+  .audience-card {
+    background: white;
+    border: 1px solid #e5e7eb;
+    border-radius: 16px;
+    padding: 26px 22px;
+    transition: border-color 0.3s, box-shadow 0.3s;
+  }
+  .audience-card:hover { border-color: #0d9488; box-shadow: 0 8px 25px rgba(13,148,136,0.1); }
+  .audience-icon { font-size: 1.5rem; margin-bottom: 8px; }
+  .audience-card h4 { font-size: 0.98rem; font-weight: 700; color: #111827; margin-bottom: 7px; }
+  .audience-card p { font-size: 0.88rem; color: #6b7280; line-height: 1.6; }
+
+  .coming-soon-tag {
+    display: inline-block;
+    background: #f3f4f6;
+    color: #6b7280;
+    font-size: 0.68rem;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 100px;
+    margin-left: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    vertical-align: middle;
+  }
+
+  .cta-note { font-size: 0.81rem; color: #9ca3af; margin-top: 10px; }
+
+  /* ── FOOTER ── */
+  footer {
+    padding: 26px 20px;
+    border-top: 1px solid rgba(13,148,136,0.15);
+  }
+
+  .footer-inner {
+    max-width: 1100px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .footer-brand { font-size: 1.15rem; font-weight: 700; color: #0d9488; letter-spacing: -0.02em; }
+  .footer-brand span { color: #9ca3af; font-weight: 400; font-size: 0.9rem; margin-left: 6px; }
+  .footer-right { font-size: 0.8rem; color: #9ca3af; }
+
+  /* ── FADE IN ── */
+  .fade-in { opacity: 0; transform: translateY(14px); transition: opacity 0.55s ease, transform 0.55s ease; }
+  .fade-in.visible { opacity: 1; transform: translateY(0); }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 768px) {
+    .steps-grid { grid-template-columns: 1fr; }
+    .audience-grid { grid-template-columns: 1fr; }
+    .nav-toggle-btn { display: block; }
+    .nav-menu { display: none; }
+    .nav-menu.open {
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      top: 69px;
+      left: 0;
+      width: 100%;
+      background: white;
+      box-shadow: 0 10px 27px rgba(0,0,0,0.08);
+      border-top: 1px solid rgba(13,148,136,0.2);
+      z-index: 99;
+    }
+    .results-table th:nth-child(n+5),
+    .results-table td:nth-child(n+5) { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar">
+  <div class="nav-container">
+    <a href="#" class="nav-brand">Chargg<sup>TM</sup></a>
+    <button class="nav-toggle-btn" id="navToggle">☰</button>
+    <ul class="nav-menu" id="navMenu">
+      <li><a href="#how-it-works" class="nav-link">How it works</a></li>
+      <li><a href="#solutions" class="nav-link">Solutions</a></li>
+      <li><a href="#who" class="nav-link">Who it's for</a></li>
+      <li><a href="mailto:info@sustaine.com?subject=Free%20Chargg%20access" class="nav-link nav-cta">Request free access</a></li>
+    </ul>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-inner">
+    <div class="hero-badge">Grant funded &mdash; free, by request</div>
+    <div style="font-size: clamp(3rem, 8vw, 5.5rem); font-weight: 700; color: #0d9488; letter-spacing: -0.03em; line-height: 1; margin-bottom: 18px;">Chargg.org</div>
+    <h1>The fastest way to find<br>the right <em>energy solution.</em></h1>
+    <p>Enter your facility's basic energy data and Chargg instantly evaluates every applicable solution — ranked by savings, carbon impact, and financial return.</p>
+    <div class="hero-cta-row">
+      <a href="mailto:info@sustaine.com?subject=Free%20Chargg%20access" class="btn btn-primary">Request free access</a>
+      <a href="#how-it-works" class="btn btn-outline">See how it works</a>
+    </div>
+    <p class="hero-note">No license fees for approved access. <strong>Free, by request.</strong></p>
+  </div>
+</section>
+
+<!-- PREVIEW TABLE -->
+<div class="preview-wrap">
+  <div class="preview-label">Sample output — Acme Distribution Center &nbsp;·&nbsp; 842,000 kWh/yr &nbsp;·&nbsp; Commercial C-5 rate</div>
+  <div class="card">
+    <div class="card-title">Energy Solution Matching Results</div>
+    <div class="card-sub">Solutions ranked by annual customer savings. Incentives applied automatically from the rules engine.</div>
+    <div style="overflow-x: auto;">
+      <table class="results-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Solution</th>
+            <th>Annual Savings</th>
+            <th>Initial CapEx</th>
+            <th>Incentives</th>
+            <th>Adj. CapEx</th>
+            <th>Payback</th>
+            <th>IRR</th>
+            <th style="text-align:center;">CO₂ Saved (tons)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="rank-badge rank-1">1</span></td>
+            <td><div class="sol-name">Rooftop Solar PV</div><div class="carbon-tag">↓ 142 tCO₂ / yr</div></td>
+            <td class="money">$68,800</td>
+            <td>$590,000</td>
+            <td class="money">$177,000</td>
+            <td>$413,000</td>
+            <td class="payback-val">6.0 years</td>
+            <td class="irr-val">16.7%</td>
+            <td style="text-align:center; color:#059669; font-weight:600;">142</td>
+          </tr>
+          <tr>
+            <td><span class="rank-badge rank-2">2</span></td>
+            <td><div class="sol-name">LED Efficiency Retrofit</div><div class="carbon-tag">↓ 48 tCO₂ / yr</div></td>
+            <td class="money">$41,200</td>
+            <td>$118,000</td>
+            <td class="money">$29,500</td>
+            <td>$88,500</td>
+            <td class="payback-val">2.1 years</td>
+            <td class="irr-val">47.6%</td>
+            <td style="text-align:center; color:#059669; font-weight:600;">48</td>
+          </tr>
+          <tr>
+            <td><span class="rank-badge rank-other">3</span></td>
+            <td><div class="sol-name">Battery Storage</div><div class="carbon-tag">↓ 31 tCO₂ / yr</div></td>
+            <td class="money">$28,600</td>
+            <td>$320,000</td>
+            <td class="money">$96,000</td>
+            <td>$224,000</td>
+            <td class="payback-val">7.8 years</td>
+            <td class="irr-val">12.8%</td>
+            <td style="text-align:center; color:#059669; font-weight:600;">31</td>
+          </tr>
+          <tr>
+            <td><span class="rank-badge rank-other">4</span></td>
+            <td><div class="sol-name">Demand Management</div><div class="carbon-tag">↓ 22 tCO₂ / yr</div></td>
+            <td class="money">$19,400</td>
+            <td>$45,000</td>
+            <td class="money">$9,000</td>
+            <td>$36,000</td>
+            <td class="payback-val">1.8 years</td>
+            <td class="irr-val">55.4%</td>
+            <td style="text-align:center; color:#059669; font-weight:600;">22</td>
+          </tr>
+          <tr>
+            <td><span class="rank-badge rank-other">5</span></td>
+            <td><div class="sol-name">HVAC Efficiency Upgrade</div><div class="carbon-tag">↓ 38 tCO₂ / yr</div></td>
+            <td class="money">$14,100</td>
+            <td>$195,000</td>
+            <td class="money">$39,000</td>
+            <td>$156,000</td>
+            <td class="payback-val">11.1 years</td>
+            <td class="irr-val">9.0%</td>
+            <td style="text-align:center; color:#059669; font-weight:600;">38</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- GRANT STRIP -->
+<div class="grant-strip">
+  Chargg is developed with <strong>grant assistance</strong> and offered free of charge, by request, to improve energy affordability. Your use helps improve the system for everyone.
+</div>
+
+<!-- HOW IT WORKS -->
+<section class="section" id="how-it-works">
+  <div class="section-inner fade-in">
+    <div class="section-label">How it works</div>
+    <h2>Three steps to your ranked results.</h2>
+    <p class="section-sub">No energy engineering background needed. If you have a utility bill, you have what Chargg needs.</p>
+    <div class="steps-grid">
+      <div class="step-card">
+        <div class="step-num">01</div>
+        <h3>Describe your facility</h3>
+        <p>Enter basic information about your building and current energy use — the kind of data that appears on a standard utility bill.</p>
+        <div class="chip-row">
+          <span class="chip">Utility</span>
+          <span class="chip">Rate class</span>
+          <span class="chip">Annual kWh</span>
+          <span class="chip">Peak kW</span>
+          <span class="chip">Gas usage</span>
+          <span class="chip">Sheddable kW</span>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-num">02</div>
+        <h3>Chargg runs the analysis</h3>
+        <p>The rules engine applies your utility's actual tariff rates and all available incentive programs to every applicable energy solution automatically.</p>
+      </div>
+      <div class="step-card">
+        <div class="step-num">03</div>
+        <h3>Review your ranked results</h3>
+        <p>Every solution is ranked by annual savings, with full detail on carbon impact, capital cost, available incentives, adjusted CapEx, payback period, and IRR.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SOLUTIONS -->
+<section class="solutions-bg section" id="solutions">
+  <div class="section-inner fade-in">
+    <div class="section-label">Solutions covered</div>
+    <h2>Every energy pathway, evaluated.</h2>
+    <p class="section-sub">Chargg assesses the full range of solutions against your facility's specific utility tariff and local incentive programs.</p>
+    <div class="solutions-grid">
+      <div class="sol-card">
+        <div class="sol-icon">☀️</div>
+        <h4>Solar PV</h4>
+        <p>Rooftop and ground-mount solar, sized for your actual load.</p>
+      </div>
+      <div class="sol-card">
+        <div class="sol-icon">🔋</div>
+        <h4>Battery Storage</h4>
+        <p>Onsite storage to lower demand charges and provide resilience.</p>
+      </div>
+      <div class="sol-card">
+        <div class="sol-icon">📉</div>
+        <h4>Demand Management</h4>
+        <p>Reduce costly peak demand charges through intelligent load scheduling.</p>
+      </div>
+      <div class="sol-card">
+        <div class="sol-icon">🔥</div>
+        <h4>Combined Heat & Power</h4>
+        <p>On-site CHP for facilities with significant year-round heating and power loads.</p>
+      </div>
+      <div class="sol-card">
+        <div class="sol-icon">❄️</div>
+        <h4>HVAC Efficiency</h4>
+        <p>High-efficiency heating and cooling upgrades, with utility rebates applied.</p>
+      </div>
+      <div class="sol-card">
+        <div class="sol-icon">💡</div>
+        <h4>LED Lighting</h4>
+        <p>Fast-payback lighting retrofits with all applicable utility rebates factored in.</p>
+      </div>
+      <div class="sol-card">
+        <div class="sol-icon">🌐</div>
+        <h4>Community Solar</h4>
+        <p>Offsite "community solar" subscriptions offset your usage and discount your bill.</p>
+      </div>
+      <div class="sol-extensible">
+        <span style="font-size:1.4rem; color:#0d9488;">＋</span>
+        <p><strong>Extensible by design.</strong> New energy solutions are added to the rules engine as the market evolves — no code changes required.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- WHO IT'S FOR -->
+<section class="section" id="who">
+  <div class="section-inner fade-in">
+    <div class="section-label">Who it's for</div>
+    <h2>Built for everyone in the energy ecosystem.</h2>
+    <div class="audience-grid" style="margin-top: 32px;">
+      <div class="audience-card">
+        <div class="audience-icon">⚡</div>
+        <h4>Energy Professionals</h4>
+        <p>Corporate energy managers can assess facility portfolios and identify the highest-impact opportunities quickly and consistently.</p>
+      </div>
+      <div class="audience-card">
+        <div class="audience-icon">📊</div>
+        <h4>Energy Consultants</h4>
+        <p>Increase client value. Identify the best projects across your client base. See how much your commission will grow.</p>
+      </div>
+      <div class="audience-card">
+        <div class="audience-icon">🔌</div>
+        <h4>Software Platforms</h4>
+        <p>Simple API integration with software for energy optimization, project planning, finance and more.</p>
+      </div>
+      <div class="audience-card">
+        <div class="audience-icon">🌿</div>
+        <h4>Energy Non-Profits</h4>
+        <p>Give the communities you serve a clear picture of what's possible and what's affordable — without needing expensive tools or specialized technical staff.</p>
+      </div>
+      <div class="audience-card">
+        <div class="audience-icon">🏠</div>
+        <h4>Individuals at Home <span class="coming-soon-tag">Coming soon</span></h4>
+        <p>Homeowners and small business owners deserve clear, honest answers about energy investments — without the sales pitch. Individual access is on its way.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-inner">
+    <div class="footer-brand">Chargg<sup style="font-size:0.45em; font-weight:400; color:#9ca3af;">TM</sup><span>Energy Matching</span></div>
+    <div class="footer-right">Grant-funded energy analysis, free by request for the public benefit &mdash; chargg.org</div>
+  </div>
+</footer>
+
+<script>
+  // Scroll fade-in
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) { e.target.classList.add('visible'); observer.unobserve(e.target); }
+    });
+  }, { threshold: 0.08 });
+  document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
+
+  // Mobile nav
+  document.getElementById('navToggle').addEventListener('click', () => {
+    document.getElementById('navMenu').classList.toggle('open');
+  });
+
+</script>
+
+</body>
+</html>

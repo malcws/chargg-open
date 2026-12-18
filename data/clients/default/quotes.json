@@ -1,0 +1,334 @@
+{
+  "quote_requests": [
+    {
+      "timestamp": "2025-10-09T16:12:13.328047",
+      "user_id": "admin@system.com",
+      "facility": {
+        "company": "AdmDefCo",
+        "address": "",
+        "utility": "Eversource (MA) \u2013 Western MA",
+        "rate_class": "G-3 (Large General Service)",
+        "annual_kwh": 1000000,
+        "peak_kw": 254,
+        "sheddable_kw": 0
+      },
+      "solutions": [
+        "Storage"
+      ],
+      "baseline_bill": {
+        "Distribution Demand": 24408.383999999995,
+        "Transmission Demand": 37283.136,
+        "Transmission Coincident Peak Demand": 51499.00800000002,
+        "Distribution Energy \u2013 Peak": 14179.999999999995,
+        "Distribution Energy \u2013 Off\u2011Peak": 12079.999999999998,
+        "Transition Charge": -949.9999999999997,
+        "Revenue Decoupling": -289.99999999999994,
+        "Distributed Solar Charge": 1469.9999999999998,
+        "Net Metering Recovery Surcharge": 5400,
+        "Energy Efficiency": 10720,
+        "Renewable Energy": 500.00000000000006,
+        "Supply": 119999.99999999999,
+        "TOTAL": 276300.528
+      },
+      "solution_details": [
+        {
+          "name": "Storage",
+          "capacity": 762,
+          "capacity_unit": "kWh (energy)",
+          "capex": 403250.4,
+          "original_capex": 403250.4,
+          "capex_reduction": 120975.12,
+          "adjusted_capex": 282275.28,
+          "opex": 762,
+          "lifetime_years": 20,
+          "kwh_reduction_pct": 0,
+          "ncp_mode": "percent",
+          "ncp_value": 20,
+          "cp_mode": "percent",
+          "cp_value": 100,
+          "not_applicable": false,
+          "annual_savings": 113190.53,
+          "base_annual_savings": 113190.53,
+          "annual_revenue_from_incentives": 0,
+          "net_benefit": 112428.53,
+          "payback_years": 2.5,
+          "irr_percent": 39.8,
+          "applicable_incentives": [
+            "Federal Storage ITC"
+          ],
+          "incentive_details": [
+            {
+              "name": "Federal Storage ITC",
+              "type": "capex_reduction",
+              "frequency": "one_time_capex",
+              "value": 120975.12
+            }
+          ],
+          "total_incentive_value": 120975.12
+        }
+      ],
+      "status": {
+        "requested": false,
+        "requested_date": null,
+        "installers_contacted": []
+      }
+    },
+    {
+      "timestamp": "2025-10-09T16:12:13.341968",
+      "user_id": "admin@system.com",
+      "facility": {
+        "company": "AdmDefCo",
+        "address": "",
+        "utility": "Eversource (MA) \u2013 Western MA",
+        "rate_class": "G-3 (Large General Service)",
+        "annual_kwh": 1000000,
+        "peak_kw": 254,
+        "sheddable_kw": 0
+      },
+      "solutions": [
+        "CHP (Cogen)"
+      ],
+      "baseline_bill": {
+        "Distribution Demand": 24408.383999999995,
+        "Transmission Demand": 37283.136,
+        "Transmission Coincident Peak Demand": 51499.00800000002,
+        "Distribution Energy \u2013 Peak": 14179.999999999995,
+        "Distribution Energy \u2013 Off\u2011Peak": 12079.999999999998,
+        "Transition Charge": -949.9999999999997,
+        "Revenue Decoupling": -289.99999999999994,
+        "Distributed Solar Charge": 1469.9999999999998,
+        "Net Metering Recovery Surcharge": 5400,
+        "Energy Efficiency": 10720,
+        "Renewable Energy": 500.00000000000006,
+        "Supply": 119999.99999999999,
+        "TOTAL": 276300.528
+      },
+      "solution_details": [
+        {
+          "name": "CHP (Cogen)",
+          "capacity": 79.91,
+          "capacity_unit": "kW",
+          "capex": 293664.38,
+          "original_capex": 293664.38,
+          "capex_reduction": 0,
+          "adjusted_capex": 293664.38,
+          "opex": 60331.05,
+          "lifetime_years": 25,
+          "kwh_reduction_pct": 70,
+          "ncp_mode": "percent",
+          "ncp_value": 49.699999999999996,
+          "cp_mode": "percent",
+          "cp_value": 39.9,
+          "not_applicable": false,
+          "annual_savings": 159340.02,
+          "base_annual_savings": 159340.02,
+          "annual_revenue_from_incentives": 0,
+          "net_benefit": 99008.97,
+          "payback_years": 3,
+          "irr_percent": 33.7,
+          "applicable_incentives": [],
+          "incentive_details": [],
+          "total_incentive_value": 0
+        }
+      ],
+      "status": {
+        "requested": false,
+        "requested_date": null,
+        "installers_contacted": []
+      }
+    },
+    {
+      "timestamp": "2025-10-09T16:14:46.945796",
+      "user_id": "admin@system.com",
+      "facility": {
+        "company": "RNMB",
+        "address": "2000 Industrial Drive, Bacheld, NJ",
+        "utility": "PSE&G (NJ)",
+        "rate_class": "LPL-Primary",
+        "annual_kwh": 1000000,
+        "peak_kw": 255,
+        "sheddable_kw": 0
+      },
+      "solutions": [
+        "Efficiency - LEDs"
+      ],
+      "baseline_bill": {
+        "Annual Demand": 5986.094399999999,
+        "Supply": 129999.99999999999,
+        "Summer Demand": 9648.628799999999,
+        "TOTAL": 145634.72319999998
+      },
+      "solution_details": [
+        {
+          "name": "Efficiency - LEDs",
+          "capacity": 63.75,
+          "capacity_unit": "kW",
+          "capex": 31875,
+          "original_capex": 31875,
+          "capex_reduction": 0,
+          "adjusted_capex": 31875,
+          "opex": 0,
+          "lifetime_years": 10,
+          "kwh_reduction_pct": 5.5,
+          "ncp_mode": "percent",
+          "ncp_value": 11,
+          "cp_mode": "percent",
+          "cp_value": 11,
+          "not_applicable": false,
+          "annual_savings": 8869.82,
+          "base_annual_savings": 8869.82,
+          "annual_revenue_from_incentives": 0,
+          "net_benefit": 8869.82,
+          "payback_years": 3.6,
+          "irr_percent": 24.8,
+          "applicable_incentives": [],
+          "incentive_details": [],
+          "total_incentive_value": 0
+        }
+      ],
+      "status": {
+        "requested": false,
+        "requested_date": null,
+        "installers_contacted": []
+      }
+    },
+    {
+      "timestamp": "2025-10-10T10:02:06.164619",
+      "user_id": "admin@system.com",
+      "facility": {
+        "company": "nextone",
+        "address": "100 Admindef Way, Secaucus, NJ",
+        "utility": "PSE&G (NJ)",
+        "rate_class": "LPL-Primary",
+        "annual_kwh": 1200000,
+        "peak_kw": 280,
+        "sheddable_kw": 100
+      },
+      "solutions": [
+        "Peak Management"
+      ],
+      "baseline_bill": {
+        "Annual Demand": 6572.966399999998,
+        "Supply": 156000,
+        "Summer Demand": 10594.5728,
+        "TOTAL": 173167.5392
+      },
+      "solution_details": [
+        {
+          "name": "Peak Management",
+          "capacity": 47.19,
+          "capacity_unit": "kW reduced",
+          "capex": 4719.45,
+          "original_capex": 4719.45,
+          "capex_reduction": 0,
+          "adjusted_capex": 4719.45,
+          "opex": 6926.7,
+          "lifetime_years": 5,
+          "kwh_reduction_pct": 0,
+          "ncp_mode": "percent",
+          "ncp_value": 3.371037181996087,
+          "cp_mode": "percent",
+          "cp_value": 16.855185909980435,
+          "not_applicable": false,
+          "annual_savings": 11760.51,
+          "base_annual_savings": 2893.62,
+          "annual_revenue_from_incentives": 8866.89,
+          "net_benefit": -4033.08,
+          "payback_years": 1,
+          "irr_percent": 99.2,
+          "applicable_incentives": [
+            "PJM - ELRP"
+          ],
+          "incentive_details": [
+            {
+              "name": "PJM - ELRP",
+              "type": "annual_revenue",
+              "frequency": "annual",
+              "value": 8866.890000000001
+            }
+          ],
+          "total_incentive_value": 0
+        }
+      ],
+      "status": {
+        "requested": true,
+        "requested_date": "2025-10-10T14:03:02.351Z",
+        "installers_contacted": [
+          "Installer C"
+        ]
+      }
+    },
+    {
+      "timestamp": "2025-10-16T13:26:07.322229",
+      "user_id": "admin@system.com",
+      "facility": {
+        "company": "GRS9",
+        "address": "",
+        "utility": "Eversource (MA) \u2013 Western MA",
+        "rate_class": "G-3 (Large General Service)",
+        "annual_kwh": 1009009,
+        "peak_kw": 258.9,
+        "sheddable_kw": 0.0
+      },
+      "solutions": [
+        "Storage"
+      ],
+      "baseline_bill": {
+        "Distribution Demand": 24879.254399999994,
+        "Transmission Demand": 38002.3776,
+        "Transmission Coincident Peak Demand": 52492.49280000001,
+        "Distribution Energy \u2013 Peak": 14307.74762,
+        "Distribution Energy \u2013 Off\u2011Peak": 12188.828719999998,
+        "Transition Charge": -958.5585500000001,
+        "Revenue Decoupling": -292.6126100000001,
+        "Distributed Solar Charge": 1483.24323,
+        "Net Metering Recovery Surcharge": 5448.6486,
+        "Energy Efficiency": 10816.576480000002,
+        "Renewable Energy": 504.50449999999984,
+        "Supply": 121081.07999999997,
+        "TOTAL": 279953.58278999996
+      },
+      "solution_details": [
+        {
+          "name": "Storage",
+          "capacity": 776.7,
+          "capacity_unit": "kWh (energy)",
+          "capex": 391456.8,
+          "original_capex": 391456.8,
+          "capex_reduction": 117437.04,
+          "adjusted_capex": 274019.76,
+          "opex": 776.7,
+          "lifetime_years": 20,
+          "kwh_reduction_pct": 0.0,
+          "ncp_mode": "percent",
+          "ncp_value": 20.0,
+          "cp_mode": "percent",
+          "cp_value": 100.0,
+          "not_applicable": false,
+          "annual_savings": 115374.12,
+          "base_annual_savings": 115374.12,
+          "annual_revenue_from_incentives": 0.0,
+          "net_benefit": 114597.42,
+          "payback_years": 2.6,
+          "irr_percent": 38.5,
+          "applicable_incentives": [
+            "Federal Storage ITC"
+          ],
+          "incentive_details": [
+            {
+              "name": "Federal Storage ITC",
+              "type": "capex_reduction",
+              "frequency": "one_time_capex",
+              "value": 117437.04
+            }
+          ],
+          "total_incentive_value": 117437.04,
+          "broker_margin": {
+            "kind": "percent_of_capex",
+            "percent": 0.03
+          }
+        }
+      ]
+    }
+  ]
+}

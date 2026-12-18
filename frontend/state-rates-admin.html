@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="auth-core.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>State Rates</title>
+    <link rel="stylesheet" href="admin-theme.css">
+    <style>
+        .rates-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.82rem;
+        }
+        .rates-table th {
+            background: #1e2a3a;
+            color: #93c5fd;
+            padding: 8px 10px;
+            text-align: right;
+            font-weight: 600;
+            white-space: nowrap;
+            position: sticky;
+            top: 0;
+            z-index: 1;
+        }
+        .rates-table th:first-child { text-align: left; }
+        .rates-table td {
+            padding: 6px 10px;
+            text-align: right;
+            border-bottom: 1px solid #2d3748;
+            color: #e2e8f0;
+        }
+        .rates-table td:first-child {
+            text-align: left;
+            font-weight: 600;
+            color: #f8fafc;
+        }
+        .rates-table tr:hover td { background: #2a3549; }
+        .rates-table tr:nth-child(even) td { background: #1f2937; }
+        .rates-table tr:nth-child(even):hover td { background: #2a3549; }
+
+        .col-group-header {
+            background: #172032 !important;
+            color: #60a5fa !important;
+            font-size: 0.72rem;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            padding: 4px 10px !important;
+        }
+
+        .sources-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 12px;
+        }
+        .source-card {
+            background: #1e2a3a;
+            border: 1px solid #2d3748;
+            border-radius: 6px;
+            padding: 14px;
+        }
+        .source-card h4 {
+            color: #93c5fd;
+            margin: 0 0 8px;
+            font-size: 0.85rem;
+        }
+        .source-card .meta-row {
+            font-size: 0.78rem;
+            color: #9ca3af;
+            margin: 3px 0;
+        }
+        .source-card .meta-row span {
+            color: #e2e8f0;
+        }
+        .source-card a { color: #60a5fa; }
+
+        .table-wrap {
+            overflow-x: auto;
+            max-height: 70vh;
+            overflow-y: auto;
+            border: 1px solid #2d3748;
+            border-radius: 6px;
+        }
+
+        .missing { color: #718096; font-style: italic; }
+
+        .helpers-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 8px;
+        }
+        .helper-item {
+            background: #1e2a3a;
+            border: 1px solid #2d3748;
+            border-radius: 4px;
+            padding: 10px 14px;
+            font-size: 0.82rem;
+        }
+        .helper-item .hk { color: #9ca3af; margin-bottom: 2px; }
+        .helper-item .hv { color: #f8fafc; font-weight: 600; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>State Rates</h1>
+            <p>Energy rate data used by the savings engine — gas, electric, and fuel</p>
+        </div>
+
+        <div class="back-link">
+            <a href="admin-dashboard.html">← Back to Admin Dashboard</a>
+        </div>
+
+        <div class="user-info-badge">
+            <span class="tier" id="userTier"></span>
+            <span class="client" id="userClient"></span>
+            <button onclick="logout()" class="btn btn-secondary btn-small" style="margin-left: 15px;">Logout</button>
+        </div>
+
+        <div id="alertContainer"></div>
+
+        <div id="mainContent" style="display: none;">
+
+            <!-- Sources -->
+            <div class="card" id="sourcesCard">
+                <h2 style="color:#f8fafc;margin:0 0 16px;">Data Sources &amp; Last Updated</h2>
+                <div class="sources-grid" id="sourcesGrid">
+                    <p style="color:#9ca3af;">Loading…</p>
+                </div>
+            </div>
+
+            <!-- Rates table -->
+            <div class="card">
+                <div class="d-flex justify-between align-center mb-4">
+                    <h2 style="color:#f8fafc;margin:0;">Rates by State</h2>
+                    <div style="font-size:0.8rem;color:#9ca3af;">
+                        Electric = $/kWh &nbsp;·&nbsp; Gas = $/therm &nbsp;·&nbsp; Propane &amp; Fuel Oil = $/gallon.
+                        Seasonal COP is managed per-utility in the <a href="utilities-admin.html" style="color:#60a5fa;">Utilities registry</a>.
+                    </div>
+                </div>
+                <div class="table-wrap">
+                    <table class="rates-table" id="ratesTable">
+                        <thead id="ratesHead"></thead>
+                        <tbody id="ratesBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Calculation helpers -->
+            <div class="card">
+                <h2 style="color:#f8fafc;margin:0 0 16px;">Calculation Helpers &amp; Conversion Factors</h2>
+                <div class="helpers-grid" id="helpersGrid">
+                    <p style="color:#9ca3af;">Loading…</p>
+                </div>
+            </div>
+
+        </div>
+
+        <div id="accessDenied" class="access-denied" style="display: none;">
+            <h2>Access Denied</h2>
+            <p>This page is only available to Super Admins.</p>
+            <p><a href="/">Return to Main Application</a></p>
+        </div>
+    </div>
+
+    <script>
+        async function init() {
+            const hasAccess = await initAuthenticatedPage(['superadmin'], false);
+            if (!hasAccess) return;
+
+            try {
+                const resp = await authenticatedFetch(`${authState.API_BASE}/api/state-rates-config`);
+                if (!resp.ok) throw new Error((await resp.json()).detail || `HTTP ${resp.status}`);
+                const data = await resp.json();
+                renderSources(data.sources || {});
+                renderTable(data);
+                renderHelpers(data.calculation_helpers || {});
+                document.getElementById('mainContent').style.display = 'block';
+            } catch (e) {
+                showAlert('error', `Failed to load state rates: ${e.message}`);
+            }
+        }
+
+        function renderSources(sources) {
+            const grid = document.getElementById('sourcesGrid');
+            const LABELS = {
+                electric_rates: 'Electric (all sectors)',
+                gas_rates:      'Natural Gas',
+                propane_rates:  'Propane',
+                fuel_oil_rates: 'Fuel Oil',
+            };
+            const cards = Object.entries(LABELS).map(([key, label]) => {
+                const s = sources[key] || {};
+                const updated = s.last_updated || s.data_year || s.data_date || '—';
+                const url = s.source_url || s.api_endpoint || '';
+                const sector = s.sector || s.sectors?.join(', ') || '';
+                return `<div class="source-card">
+                    <h4>${label}</h4>
+                    <div class="meta-row">Last updated: <span>${updated}</span></div>
+                    ${sector ? `<div class="meta-row">Sector: <span>${sector}</span></div>` : ''}
+                    ${s.data_period ? `<div class="meta-row">Period: <span>${s.data_period}</span></div>` : ''}
+                    ${s.notes ? `<div class="meta-row" style="margin-top:6px;color:#718096;font-size:.75rem;">${s.notes.substring(0,140)}${s.notes.length>140?'…':''}</div>` : ''}
+                    ${url ? `<div class="meta-row" style="margin-top:4px;"><a href="${url}" target="_blank">EIA source ↗</a></div>` : ''}
+                    ${key === 'gas_rates' ? `<div class="meta-row" style="margin-top:6px;color:#f6ad55;font-size:.75rem;">EIA publishes annual data only. Run <code>update_electric_rates.py --gas</code> once per year to refresh.</div>` : ''}
+                </div>`;
+            }).join('');
+            grid.innerHTML = cards || '<p style="color:#9ca3af;">No source metadata available.</p>';
+        }
+
+        function renderTable(data) {
+            const states = [...new Set([
+                ...Object.keys(data.gas_rates || {}),
+                ...Object.keys(data.electric_rates_residential || {}),
+            ])].sort();
+
+            const cols = [
+                { key: 'gas_rates',                   label: 'Gas',         unit: '$/therm', group: 'Fuel' },
+                { key: 'propane_rates',                label: 'Propane',     unit: '$/gal',   group: 'Fuel' },
+                { key: 'fuel_oil_rates',               label: 'Fuel Oil',    unit: '$/gal',   group: 'Fuel' },
+                { key: 'electric_rates_residential',   label: 'Resi',        unit: '$/kWh',   group: 'Electric' },
+                { key: 'electric_rates_commercial',    label: 'Comm',        unit: '$/kWh',   group: 'Electric' },
+                { key: 'electric_rates_industrial',    label: 'Ind',         unit: '$/kWh',   group: 'Electric' },
+            ];
+
+            // Group header row
+            const groups = [];
+            let prev = null, span = 0;
+            cols.forEach(c => {
+                if (c.group !== prev) { if (prev) groups.push({label: prev, span}); prev = c.group; span = 1; }
+                else span++;
+            });
+            if (prev) groups.push({label: prev, span});
+
+            const groupRow = `<tr>
+                <th class="col-group-header" style="text-align:left;">State</th>
+                ${groups.map(g => `<th class="col-group-header" colspan="${g.span}">${g.label}</th>`).join('')}
+            </tr>`;
+            const unitRow = `<tr>
+                <th></th>
+                ${cols.map(c => `<th>${c.label}<br><span style="font-weight:400;font-size:.72rem;color:#718096;">${c.unit}</span></th>`).join('')}
+            </tr>`;
+            document.getElementById('ratesHead').innerHTML = groupRow + unitRow;
+
+            const fmt = {
+                gas_rates:                 v => `$${v.toFixed(3)}`,
+                propane_rates:             v => `$${v.toFixed(3)}`,
+                fuel_oil_rates:            v => `$${v.toFixed(2)}`,
+                electric_rates_residential:v => `$${v.toFixed(4)}`,
+                electric_rates_commercial: v => `$${v.toFixed(4)}`,
+                electric_rates_industrial: v => `$${v.toFixed(4)}`,
+            };
+
+            const rows = states.map(st => {
+                const cells = cols.map(c => {
+                    const v = (data[c.key] || {})[st];
+                    return v != null
+                        ? `<td>${fmt[c.key](v)}</td>`
+                        : `<td class="missing">—</td>`;
+                }).join('');
+                return `<tr><td>${st}</td>${cells}</tr>`;
+            }).join('');
+
+            document.getElementById('ratesBody').innerHTML = rows;
+        }
+
+        function renderHelpers(helpers) {
+            const grid = document.getElementById('helpersGrid');
+            const items = [];
+
+            const conv = helpers.conversion_factors || {};
+            Object.entries(conv).forEach(([k, v]) => {
+                items.push({k: k.replace(/_/g, ' '), v: typeof v === 'number' ? v.toLocaleString() : v});
+            });
+
+            if (helpers.typical_gas_rtu_afue != null)
+                items.push({k: 'typical gas RTU AFUE', v: helpers.typical_gas_rtu_afue});
+
+            if (!items.length) {
+                grid.innerHTML = '<p style="color:#9ca3af;">No helpers defined.</p>';
+                return;
+            }
+            grid.innerHTML = items.map(i =>
+                `<div class="helper-item"><div class="hk">${i.k}</div><div class="hv">${i.v}</div></div>`
+            ).join('');
+        }
+
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>

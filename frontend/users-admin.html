@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="auth-core.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage User — Chargg Admin</title>
+    <link rel="stylesheet" href="admin-theme.css">
+    <style>
+        .container { max-width: 640px; }
+        #readOnlyScope {
+            padding: 10px 12px;
+            background: #1a1f2e;
+            border: 1px solid #4a5568;
+            border-radius: 4px;
+            color: #94a3b8;
+        }
+        .hint {
+            font-size: 0.8rem;
+            color: #94a3b8;
+            margin-top: 4px;
+        }
+        #result {
+            display: none;
+            margin-top: 20px;
+        }
+        #result code {
+            background: #1a1f2e;
+            padding: 2px 6px;
+            border-radius: 4px;
+            color: #6ee7b7;
+        }
+        #existingUsers {
+            margin-bottom: 20px;
+        }
+        #existingUsers select {
+            display: block;
+            width: 100%;
+            margin-top: 8px;
+            padding: 8px 10px;
+            border: 1px solid #4a5568;
+            border-radius: 4px;
+            background: #1a1f2e;
+            color: #e2e8f0;
+            font-size: 0.95rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="back-link"><a href="admin-dashboard.html">&larr; Back to Admin Dashboard</a></div>
+
+        <div class="header">
+            <h1>Manage User</h1>
+            <p id="subhead">Create a new login for someone on your team.</p>
+        </div>
+
+        <div id="existingUsers" style="display:none;">
+            <strong>Existing users</strong>
+            <select id="existingUsersSelect">
+                <option value="">— Select an existing user —</option>
+            </select>
+        </div>
+
+        <div class="card">
+            <div class="card-content">
+                <div id="formAlert" class="alert" style="display:none;"></div>
+
+                <form id="createUserForm">
+                    <div class="form-group">
+                        <label for="name">Name</label>
+                        <input type="text" id="name" required placeholder="Jane Doe">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="email">Email</label>
+                        <input type="text" id="email" required placeholder="jane@example.com">
+                        <div class="hint" id="emailHint">Also used as their username to log in. If this matches an existing user — including an older account identified by a plain username instead of an email — their details load below for editing.</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="password">Temporary password</label>
+                        <input type="text" id="password" required minlength="8" placeholder="At least 8 characters">
+                        <div class="hint" id="passwordHint">Share this with them directly — they can change it after logging in.</div>
+                    </div>
+
+                    <div class="form-group" id="tierGroup">
+                        <label for="tier">Account Tier</label>
+                        <select id="tier">
+                            <option value="user">User</option>
+                            <option value="client_admin">Client Admin</option>
+                            <option value="partner_admin">Partner Admin</option>
+                            <option value="superadmin">Superadmin</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group" id="partnerIdGroup" style="display:none;">
+                        <label for="partnerId">Partner ID</label>
+                        <select id="partnerId">
+                            <option value="sustaine">sustaine</option>
+                        </select>
+                        <div class="hint">Which partner this account belongs to — choose this first; it determines which clients are listed below. Matters mainly when Account Tier is "Partner Admin".</div>
+                    </div>
+
+                    <div class="form-group" id="clientScopeGroup">
+                        <label for="clientScope">Client</label>
+                        <select id="clientScope">
+                            <option value="">— None —</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group" id="clientScopeReadOnlyGroup" style="display:none;">
+                        <label>Client</label>
+                        <div id="readOnlyScope"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="accessScope">Access</label>
+                        <select id="accessScope">
+                            <option value="residential">Residential only</option>
+                            <option value="business">Business only</option>
+                            <option value="both" selected>Both</option>
+                        </select>
+                        <div class="hint">Controls whether they can use the residential match tool, the business match tool, or both.</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="notes">Notes (optional)</label>
+                        <textarea id="notes" rows="2" placeholder="Anything worth remembering about this account"></textarea>
+                    </div>
+
+                    <div style="display:flex; gap:10px; align-items:center;">
+                        <button type="submit" class="btn btn-primary" id="submitBtn">Create User</button>
+                        <button type="button" class="btn btn-danger" id="deleteBtn" style="display:none;">Deactivate User</button>
+                    </div>
+                </form>
+
+                <div id="result" class="alert alert-success">
+                    <strong id="resultHeading">User created.</strong>
+                    <div id="resultCreds" style="margin-top:8px;">
+                        Email: <code id="resultEmail"></code><br>
+                        Temporary password: <code id="resultPassword"></code>
+                    </div>
+                    <div class="hint" id="resultHint">Send these to them — they log in at <code>login.html</code> with this email and password.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let isSuperAdmin = false;
+        let canChooseScope = false; // superadmin or partner_admin: editable tier/client dropdowns, not a fixed scope
+        let existingEmail = null; // non-null => form is in "update" mode for this email
+        let existingUserActive = true; // active state of the user currently loaded for editing
+
+        function showAlert(message, type = 'error') {
+            const el = document.getElementById('formAlert');
+            el.className = `alert alert-${type}`;
+            el.textContent = message;
+            el.style.display = 'block';
+        }
+
+        function hideAlert() {
+            document.getElementById('formAlert').style.display = 'none';
+        }
+
+        async function loadClients(partnerId) {
+            try {
+                const url = partnerId
+                    ? `${authState.API_BASE}/api/clients?partner_id=${encodeURIComponent(partnerId)}`
+                    : `${authState.API_BASE}/api/clients`;
+                const resp = await authenticatedFetch(url);
+                if (!resp.ok) return;
+                const clients = await resp.json();
+                const select = document.getElementById('clientScope');
+                const previousValue = select.value; // preserve a lookup that may have already set this
+                select.innerHTML = '<option value="">— None —</option>';
+                clients.forEach(c => {
+                    const opt = document.createElement('option');
+                    opt.value = c.client_id;
+                    opt.textContent = c.name || c.client_id;
+                    select.appendChild(opt);
+                });
+                if (clients.some(c => c.client_id === previousValue)) {
+                    select.value = previousValue;
+                }
+            } catch (err) {
+                console.error('Failed to load clients:', err);
+            }
+        }
+
+        // partner_admin and superadmin accounts have no client_scope of
+        // their own — they administer a set of clients, not belong to one —
+        // so the Client field is meaningless (and was misleadingly showing a
+        // stale/unrelated value) whenever the selected tier is one of those.
+        function updateClientFieldVisibility() {
+            if (!canChooseScope) return; // client_admin editor: handled separately, in setupForTier
+            const tier = document.getElementById('tier').value;
+            const needsClient = tier === 'user' || tier === 'client_admin';
+            document.getElementById('clientScopeGroup').style.display = needsClient ? 'block' : 'none';
+        }
+
+        document.getElementById('tier').addEventListener('change', updateClientFieldVisibility);
+
+        async function loadPartnersCatalog() {
+            try {
+                const resp = await authenticatedFetch(`${authState.API_BASE}/api/admin/partners-catalog`);
+                if (!resp.ok) return;
+                const partners = await resp.json();
+                const select = document.getElementById('partnerId');
+                const previousValue = select.value; // preserve a lookup that may have already set this
+                select.innerHTML = '';
+                partners.forEach(p => {
+                    const opt = document.createElement('option');
+                    opt.value = p.partner_id;
+                    opt.textContent = p.name;
+                    select.appendChild(opt);
+                });
+                select.value = partners.some(p => p.partner_id === previousValue) ? previousValue : 'sustaine';
+            } catch (err) {
+                console.error('Failed to load partners:', err);
+            }
+        }
+
+        document.getElementById('partnerId').addEventListener('change', (e) => {
+            loadClients(e.target.value);
+            loadExistingUsers(e.target.value);
+        });
+
+        function setupForTier() {
+            const tier = authState.userInfo.tier;
+            isSuperAdmin = tier === 'superadmin';
+            canChooseScope = isSuperAdmin || tier === 'partner_admin';
+
+            document.getElementById('partnerIdGroup').style.display = isSuperAdmin ? 'block' : 'none';
+            if (isSuperAdmin) loadPartnersCatalog();
+
+            if (canChooseScope) {
+                loadClients(isSuperAdmin ? document.getElementById('partnerId').value : undefined);
+                updateClientFieldVisibility();
+                if (tier === 'partner_admin') {
+                    // partner_admin can set up client_admins for their own
+                    // partner's clients, but can't mint another partner_admin
+                    // or a superadmin.
+                    document.querySelector('#tier option[value="partner_admin"]')?.remove();
+                    document.querySelector('#tier option[value="superadmin"]')?.remove();
+                }
+            } else {
+                // client_admin: tier and client scope are fixed, not chosen
+                document.getElementById('tierGroup').style.display = 'none';
+                document.getElementById('clientScopeGroup').style.display = 'none';
+                document.getElementById('clientScopeReadOnlyGroup').style.display = 'block';
+                const scope = (authState.userInfo.client_scope || [])[0] || '';
+                document.getElementById('readOnlyScope').textContent = scope || '(none)';
+            }
+            updateModeUI();
+        }
+
+        function updateModeUI() {
+            const tier = authState.userInfo.tier;
+            const scope = canChooseScope
+                ? ''
+                : ((authState.userInfo.client_scope || [])[0] || '');
+
+            const deleteBtn = document.getElementById('deleteBtn');
+            if (existingEmail) {
+                document.getElementById('subhead').textContent = existingUserActive
+                    ? `Editing ${existingEmail}.`
+                    : `Editing ${existingEmail} (inactive).`;
+                document.getElementById('submitBtn').textContent = 'Update User';
+                deleteBtn.style.display = 'inline-block';
+                deleteBtn.textContent = existingUserActive ? 'Deactivate User' : 'Reactivate User';
+                deleteBtn.className = existingUserActive ? 'btn btn-danger' : 'btn btn-secondary';
+                document.getElementById('password').required = false;
+                document.getElementById('passwordHint').textContent =
+                    'Leave blank to keep their current password.';
+                document.getElementById('email').readOnly = true;
+                document.getElementById('emailHint').textContent =
+                    'Locked while editing an existing account — this can\'t be changed here.';
+            } else {
+                let subhead;
+                if (isSuperAdmin) subhead = 'Create a new login for anyone, on any client.';
+                else if (tier === 'partner_admin') subhead = 'Create a new login for any client in your partner.';
+                else subhead = `Create a new login for your team at ${scope}.`;
+                document.getElementById('subhead').textContent = subhead;
+                document.getElementById('submitBtn').textContent = 'Create User';
+                deleteBtn.style.display = 'none';
+                document.getElementById('password').required = true;
+                document.getElementById('passwordHint').textContent =
+                    'Share this with them directly — they can change it after logging in.';
+                document.getElementById('email').readOnly = false;
+                document.getElementById('emailHint').textContent =
+                    'Also used as their username to log in. If this matches an existing user — including an older account identified by a plain username instead of an email — their details load below for editing.';
+            }
+        }
+
+        function clearFormExceptEmail() {
+            document.getElementById('name').value = '';
+            document.getElementById('password').value = '';
+            document.getElementById('tier').value = 'user';
+            document.getElementById('clientScope').value = '';
+            document.getElementById('partnerId').value = 'sustaine';
+            document.getElementById('accessScope').value = 'both';
+            document.getElementById('notes').value = '';
+            if (isSuperAdmin) loadClients('sustaine');
+            updateClientFieldVisibility();
+            existingUserActive = true;
+        }
+
+        async function lookupEmail() {
+            const email = document.getElementById('email').value.trim().toLowerCase();
+            hideAlert();
+            document.getElementById('result').style.display = 'none';
+
+            if (!email) {
+                existingEmail = null;
+                updateModeUI();
+                return;
+            }
+
+            try {
+                const resp = await authenticatedFetch(`${authState.API_BASE}/api/admin/users/${encodeURIComponent(email)}`);
+
+                if (resp.status === 404) {
+                    existingEmail = null;
+                    clearFormExceptEmail();
+                    updateModeUI();
+                    return;
+                }
+
+                if (!resp.ok) return; // leave form as-is on an unexpected error
+
+                const user = await resp.json();
+                existingEmail = email;
+                existingUserActive = user.active !== false;
+                document.getElementById('name').value = user.name || '';
+                document.getElementById('password').value = '';
+                document.getElementById('accessScope').value = user.access_scope || 'both';
+                document.getElementById('notes').value = user.notes || '';
+                if (isSuperAdmin) {
+                    document.getElementById('partnerId').value = user.partner_id || 'sustaine';
+                }
+                if (canChooseScope) {
+                    if (isSuperAdmin) {
+                        // this user's client belongs to their own partner,
+                        // not whatever partner the form was last showing
+                        await loadClients(document.getElementById('partnerId').value);
+                    }
+                    document.getElementById('tier').value = user.tier || 'user';
+                    document.getElementById('clientScope').value = user.client_scope || '';
+                    updateClientFieldVisibility();
+                }
+                updateModeUI();
+
+            } catch (err) {
+                console.error('Lookup failed:', err);
+            }
+        }
+
+        document.getElementById('email').addEventListener('blur', lookupEmail);
+
+        async function loadExistingUsers(partnerId) {
+            try {
+                const url = partnerId
+                    ? `${authState.API_BASE}/api/admin/users?partner_id=${encodeURIComponent(partnerId)}`
+                    : `${authState.API_BASE}/api/admin/users`;
+                const resp = await authenticatedFetch(url);
+                if (!resp.ok) return;
+                const users = await resp.json();
+                if (!users.length) return;
+                const select = document.getElementById('existingUsersSelect');
+                select.innerHTML = '<option value="">— Select an existing user —</option>';
+                users
+                    .slice()
+                    .sort((a, b) => (a.name || a.email).localeCompare(b.name || b.email))
+                    .forEach(u => {
+                        const option = document.createElement('option');
+                        option.value = u.email;
+                        option.textContent = (u.name ? `${u.name} (${u.email})` : u.email) + (u.active === false ? ' (inactive)' : '');
+                        select.appendChild(option);
+                    });
+                document.getElementById('existingUsers').style.display = 'block';
+            } catch (err) {
+                console.error('Failed to load existing users:', err);
+            }
+        }
+
+        document.getElementById('existingUsersSelect').addEventListener('change', (e) => {
+            const email = e.target.value;
+            if (!email) return;
+            document.getElementById('email').value = email;
+            lookupEmail();
+        });
+
+        document.getElementById('createUserForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            hideAlert();
+
+            const submitBtn = document.getElementById('submitBtn');
+            const isUpdate = !!existingEmail;
+            submitBtn.disabled = true;
+            submitBtn.textContent = isUpdate ? 'Updating…' : 'Creating…';
+
+            const email = document.getElementById('email').value.trim();
+            const body = {
+                name: document.getElementById('name').value.trim(),
+                password: document.getElementById('password').value,
+                access_scope: document.getElementById('accessScope').value,
+                notes: document.getElementById('notes').value.trim(),
+            };
+            if (!isUpdate) body.email = email;
+            if (isUpdate) body.active = existingUserActive; // this form doesn't change active state — the toggle button does
+
+            if (canChooseScope) {
+                body.tier = document.getElementById('tier').value;
+                // partner_admin/superadmin have no client_scope of their own
+                // — don't send a stale leftover value from a previous tier
+                body.client_scope = (body.tier === 'partner_admin' || body.tier === 'superadmin')
+                    ? ''
+                    : document.getElementById('clientScope').value;
+            }
+            if (isSuperAdmin) {
+                body.partner_id = document.getElementById('partnerId').value.trim();
+            }
+
+            try {
+                const url = isUpdate
+                    ? `${authState.API_BASE}/api/admin/users/${encodeURIComponent(email)}`
+                    : `${authState.API_BASE}/api/admin/users`;
+
+                const resp = await authenticatedFetch(url, {
+                    method: isUpdate ? 'PUT' : 'POST',
+                    body: JSON.stringify(body),
+                });
+                const data = await resp.json();
+
+                if (!resp.ok) {
+                    showAlert(data.detail || 'Something went wrong. Please try again.');
+                    return;
+                }
+
+                if (isUpdate) {
+                    document.getElementById('resultHeading').textContent = 'User updated.';
+                    document.getElementById('resultCreds').style.display = data.password_changed ? 'block' : 'none';
+                    document.getElementById('resultEmail').textContent = data.email;
+                    document.getElementById('resultPassword').textContent = body.password;
+                    document.getElementById('resultHint').textContent = data.password_changed
+                        ? 'Their password was changed — send it to them.'
+                        : 'Their password was left unchanged.';
+                } else {
+                    document.getElementById('resultHeading').textContent = 'User created.';
+                    document.getElementById('resultCreds').style.display = 'block';
+                    document.getElementById('resultEmail').textContent = data.email;
+                    document.getElementById('resultPassword').textContent = data.temporary_password;
+                    document.getElementById('resultHint').textContent =
+                        'Send these to them — they log in at login.html with this email and password.';
+                }
+                document.getElementById('result').style.display = 'block';
+
+                existingEmail = null;
+                existingUserActive = true;
+                document.getElementById('createUserForm').reset();
+                document.getElementById('existingUsersSelect').value = '';
+                updateModeUI();
+                loadExistingUsers(isSuperAdmin ? document.getElementById('partnerId').value : undefined);
+
+            } catch (err) {
+                showAlert('Could not reach the server. Please try again.');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = existingEmail ? 'Update User' : 'Create User';
+            }
+        });
+
+        document.getElementById('deleteBtn').addEventListener('click', async () => {
+            if (!existingEmail) return;
+
+            const deactivating = existingUserActive;
+            const confirmMsg = deactivating
+                ? `Deactivate ${existingEmail}? They won't be able to log in, and their API key stops working immediately. Their account record is kept, not erased. You can reactivate it here later.`
+                : `Reactivate ${existingEmail}?`;
+            if (!confirm(confirmMsg)) return;
+
+            hideAlert();
+            const deleteBtn = document.getElementById('deleteBtn');
+            deleteBtn.disabled = true;
+            deleteBtn.textContent = deactivating ? 'Deactivating…' : 'Reactivating…';
+
+            try {
+                let resp, data;
+                if (deactivating) {
+                    resp = await authenticatedFetch(
+                        `${authState.API_BASE}/api/admin/users/${encodeURIComponent(existingEmail)}`,
+                        { method: 'DELETE' }
+                    );
+                    data = await resp.json();
+                } else {
+                    const body = {
+                        name: document.getElementById('name').value.trim(),
+                        password: '',
+                        access_scope: document.getElementById('accessScope').value,
+                        notes: document.getElementById('notes').value.trim(),
+                        active: true,
+                    };
+                    if (canChooseScope) {
+                        body.tier = document.getElementById('tier').value;
+                        body.client_scope = (body.tier === 'partner_admin' || body.tier === 'superadmin')
+                            ? ''
+                            : document.getElementById('clientScope').value;
+                    }
+                    if (isSuperAdmin) {
+                        body.partner_id = document.getElementById('partnerId').value.trim();
+                    }
+                    resp = await authenticatedFetch(
+                        `${authState.API_BASE}/api/admin/users/${encodeURIComponent(existingEmail)}`,
+                        { method: 'PUT', body: JSON.stringify(body) }
+                    );
+                    data = await resp.json();
+                }
+
+                if (!resp.ok) {
+                    showAlert(data.detail || 'Something went wrong. Please try again.');
+                    return;
+                }
+
+                existingUserActive = !deactivating;
+                document.getElementById('resultHeading').textContent = deactivating ? 'User deactivated.' : 'User reactivated.';
+                document.getElementById('resultCreds').style.display = 'none';
+                document.getElementById('resultHint').textContent = deactivating
+                    ? `${existingEmail} can no longer log in.`
+                    : `${existingEmail} can log in again.`;
+                document.getElementById('result').style.display = 'block';
+                updateModeUI();
+                loadExistingUsers(isSuperAdmin ? document.getElementById('partnerId').value : undefined);
+
+            } catch (err) {
+                showAlert('Could not reach the server. Please try again.');
+            } finally {
+                deleteBtn.disabled = false;
+                deleteBtn.textContent = existingUserActive ? 'Deactivate User' : 'Reactivate User';
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            const authenticated = await initAuthenticatedPage(['superadmin', 'partner_admin', 'client_admin'], false);
+            if (!authenticated) return;
+            setupForTier();
+            await loadExistingUsers(isSuperAdmin ? document.getElementById('partnerId').value : undefined);
+        });
+    </script>
+</body>
+</html>

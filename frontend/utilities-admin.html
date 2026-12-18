@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="auth-core.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Utilities Administration</title>
+    <link rel="stylesheet" href="admin-theme.css">
+    <style>
+        .admin-grid {
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            gap: 20px;
+            min-height: 600px;
+        }
+
+        .utility-list {
+            background: #2d3748;
+            border: 1px solid #4a5568;
+            border-radius: 6px;
+            overflow-y: auto;
+            max-height: 700px;
+        }
+
+        .utility-item {
+            padding: 12px 15px;
+            border-bottom: 1px solid #4a5568;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: #e2e8f0;
+        }
+
+        .utility-item:hover { background: #374151; }
+        .utility-item.selected { background: #404755; border-left: 4px solid #3b82f6; }
+        .utility-item:last-child { border-bottom: none; }
+
+        .utility-item-info .utility-key {
+            font-weight: 600;
+            color: #f8fafc;
+            font-size: 0.9rem;
+        }
+
+        .utility-item-info .utility-meta {
+            font-size: 0.78rem;
+            color: #9ca3af;
+            margin-top: 2px;
+        }
+
+        .tariff-editor {
+            background: #2d3748;
+            border: 1px solid #4a5568;
+            border-radius: 6px;
+            overflow-y: auto;
+            max-height: 700px;
+        }
+
+        .editor-content { padding: 20px; }
+
+        .section-header {
+            background: #374151;
+            color: #f8fafc;
+            padding: 12px 20px;
+            margin: -20px -20px 20px -20px;
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #4a5568;
+        }
+
+        .cop-guidance {
+            background: #1e3a5f;
+            border: 1px solid #2563eb;
+            border-radius: 6px;
+            padding: 14px;
+            margin-top: 20px;
+            font-size: 0.83rem;
+            color: #93c5fd;
+        }
+
+        .cop-guidance h4 {
+            color: #bfdbfe;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+        }
+
+        .cop-guidance table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 6px;
+        }
+
+        .cop-guidance td {
+            padding: 3px 8px;
+            vertical-align: top;
+        }
+
+        .cop-guidance td:first-child {
+            font-weight: 600;
+            color: #bfdbfe;
+            white-space: nowrap;
+        }
+
+        .new-btn-row {
+            display: flex;
+            justify-content: flex-end;
+            margin-bottom: 12px;
+        }
+
+        @media (max-width: 1024px) {
+            .admin-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Utilities Administration</h1>
+            <p>Manage the utility master registry — climate data used by heat pump formulas</p>
+        </div>
+
+        <div class="back-link">
+            <a href="admin-dashboard.html">← Back to Admin Dashboard</a>
+        </div>
+
+        <div class="user-info-badge">
+            <span class="tier" id="userTier"></span>
+            <span class="client" id="userClient"></span>
+            <button onclick="logout()" class="btn btn-secondary btn-small" style="margin-left: 15px;">Logout</button>
+        </div>
+
+        <div id="alertContainer"></div>
+
+        <div id="mainContent" style="display: none;">
+            <div class="card">
+                <div class="d-flex justify-between align-center mb-4">
+                    <h2 style="color: #f8fafc; margin: 0;">Utility Registry <small style="font-weight:400; color:#9ca3af; font-size:0.75em;" id="utilityCount"></small></h2>
+                    <div>
+                        <button class="btn btn-secondary" onclick="copyJsonForAI()" title="Copy all utility config as JSON for AI assistance">Copy JSON for AI</button>
+                        <button class="btn btn-primary" onclick="startNew()" style="margin-left: 10px;">+ Add Utility</button>
+                        <a href="tariffs-admin.html" class="btn btn-secondary" style="margin-left: 10px;">Manage Tariffs →</a>
+                    </div>
+                </div>
+
+                <div class="admin-grid">
+                    <div>
+                        <div id="utilitiesList" class="utility-list">
+                            <p style="padding: 20px; text-align: center; color: #9ca3af;">Loading...</p>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div id="utilityEditor" class="tariff-editor">
+                            <div class="editor-content">
+                                <p style="text-align: center; color: #9ca3af; padding: 50px;">
+                                    Select a utility from the left to edit, or click "+ Add Utility" to create one.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="accessDenied" class="access-denied" style="display: none;">
+            <h2>⚠️ Access Denied</h2>
+            <p>This page is only available to Super Admins.</p>
+            <p><a href="/">Return to Main Application</a></p>
+        </div>
+    </div>
+
+    <script>
+        let utilitiesData = {};   // key → {utility_name, state, ...}
+        let currentKey = null;    // key of the currently selected utility
+        let isNew = false;
+        let hasUnsavedChanges = false;
+
+        function markUnsaved() { hasUnsavedChanges = true; }
+
+        let _stateCodes = [];
+
+        async function init() {
+            const hasAccess = await initAuthenticatedPage(['superadmin'], false);
+            if (!hasAccess) return;
+
+            try {
+                const [, sr] = await Promise.all([
+                    loadUtilities(),
+                    authenticatedFetch(`${authState.API_BASE}/api/state-codes`).then(r => r.json()),
+                ]);
+                _stateCodes = sr.states || [];
+                document.getElementById('mainContent').style.display = 'block';
+            } catch (err) {
+                showError('Failed to load utilities: ' + err.message);
+            }
+        }
+
+        async function loadUtilities() {
+            const resp = await authenticatedFetch(`${authState.API_BASE}/api/utilities-config`);
+            if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+            utilitiesData = await resp.json();
+            renderList();
+        }
+
+        function renderList() {
+            const list = document.getElementById('utilitiesList');
+            const keys = Object.keys(utilitiesData).sort();
+            document.getElementById('utilityCount').textContent = `(${keys.length})`;
+
+            if (keys.length === 0) {
+                list.innerHTML = '<p style="padding:20px;text-align:center;color:#9ca3af;">No utilities yet. Click "+ Add Utility".</p>';
+                return;
+            }
+
+            list.innerHTML = keys.map(key => {
+                const u = utilitiesData[key];
+                const sel = key === currentKey ? ' selected' : '';
+                return `
+                    <div class="utility-item${sel}" onclick="selectUtility('${esc(key)}')">
+                        <div class="utility-item-info">
+                            <div class="utility-key">${esc(key)}</div>
+                            <div class="utility-meta">${esc(u.state)} · HDD ${u.hdd} · COP ${u.seasonal_cop}${u.solar_yield != null ? ` · ${u.solar_yield} kWh/kWdc` : ''}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function selectUtility(key) {
+            if (hasUnsavedChanges && !confirm('You have unsaved changes. Discard them and switch utilities?')) return;
+            hasUnsavedChanges = false;
+            currentKey = key;
+            isNew = false;
+            renderList();
+            renderEditor(key, utilitiesData[key]);
+        }
+
+        function startNew() {
+            if (hasUnsavedChanges && !confirm('You have unsaved changes. Discard them and start a new entry?')) return;
+            hasUnsavedChanges = false;
+            currentKey = null;
+            isNew = true;
+            renderEditor(null, null);
+        }
+
+        function renderEditor(key, u) {
+            const editor = document.getElementById('utilityEditor');
+            const title = isNew ? 'New Utility' : esc(key);
+            const deleteBtn = isNew ? '' : `<button class="btn btn-danger btn-small" onclick="deleteUtility('${esc(key)}')">Delete</button>`;
+
+            editor.innerHTML = `
+                <div class="editor-content">
+                    <div class="section-header">
+                        <span>${title}</span>
+                        ${deleteBtn}
+                    </div>
+
+                    <div class="form-group">
+                        <label>Utility Key <small style="color:#9ca3af;">(must exactly match tariff library utility name)</small></label>
+                        <input type="text" id="fKey" value="${esc(key || '')}"
+                               placeholder="e.g. Eversource (MA) – Western MA" oninput="markUnsaved()">
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Full Display Name</label>
+                            <input type="text" id="fName" value="${esc(u?.utility_name || '')}"
+                                   placeholder="e.g. Eversource Western MA" oninput="markUnsaved()">
+                        </div>
+                        <div class="form-group">
+                            <label>State</label>
+                            <select id="fState" onchange="markUnsaved()">
+                                <option value="">— select —</option>
+                                ${_stateCodes.map(s => `<option value="${s}"${s === (u?.state||'') ? ' selected' : ''}>${s}</option>`).join('')}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Service Area</label>
+                            <input type="text" id="fArea" value="${esc(u?.service_area || '')}"
+                                   placeholder="e.g. Southwestern Massachusetts" oninput="markUnsaved()">
+                        </div>
+                        <div class="form-group">
+                            <label>Representative City</label>
+                            <input type="text" id="fCity" value="${esc(u?.representative_city || '')}"
+                                   placeholder="e.g. Pittsfield" oninput="markUnsaved()">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>HDD (Heating Degree Days, base 65°F)</label>
+                            <input type="number" id="fHdd" value="${u?.hdd ?? ''}"
+                                   placeholder="e.g. 7100" step="any" min="0" oninput="markUnsaved()">
+                        </div>
+                        <div class="form-group">
+                            <label>Seasonal COP</label>
+                            <input type="number" id="fCop" value="${u?.seasonal_cop ?? ''}"
+                                   placeholder="e.g. 2.6" step="any" min="1" max="5" oninput="markUnsaved()">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Solar Yield (kWh/kWdc/year) <small style="color:#9ca3af;">— from NREL PVWatts</small></label>
+                            <input type="number" id="fSolarYield" value="${u?.solar_yield ?? ''}"
+                                   placeholder="e.g. 1150" step="any" min="500" max="2500" oninput="markUnsaved()">
+                        </div>
+                        <div class="form-group">
+                            <label>Export Credit Rate <small style="color:#9ca3af;">— fraction of retail (0–1)</small></label>
+                            <input type="number" id="fExportCredit" value="${u?.export_credit_rate ?? ''}"
+                                   placeholder="e.g. 1.0 = full NEM, 0.30 = avoided cost" step="0.01" min="0" max="1" oninput="markUnsaved()">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Residential Load Factor <small style="color:#9ca3af;">— for RPLC peak estimation (default 0.15)</small></label>
+                            <input type="number" id="fLoadFactor" value="${u?.load_factor ?? ''}"
+                                   placeholder="Leave blank to use default (0.15)" step="0.01" min="0" max="1" oninput="markUnsaved()">
+                        </div>
+                        <div class="form-group"></div>
+                    </div>
+
+                    <div style="margin-top: 24px;">
+                        <button class="btn btn-success" onclick="saveUtility()">
+                            ${isNew ? 'Create Utility' : 'Save Changes'}
+                        </button>
+                        <button class="btn btn-secondary" onclick="cancelEdit()" style="margin-left:10px;">Cancel</button>
+                    </div>
+
+                    <div class="cop-guidance">
+                        <h4>Seasonal COP by Climate Zone</h4>
+                        <p style="margin-bottom:6px; color:#93c5fd;">
+                            Look up HDD from <a href="https://psl.noaa.gov/data/usclimdivs/data/map.html" target="_blank" style="color:#60a5fa;">NOAA nClimDiv map</a>.
+                        </p>
+                        <table>
+                            <tr><td>Very Cold</td><td>HDD &gt; 7000 — COP 2.0–2.3 (AK, MN, ND, MT, VT, ME)</td></tr>
+                            <tr><td>Cold</td><td>HDD 5000–7000 — COP 2.3–2.9 (MI, NY, MA, CT, IA, CO, ID)</td></tr>
+                            <tr><td>Mixed</td><td>HDD 4000–5500 — COP 2.6–3.2 (PA, NJ, OH, IL, MO, MD, VA)</td></tr>
+                            <tr><td>Warm</td><td>HDD 2000–4000 — COP 2.9–3.5 (NC, TN, AR, OK, SC, GA, TX)</td></tr>
+                            <tr><td>Hot/Mild</td><td>HDD &lt; 2000 — COP 3.2–3.8 (FL, HI, southern CA, OR, WA)</td></tr>
+                        </table>
+                    </div>
+
+                    <div class="cop-guidance" style="margin-top: 12px;">
+                        <h4>Solar Yield &amp; Export Credit Rate Guidance</h4>
+                        <p style="margin-bottom:6px; color:#93c5fd;">
+                            Get solar yield from <a href="https://pvwatts.nrel.gov/" target="_blank" style="color:#60a5fa;">NREL PVWatts</a> — enter the representative city, use default tilt/azimuth, read kWh/kWdc/year.
+                        </p>
+                        <table>
+                            <tr><td>New England</td><td>1,050–1,220 kWh/kWdc/yr (western MA lower, coastal MA higher)</td></tr>
+                            <tr><td>Mid-Atlantic / Midwest</td><td>1,280–1,350 kWh/kWdc/yr (NJ, NY, PA, OH, IL)</td></tr>
+                            <tr><td>Southeast / Mid-South</td><td>1,350–1,500 kWh/kWdc/yr (VA, NC, TN, GA)</td></tr>
+                            <tr><td>Southwest</td><td>1,600–1,900 kWh/kWdc/yr (TX, AZ, NM, CA)</td></tr>
+                        </table>
+                        <p style="margin-top:8px; margin-bottom:4px; color:#93c5fd;">Export credit rate — fraction of retail $/kWh credited for grid exports:</p>
+                        <table>
+                            <tr><td>1.00</td><td>Full retail net metering (MA, NJ, VA, IL, most states)</td></tr>
+                            <tr><td>0.60–0.80</td><td>Value stack / partial credit (NY VDER, some CA utilities)</td></tr>
+                            <tr><td>0.25–0.40</td><td>Avoided cost only (OH, some southern utilities)</td></tr>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+
+        async function saveUtility() {
+            const key = document.getElementById('fKey').value.trim();
+            const utility_name = document.getElementById('fName').value.trim();
+            const state = document.getElementById('fState').value.trim().toUpperCase();
+            const service_area = document.getElementById('fArea').value.trim();
+            const representative_city = document.getElementById('fCity').value.trim();
+            const hdd = parseFloat(document.getElementById('fHdd').value);
+            const seasonal_cop = parseFloat(document.getElementById('fCop').value);
+            const solar_yield_raw = document.getElementById('fSolarYield').value.trim();
+            const export_credit_raw = document.getElementById('fExportCredit').value.trim();
+            const load_factor_raw = document.getElementById('fLoadFactor').value.trim();
+            const solar_yield = solar_yield_raw !== '' ? parseFloat(solar_yield_raw) : null;
+            const export_credit_rate = export_credit_raw !== '' ? parseFloat(export_credit_raw) : null;
+            const load_factor = load_factor_raw !== '' ? parseFloat(load_factor_raw) : null;
+
+            if (!key || !utility_name || !state || isNaN(hdd) || isNaN(seasonal_cop)) {
+                showError('Key, display name, state, HDD, and COP are required.');
+                return;
+            }
+
+            const body = { key, utility_name, state, service_area, representative_city, hdd, seasonal_cop, solar_yield, export_credit_rate, load_factor };
+
+            try {
+                let resp;
+                if (isNew) {
+                    resp = await authenticatedFetch(`${authState.API_BASE}/api/utilities-config`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(body)
+                    });
+                } else {
+                    resp = await authenticatedFetch(
+                        `${authState.API_BASE}/api/utilities-config/${encodeURIComponent(currentKey)}`,
+                        { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
+                    );
+                }
+
+                if (!resp.ok) {
+                    const err = await resp.json();
+                    throw new Error(err.detail || `HTTP ${resp.status}`);
+                }
+
+                const wasNew = isNew;
+                currentKey = key;
+                isNew = false;
+                hasUnsavedChanges = false;
+                await loadUtilities();
+                showSuccess(wasNew ? 'Utility created.' : 'Utility saved.');
+                renderEditor(key, utilitiesData[key]);
+            } catch (err) {
+                showError('Save failed: ' + err.message);
+            }
+        }
+
+        async function deleteUtility(key) {
+            if (!confirm(`Delete utility "${key}"? This removes it from the climate registry but does NOT remove its tariffs.`)) return;
+            try {
+                const resp = await authenticatedFetch(
+                    `${authState.API_BASE}/api/utilities-config/${encodeURIComponent(key)}`,
+                    { method: 'DELETE' }
+                );
+                if (!resp.ok) {
+                    const err = await resp.json();
+                    throw new Error(err.detail || `HTTP ${resp.status}`);
+                }
+                currentKey = null;
+                await loadUtilities();
+                document.getElementById('utilityEditor').innerHTML = `
+                    <div class="editor-content">
+                        <p style="text-align:center;color:#9ca3af;padding:50px;">Utility deleted. Select another or add a new one.</p>
+                    </div>`;
+                showSuccess(`"${key}" deleted.`);
+            } catch (err) {
+                showError('Delete failed: ' + err.message);
+            }
+        }
+
+        function cancelEdit() {
+            hasUnsavedChanges = false;
+            if (currentKey && utilitiesData[currentKey]) {
+                isNew = false;
+                renderEditor(currentKey, utilitiesData[currentKey]);
+            } else {
+                currentKey = null;
+                isNew = false;
+                document.getElementById('utilityEditor').innerHTML = `
+                    <div class="editor-content">
+                        <p style="text-align:center;color:#9ca3af;padding:50px;">
+                            Select a utility from the left to edit, or click "+ Add Utility" to create one.
+                        </p>
+                    </div>`;
+            }
+        }
+
+        function copyJsonForAI() {
+            if (Object.keys(utilitiesData).length === 0) {
+                showError('No utilities loaded.');
+                return;
+            }
+            const payload = currentKey && utilitiesData[currentKey]
+                ? { [currentKey]: utilitiesData[currentKey] }
+                : utilitiesData;
+            navigator.clipboard.writeText(JSON.stringify(payload, null, 2))
+                .then(() => showSuccess(currentKey ? `Copied "${currentKey}" to clipboard.` : 'Copied all utilities to clipboard.'))
+                .catch(() => showError('Clipboard copy failed.'));
+        }
+
+        function esc(s) {
+            return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+        }
+
+        function showAlert(message, type = 'success') {
+            const container = document.getElementById('alertContainer');
+            const alert = document.createElement('div');
+            alert.className = `alert alert-${type}`;
+
+            if (type === 'error') {
+                alert.innerHTML = `<strong>Error:</strong> ${message}
+                    <button onclick="this.closest('.alert').remove()"
+                            style="float:right;background:none;border:none;color:inherit;font-size:1.1em;cursor:pointer;line-height:1;"
+                            title="Dismiss">✕</button>`;
+            } else {
+                alert.innerHTML = `<strong>Success:</strong> ${message}`;
+                setTimeout(() => { if (alert.parentNode) alert.remove(); }, 5000);
+            }
+
+            container.innerHTML = '';
+            container.appendChild(alert);
+        }
+
+        function showError(msg) { showAlert(msg, 'error'); }
+        function showSuccess(msg) { showAlert(msg, 'success'); }
+
+        window.addEventListener('beforeunload', function(e) {
+            if (hasUnsavedChanges) {
+                e.preventDefault();
+                e.returnValue = '';
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>

@@ -1,0 +1,1395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="auth-core.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tariffs Administration</title>
+    <link rel="stylesheet" href="admin-theme.css">
+    <style>
+        /* Pin alert banner to viewport so it's visible regardless of scroll position */
+        #alertContainer {
+            position: fixed;
+            top: 16px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 620px;
+            max-width: calc(100vw - 32px);
+            z-index: 9999;
+        }
+
+        /* Page-specific styles */
+        .selector-bar {
+            background: #2d3748;
+            border: 1px solid #4a5568;
+            border-radius: 6px;
+            padding: 16px 20px;
+            margin-bottom: 20px;
+            display: flex;
+            gap: 16px;
+            align-items: flex-end;
+            flex-wrap: wrap;
+        }
+
+        .selector-bar .form-group {
+            margin: 0;
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .selector-bar .selector-actions {
+            display: flex;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+
+        .tariff-editor {
+            background: #2d3748;
+            border: 1px solid #4a5568;
+            border-radius: 6px;
+            overflow-y: auto;
+            max-height: 700px;
+        }
+
+        .editor-content {
+            padding: 20px;
+        }
+
+        .section-header {
+            background: #374151;
+            color: #f8fafc;
+            padding: 12px 20px;
+            margin: -20px -20px 20px -20px;
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #4a5568;
+        }
+
+        .component-item {
+            background: #374151;
+            border: 1px solid #4a5568;
+            border-radius: 6px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+
+        .component-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            color: #f8fafc;
+        }
+
+        .component-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr) 2fr;
+            grid-template-rows: auto auto;
+            gap: 15px;
+            align-items: end;
+            margin-bottom: 10px;
+            padding: 15px;
+            border: 1px solid #4a5568;
+            border-radius: 6px;
+            background: #2d3748;
+        }
+
+        .component-row .form-group:nth-child(1) {
+            grid-column: 1 / 4;  /* Component name spans first 3 columns */
+        }
+
+        .component-row .form-group:nth-child(5) {
+            grid-column: 4;
+            grid-row: 1 / 3;  /* Months spans both rows */
+        }
+
+        .months-selector {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px 14px;
+            padding: 6px 8px;
+            border: 1px solid #4a5568;
+            border-radius: 4px;
+            background: #374151;
+        }
+
+        .month-checkbox {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 11px;
+            color: #e2e8f0;
+            white-space: nowrap;
+            cursor: pointer;
+        }
+
+        .month-checkbox input {
+            margin: 0;
+            cursor: pointer;
+        }
+
+        .month-checkbox label {
+            color: #e2e8f0;
+            font-size: 10px;
+            cursor: pointer;
+        }
+
+@media (max-width: 1024px) {
+            .admin-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .component-row {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Tariffs Administration</h1>
+            <p>Configure energy tariff parameters and pricing structures</p>
+        </div>
+
+        <div class="back-link">
+            <a href="admin-dashboard.html">← Back to Admin Dashboard</a>
+        </div>
+
+        <div class="user-info-badge">
+            <span class="tier" id="userTier"></span>
+            <span class="client" id="userClient"></span>
+            <button onclick="logout()" class="btn btn-secondary btn-small" style="margin-left: 15px;">Logout</button>
+        </div>
+
+        <div id="alertContainer"></div>
+
+        <div id="mainContent" style="display: none;">
+
+            <div class="card">
+                <div class="d-flex justify-between align-center mb-4">
+                    <h2 style="color: #f8fafc; margin: 0;">Energy Tariffs</h2>
+                    <a href="utilities-admin.html" class="btn btn-secondary btn-small">Manage Utilities →</a>
+                </div>
+
+                <!-- Utility + Rate Class selectors -->
+                <div class="selector-bar">
+                    <div class="form-group">
+                        <label>Utility</label>
+                        <select id="utilitySelect" onchange="onUtilityChange()">
+                            <option value="">— select utility —</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Rate Class</label>
+                        <select id="rateClassSelect" onchange="onRateClassChange()" disabled>
+                            <option value="">— select rate class —</option>
+                        </select>
+                    </div>
+                    <div class="selector-actions">
+                        <button class="btn btn-primary" id="addRateClassBtn" onclick="addRateClass()" disabled>+ Add Rate Class</button>
+                        <button class="btn btn-danger btn-small" id="deleteRateClassBtn" onclick="deleteCurrentTariff()" style="display:none;">Delete Rate Class</button>
+                    </div>
+                </div>
+
+                <!-- Editor -->
+                <div id="tariffEditor" class="tariff-editor">
+                    <div class="editor-content">
+                        <p style="text-align: center; color: #9ca3af; padding: 50px;">
+                            Select a utility and rate class above to edit its configuration.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="accessDenied" class="access-denied" style="display: none;">
+            <h2>⚠️ Access Denied</h2>
+            <p>You do not have permission to access the Solutions Administration page.</p>
+            <p>This page is only available to Super Admins.</p>
+            <p><a href="/">Return to Main Application</a></p>
+        </div>
+
+    </div>
+
+    <script>
+        let tariffsConfig = [];
+        let utilitiesData = {};   // utilities.json registry
+        let solutionNames = [];
+        let currentTariff = null;
+        let hasUnsavedChanges = false;
+        let componentCounter = 0;
+        let transitionCounter = 0;
+
+        async function init() {
+            const hasAccess = await initAuthenticatedPage(['superadmin'], false);
+            if (!hasAccess) return;
+
+            try {
+                await Promise.all([loadTariffs(), loadUtilitiesConfig(), loadSolutionNames()]);
+                populateUtilityDropdown();
+                document.getElementById('mainContent').style.display = 'block';
+                const _p = new URLSearchParams(window.location.search);
+                const _pu = _p.get('utility'), _prc = _p.get('rate_class');
+                if (_pu) {
+                    document.getElementById('utilitySelect').value = _pu;
+                    onUtilityChange();
+                    if (_prc) {
+                        document.getElementById('rateClassSelect').value = _prc;
+                        onRateClassChange();
+                    }
+                }
+            } catch (error) {
+                console.error('Failed to initialize:', error);
+                showError('Failed to load tariffs data');
+            }
+        }
+
+        async function loadTariffs() {
+            const response = await authenticatedFetch(`${authState.API_BASE}/api/tariffs`);
+            if (!response.ok) throw new Error('Failed to load tariffs');
+            tariffsConfig = await response.json();
+        }
+
+        async function loadSolutionNames() {
+            try {
+                const resp = await authenticatedFetch(`${authState.API_BASE}/api/solutions`);
+                if (resp.ok) {
+                    const data = await resp.json();
+                    solutionNames = Object.keys(data || {});
+                }
+            } catch (e) { /* non-fatal */ }
+        }
+
+        async function loadUtilitiesConfig() {
+            try {
+                const resp = await authenticatedFetch(`${authState.API_BASE}/api/utilities-config`);
+                if (resp.ok) utilitiesData = await resp.json();
+            } catch (e) {
+                console.warn('Could not load utilities config:', e);
+            }
+        }
+
+        // Build the utility dropdown from utilities.json + any tariff utilities not yet registered
+        function populateUtilityDropdown() {
+            const sel = document.getElementById('utilitySelect');
+            const prevValue = sel.value;
+
+            // Registered utilities (sorted)
+            const registered = Object.keys(utilitiesData).sort();
+            // Utilities in tariffs but not registered
+            const tariffUtils = [...new Set(tariffsConfig.map(t => t.utility))].sort();
+            const unregistered = tariffUtils.filter(u => !utilitiesData[u]);
+
+            sel.innerHTML = '<option value="">— select utility —</option>';
+
+            if (registered.length > 0) {
+                const grp = document.createElement('optgroup');
+                grp.label = 'Registered Utilities';
+                registered.forEach(u => {
+                    const opt = document.createElement('option');
+                    opt.value = u;
+                    opt.textContent = u;
+                    grp.appendChild(opt);
+                });
+                sel.appendChild(grp);
+            }
+
+            if (unregistered.length > 0) {
+                const grp = document.createElement('optgroup');
+                grp.label = 'In Tariff Library (not yet registered)';
+                unregistered.forEach(u => {
+                    const opt = document.createElement('option');
+                    opt.value = u;
+                    opt.textContent = u;
+                    grp.appendChild(opt);
+                });
+                sel.appendChild(grp);
+            }
+
+            // Restore previous selection if possible
+            if (prevValue) sel.value = prevValue;
+            onUtilityChange();
+        }
+
+        function onUtilityChange() {
+            const utility = document.getElementById('utilitySelect').value;
+            const rcSel = document.getElementById('rateClassSelect');
+            const addBtn = document.getElementById('addRateClassBtn');
+
+            rcSel.innerHTML = '<option value="">— select rate class —</option>';
+            rcSel.disabled = !utility;
+            addBtn.disabled = !utility;
+
+            if (!utility) {
+                currentTariff = null;
+                clearEditor();
+                return;
+            }
+
+            const rates = tariffsConfig
+                .filter(t => t.utility === utility)
+                .map(t => t.rate_class)
+                .sort();
+
+            rates.forEach(rc => {
+                const opt = document.createElement('option');
+                opt.value = rc;
+                opt.textContent = rc;
+                rcSel.appendChild(opt);
+            });
+
+            // Auto-select if only one rate class
+            if (rates.length === 1) {
+                rcSel.value = rates[0];
+                onRateClassChange();
+            } else {
+                currentTariff = null;
+                clearEditor();
+            }
+        }
+
+        function onRateClassChange() {
+            const utility = document.getElementById('utilitySelect').value;
+            const rateClass = document.getElementById('rateClassSelect').value;
+            const deleteBtn = document.getElementById('deleteRateClassBtn');
+
+            if (!utility || !rateClass) {
+                currentTariff = null;
+                deleteBtn.style.display = 'none';
+                clearEditor();
+                return;
+            }
+
+            const tariff = tariffsConfig.find(t => t.utility === utility && t.rate_class === rateClass);
+            if (tariff) {
+                currentTariff = tariff;
+                deleteBtn.style.display = '';
+                renderTariffEditor(tariff);
+            }
+        }
+
+        function clearEditor() {
+            document.getElementById('deleteRateClassBtn').style.display = 'none';
+            document.getElementById('tariffEditor').innerHTML = `
+                <div class="editor-content">
+                    <p style="text-align: center; color: #9ca3af; padding: 50px;">
+                        Select a utility and rate class above to edit its configuration.
+                    </p>
+                </div>`;
+        }
+
+        function addRateClass() {
+            const utility = document.getElementById('utilitySelect').value;
+            if (!utility) return;
+
+            const rateClass = prompt(`Enter new rate class name for ${utility}:`);
+            if (!rateClass) return;
+
+            if (rateClass.includes('/')) {
+                showError('Rate class name cannot contain a slash (/). Please use a different character such as a dash (-).');
+                return;
+            }
+
+            if (tariffsConfig.some(t => t.utility === utility && t.rate_class === rateClass)) {
+                showError('That rate class already exists for this utility.');
+                return;
+            }
+
+            createNewTariff(utility, rateClass);
+        }
+
+        // Select tariff for editing (called from duplicate flow)
+        function selectTariff(tariff) {
+            if (hasUnsavedChanges && !confirm('You have unsaved changes to this tariff. Discard them?')) {
+                return;
+            }
+            hasUnsavedChanges = false;
+
+            document.getElementById('utilitySelect').value = tariff.utility;
+            onUtilityChange();
+            document.getElementById('rateClassSelect').value = tariff.rate_class;
+            onRateClassChange();
+        }
+
+        // Render the tariff editor
+        function renderTariffEditor(tariff) {
+            const editor = document.getElementById('tariffEditor');
+            transitionCounter = (tariff.rate_transitions || []).length;
+
+            const html = `
+                <div class="editor-content">
+                    <div class="section-header">
+                        <span>${tariff.utility} - ${tariff.rate_class}</span>
+                        <div style="display:flex;gap:8px;">
+                            <button class="btn btn-secondary btn-small" onclick="copyTariffJson()" id="copyJsonBtn">Copy JSON for AI</button><span title="Copies current form state, including unsaved edits" style="color:#9ca3af;cursor:help;margin-left:4px;">ℹ</span>
+                            <button class="btn btn-secondary btn-small" onclick="duplicateTariff('${tariff.utility}', '${tariff.rate_class}')">Duplicate</button>
+                        </div>
+                    </div>
+
+                    <!-- Basic Information -->
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Utility</label>
+                            <input type="text" id="tariffUtility" value="${tariff.utility}" onchange="markUnsaved()">
+                        </div>
+                        <div class="form-group">
+                            <label>Rate Class</label>
+                            <input type="text" id="tariffRateClass" value="${tariff.rate_class}" onchange="markUnsaved()">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Effective Date <span style="color:#ef4444;">*</span></label>
+                            <input type="date" id="tariffEffectiveDate" value="${tariff.effective_date || ''}" onchange="markUnsaved()">
+                        </div>
+                        <div class="form-group">
+                            <label>Voltage Level</label>
+                            <select id="tariffVoltage" onchange="markUnsaved()">
+                                <option value="">-- Select --</option>
+                                <option value="Secondary" ${tariff.voltage === 'Secondary' ? 'selected' : ''}>Secondary</option>
+                                <option value="Primary" ${tariff.voltage === 'Primary' ? 'selected' : ''}>Primary</option>
+                                <option value="Primary/Secondary" ${tariff.voltage === 'Primary/Secondary' ? 'selected' : ''}>Primary/Secondary</option>
+                                <option value="Transmission" ${tariff.voltage === 'Transmission' ? 'selected' : ''}>Transmission</option>
+                                <option value="Not Sure" ${tariff.voltage === 'Not Sure' ? 'selected' : ''}>Not Sure</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Segment</label>
+                            <select id="tariffSegment" onchange="toggleCustomerClassField(); markUnsaved()">
+                                <option value="">-- Select --</option>
+                                <option value="business" ${tariff.segment === 'business' ? 'selected' : ''}>Business</option>
+                                <option value="residential" ${tariff.segment === 'residential' ? 'selected' : ''}>Residential</option>
+                            </select>
+                        </div>
+                        <div class="form-group" style="justify-content:flex-end;padding-bottom:6px;">
+                            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;margin:0;">
+                                <input type="checkbox" id="tariffNonDemand"
+                                       style="width:auto;padding:0;margin:0;"
+                                       ${tariff.non_demand_rate_class ? 'checked' : ''}
+                                       onchange="markUnsaved()">
+                                <span>Business non-demand rate class</span>
+                            </label>
+                        </div>
+                        <div class="form-group" id="liEligibleGroup" style="justify-content:flex-end;padding-bottom:6px;${tariff.segment === 'residential' ? '' : 'display:none;'}">
+                            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;margin:0;">
+                                <input type="checkbox" id="tariffLiEligible"
+                                       style="width:auto;padding:0;margin:0;"
+                                       ${(tariff.li_eligible || tariff.customer_class === 'low_income') ? 'checked' : ''}
+                                       onchange="toggleLiSection(); markUnsaved()">
+                                <span>Low-income eligible <small style="color:#9ca3af;">(rate class qualifies for LI discounts)</small></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Rate Transitions <span style="font-size:0.8em;color:#9ca3af;">(pair each solution with the standard rate class it replaces)</span></label>
+                        <div id="transitionsContainer">
+                            ${(tariff.rate_transitions || []).length === 0
+                                ? '<p style="color:#9ca3af;font-size:0.85em;margin:4px 0;">No transitions defined.</p>'
+                                : (tariff.rate_transitions || []).map((pair, i) => renderTransitionRow(pair, i, tariff.utility, tariff.rate_class)).join('')}
+                        </div>
+                        <button class="btn btn-secondary btn-small" style="margin-top:8px;" onclick="addTransitionRow()">+ Add Pair</button>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Notes</label>
+                        <textarea id="tariffNotes" rows="3" placeholder="Add notes about this tariff configuration..."
+                                  onchange="markUnsaved()">${tariff.notes || ''}</textarea>
+                    </div>
+
+                    <!-- LI Discount Tiers (residential + li_eligible only) -->
+                    <div id="liDiscountSection" style="${(tariff.segment === 'residential' && (tariff.li_eligible || tariff.customer_class === 'low_income')) ? '' : 'display:none;'}">
+                        <h3 style="margin: 24px 0 8px 0; color: #f8fafc;">LI Discount Tiers</h3>
+                        <p style="color:#9ca3af;font-size:13px;margin-bottom:12px;">
+                            Bill discount tiers for income-qualified customers (e.g. LIHEAP, Connecticut ESAP, MassEnergy Lift).
+                            Each tier shows in a dropdown when the customer answers "Yes" to the income assistance question.
+                        </p>
+                        <div id="liTiersContainer">
+                            ${renderLiTiers(tariff.li_discount_tiers || [])}
+                        </div>
+                        <button class="btn btn-secondary btn-small" onclick="addLiTier()" style="margin-top:8px;">+ Add Tier</button>
+                    </div>
+
+                    <!-- Components Configuration -->
+                    <h3 style="margin: 30px 0 15px 0; color: #f8fafc;">Tariff Components</h3>
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                        <h4 style="color: #f8fafc;">Rate Components</h4>
+                        <button class="btn btn-secondary btn-small" onclick="addComponent()">Add Component</button>
+                    </div>
+                    <div id="componentsContainer">
+                        ${renderComponents(tariff)}
+                    </div>
+
+                    <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #4a5568;">
+                        <button class="btn btn-success" onclick="updateTariffs()" id="updateBtn">
+                            <span id="updateText">Update Tariffs</span>
+                            <span id="updateLoader" class="loading d-none"></span>
+                        </button>
+                        <button class="btn btn-secondary" onclick="resetTariff()" style="margin-left: 10px;">Reset Changes</button>
+                    </div>
+                </div>
+            `;
+
+            editor.innerHTML = html;
+        }
+
+        // Render components section
+        function renderComponents(tariff) {
+            componentCounter = 0;
+            let html = '';
+            let allComponents = [];
+
+            // Handle the delivery structure with three component arrays
+            if (tariff.delivery) {
+                allComponents = [
+                    ...(tariff.delivery.demand_components || []),
+                    ...(tariff.delivery.energy_components || []),
+                    ...(tariff.delivery.fixed_components || [])
+                ];
+            }
+
+            allComponents.forEach(component => {
+                html += renderComponentItem(component, componentCounter++);
+            });
+
+            if (allComponents.length === 0) {
+                html = '<p style="color: #9ca3af; font-style: italic;">No components added yet. Click "Add Component" to start.</p>';
+            }
+
+            return html;
+        }
+
+        // Render individual component item
+        function renderComponentItem(component, index) {
+            const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+            // Resolve existing tier state — handle legacy threshold_tiers migration
+            let existingTiers = [];
+            let effectiveTierType = component.tier_type || '';
+            let effectiveTierBasis = component.tier_basis || '';
+
+            if (component.tiers && component.tiers.length > 0) {
+                existingTiers = component.tiers;
+                if (!effectiveTierType) effectiveTierType = 'block';
+                if (!effectiveTierBasis) effectiveTierBasis = (component.basis === 'kWh') ? 'kWh' : 'kW';
+            } else if (component.threshold_tiers && component.threshold_tiers.length > 0) {
+                // Migrate: threshold_tiers uses 'max', unified uses 'up_to'
+                existingTiers = component.threshold_tiers.map(t => ({ up_to: t.max, rate: t.rate }));
+                effectiveTierType = 'threshold';
+                effectiveTierBasis = component.tier_basis || 'kW';
+            }
+
+            const initialMode = existingTiers.length > 0 ? 'tiered' : 'single';
+            const isKw = component.basis === 'kW';
+
+            let monthsHtml = '';
+            for (let i = 1; i <= 12; i++) {
+                const checked = component.applies_months?.includes(i) ? 'checked' : '';
+                monthsHtml += `
+                    <div class="month-checkbox">
+                        <input type="checkbox" id="comp-${index}-month-${i}" value="${i}" ${checked} onchange="markUnsaved()">
+                        <label for="comp-${index}-month-${i}">${monthNames[i-1]}</label>
+                    </div>
+                `;
+            }
+
+            return `
+                <div class="component-item" id="component-${index}">
+                    <!-- Line 1: Name + Delivery/Supply + Remove -->
+                    <div style="display:flex; gap:10px; align-items:flex-end; margin-bottom:10px;">
+                        <div class="form-group" style="flex:1; margin:0;">
+                            <label>Component Name <span style="color:#ef4444;">*</span></label>
+                            <input type="text" name="component_name" value="${component.name || ''}"
+                                   placeholder="e.g., Summer Demand" onchange="markUnsaved()">
+                        </div>
+                        <div style="display:flex;gap:12px;padding-bottom:6px;flex-shrink:0;">
+                            <label style="display:flex;align-items:center;gap:4px;cursor:pointer;font-size:13px;color:#e2e8f0;">
+                                <input type="radio" name="component_section_${index}" value="delivery" ${(component.section || 'delivery') === 'delivery' ? 'checked' : ''} onchange="markUnsaved()"> Delivery
+                            </label>
+                            <label style="display:flex;align-items:center;gap:4px;cursor:pointer;font-size:13px;color:#e2e8f0;">
+                                <input type="radio" name="component_section_${index}" value="supply" ${component.section === 'supply' ? 'checked' : ''} onchange="markUnsaved()"> Supply
+                            </label>
+                        </div>
+                        <button class="btn btn-danger btn-small" style="flex-shrink:0;" onclick="removeComponent(${index})">Remove</button>
+                    </div>
+
+                    <!-- Rate Mode toggle -->
+                    <div style="display:flex;gap:20px;margin-bottom:8px;align-items:center;">
+                        <span style="font-size:11px;color:#718096;font-weight:600;text-transform:uppercase;letter-spacing:.04em;">Rate Type</span>
+                        <label style="display:flex;align-items:center;gap:5px;cursor:pointer;font-size:13px;color:#e2e8f0;">
+                            <input type="radio" name="rate_mode_${index}" value="single"
+                                   ${initialMode === 'single' ? 'checked' : ''}
+                                   onchange="toggleRateMode(${index}, 'single')"> Single Rate
+                        </label>
+                        <label style="display:flex;align-items:center;gap:5px;cursor:pointer;font-size:13px;color:#e2e8f0;">
+                            <input type="radio" name="rate_mode_${index}" value="tiered"
+                                   ${initialMode === 'tiered' ? 'checked' : ''}
+                                   onchange="toggleRateMode(${index}, 'tiered')"> Tiered Rates
+                        </label>
+                    </div>
+
+                    <!-- Line 2: Rate, Basis, Peak Method, + tier controls -->
+                    <div style="display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap; margin-bottom:8px; padding:10px 12px; background:#2d3748; border-radius:5px; border:1px solid #4a5568;">
+                        <div class="form-group" id="flatRateGroup-${index}" style="width:100px; margin:0; ${initialMode === 'tiered' ? 'display:none;' : ''}">
+                            <label>Rate <span style="color:#ef4444;">*</span></label>
+                            <input type="number" name="component_rate" value="${component.rate !== undefined && component.rate !== null && component.rate !== '' ? component.rate : ''}"
+                                   step="any" placeholder="0" onchange="markUnsaved()">
+                        </div>
+                        <div class="form-group" id="basisGroup-${index}" style="width:80px; margin:0; ${initialMode === 'tiered' ? 'display:none;' : ''}">
+                            <label>Basis <span style="color:#ef4444;">*</span></label>
+                            <select name="component_basis" onchange="markUnsaved(); updatePeakMethodVisibility(this)">
+                                <option value="">...</option>
+                                <option value="kW" ${component.basis === 'kW' ? 'selected' : ''}>kW</option>
+                                <option value="kWh" ${component.basis === 'kWh' ? 'selected' : ''}>kWh</option>
+                                <option value="fixed" ${component.basis === 'fixed' ? 'selected' : ''}>Fixed</option>
+                            </select>
+                        </div>
+                        <div class="form-group" id="peakMethodGroup-${index}" style="width:210px; margin:0; ${initialMode === 'tiered' ? 'display:none;' : (!isKw ? 'opacity:0.35;pointer-events:none;' : '')}">
+                            <label>Peak Method <span data-req style="color:#ef4444; display:${isKw ? 'inline' : 'none'};">*</span></label>
+                            <select name="component_peak_method" onchange="markUnsaved()" ${!isKw ? 'disabled' : ''}>
+                                <option value="">Select...</option>
+                                <option value="NCP" ${component.peak_method === 'NCP' ? 'selected' : ''}>NCP - Non-coincident peak</option>
+                                <option value="CP" ${component.peak_method === 'CP' ? 'selected' : ''}>CP - Coincident peak</option>
+                                <option value="RPLC" ${component.peak_method === 'RPLC' ? 'selected' : ''}>RPLC - Residential PLC</option>
+                            </select>
+                        </div>
+                        <!-- Tier controls — visible only in Tiered Rates mode -->
+                        <div id="tierControlsGroup-${index}" style="display:${initialMode === 'tiered' ? 'flex' : 'none'};gap:10px;align-items:flex-end;">
+                            <div class="form-group" style="width:90px; margin:0;">
+                                <label>Tier Basis</label>
+                                <select name="tier_basis" onchange="markUnsaved()">
+                                    <option value="">—</option>
+                                    <option value="kW" ${effectiveTierBasis === 'kW' ? 'selected' : ''}>kW</option>
+                                    <option value="kWh" ${effectiveTierBasis === 'kWh' ? 'selected' : ''}>kWh</option>
+                                </select>
+                            </div>
+                            <div class="form-group" style="width:160px; margin:0;">
+                                <label>Tier Type <span class="tip">ℹ︎<span class="tip-text"><strong>Threshold (flat select):</strong> The value falls into a tier and that tier's rate applies flat — e.g. kW &lt; 5,000 → $1,000 charge; ≥ 5,000 → $2,000 charge.<br><br><strong>Block (cumulative):</strong> Usage is billed in stacked blocks at different rates — e.g. first 500 kWh at $0.10, next 500 at $0.12, remainder at $0.15.</span></span></label>
+                                <select name="tier_type" onchange="markUnsaved()">
+                                    <option value="">—</option>
+                                    <option value="threshold" ${effectiveTierType === 'threshold' ? 'selected' : ''}>Threshold (flat select)</option>
+                                    <option value="block" ${effectiveTierType === 'block' ? 'selected' : ''}>Block (cumulative)</option>
+                                </select>
+                            </div>
+                            <div style="padding-bottom:2px; flex-shrink:0;">
+                                <button type="button" class="btn btn-secondary btn-small" onclick="addTier(${index})">+ Add Tier</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tier rows — visible only in Tiered Rates mode -->
+                    <div id="tierRows-${index}" style="${initialMode === 'single' ? 'display:none;' : ''}">
+                        ${renderTierRows(existingTiers, index)}
+                    </div>
+
+                    <!-- Applicable Months -->
+                    <div class="form-group" style="margin-top:8px;">
+                        <label>Applicable Months</label>
+                        <div class="months-selector">
+                            ${monthsHtml}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Show/hide and enable/disable Peak Method group based on Basis selection
+        function updatePeakMethodVisibility(basisSelect) {
+            const componentItem = basisSelect.closest('.component-item');
+            if (!componentItem) return;
+            const idMatch = componentItem.id.match(/component-(\d+)/);
+            if (!idMatch) return;
+            const index = idMatch[1];
+
+            const peakGroup = document.getElementById(`peakMethodGroup-${index}`);
+            const peakSelect = peakGroup?.querySelector('select[name="component_peak_method"]');
+            const requiredSpan = peakGroup?.querySelector('[data-req]');
+            const isKw = basisSelect.value === 'kW';
+
+            if (peakGroup) {
+                peakGroup.style.opacity = isKw ? '' : '0.35';
+                peakGroup.style.pointerEvents = isKw ? '' : 'none';
+            }
+            if (peakSelect) {
+                peakSelect.disabled = !isKw;
+                if (!isKw) peakSelect.value = '';
+            }
+            if (requiredSpan) requiredSpan.style.display = isKw ? 'inline' : 'none';
+        }
+
+        // Toggle between Single Rate and Tiered Rates mode for a component
+        function toggleRateMode(index, mode) {
+            const flatRateGroup     = document.getElementById(`flatRateGroup-${index}`);
+            const basisGroup        = document.getElementById(`basisGroup-${index}`);
+            const peakMethodGroup   = document.getElementById(`peakMethodGroup-${index}`);
+            const tierControlsGroup = document.getElementById(`tierControlsGroup-${index}`);
+            const tierRows          = document.getElementById(`tierRows-${index}`);
+            const isTiered = (mode === 'tiered');
+            if (flatRateGroup)      flatRateGroup.style.display      = isTiered ? 'none' : '';
+            if (basisGroup)         basisGroup.style.display         = isTiered ? 'none' : '';
+            if (peakMethodGroup)    peakMethodGroup.style.display    = isTiered ? 'none' : '';
+            if (tierControlsGroup)  tierControlsGroup.style.display  = isTiered ? 'flex' : 'none';
+            if (tierRows)           tierRows.style.display           = isTiered ? '' : 'none';
+            markUnsaved();
+        }
+
+        // Add new component
+        function addComponent() {
+            const container = document.getElementById('componentsContainer');
+
+            // Clear the "no components" placeholder if present
+            if (container.querySelector('p')) {
+                container.innerHTML = '';
+            }
+
+            const newComponent = {
+                name: '',
+                rate: '',
+                basis: '',
+                applies_months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+                peak_method: '',
+                section: 'delivery'
+            };
+
+            // Parse into a real element and append — avoids innerHTML += which destroys
+            // existing DOM nodes and wipes user-typed values in other components
+            const tmp = document.createElement('div');
+            tmp.innerHTML = renderComponentItem(newComponent, componentCounter++);
+            container.appendChild(tmp.firstElementChild);
+            markUnsaved();
+        }
+
+        // Remove component
+        function removeComponent(index) {
+            const component = document.getElementById(`component-${index}`);
+            if (!component) return;
+            const name = component.querySelector('input[name="component_name"]')?.value.trim();
+            if (!confirm(`Remove component${name ? ` "${name}"` : ''}? This cannot be undone.`)) return;
+            component.remove();
+            markUnsaved();
+        }
+
+        function renderTransitionRow(pair, index, utility, currentRateClass) {
+            const otherRateClasses = tariffsConfig
+                .filter(t => t.utility === utility && t.rate_class !== currentRateClass)
+                .map(t => t.rate_class)
+                .filter((rc, i, a) => a.indexOf(rc) === i)
+                .sort();
+            return `
+                <div class="component-item" id="transition-${index}" style="display:flex;gap:10px;align-items:flex-end;padding:10px;margin-bottom:8px;">
+                    <div class="form-group" style="flex:1;margin:0;">
+                        <label>Solution <span style="color:#ef4444;">*</span></label>
+                        <select name="transition_solution" onchange="markUnsaved()">
+                            <option value="">-- Select solution --</option>
+                            ${solutionNames.map(s => `<option value="${s}" ${pair.solution === s ? 'selected' : ''}>${s}</option>`).join('')}
+                        </select>
+                    </div>
+                    <div class="form-group" style="flex:1;margin:0;">
+                        <label>From Rate Class <span style="color:#ef4444;">*</span></label>
+                        <select name="transition_from" onchange="markUnsaved()">
+                            <option value="">-- Select rate class --</option>
+                            ${otherRateClasses.map(rc => `<option value="${rc}" ${pair.from_rate_class === rc ? 'selected' : ''}>${rc}</option>`).join('')}
+                        </select>
+                    </div>
+                    <div style="padding-bottom:4px;">
+                        <button class="btn btn-danger btn-small" onclick="removeTransitionRow(${index})">Remove</button>
+                    </div>
+                </div>`;
+        }
+
+        function addTransitionRow() {
+            const utility = document.getElementById('tariffUtility')?.value || '';
+            const currentRateClass = document.getElementById('tariffRateClass')?.value || '';
+            const container = document.getElementById('transitionsContainer');
+            if (container.querySelector('p')) container.innerHTML = '';
+            const tmp = document.createElement('div');
+            tmp.innerHTML = renderTransitionRow({solution: '', from_rate_class: ''}, transitionCounter++, utility, currentRateClass);
+            container.appendChild(tmp.firstElementChild);
+            markUnsaved();
+        }
+
+        function removeTransitionRow(index) {
+            const row = document.getElementById(`transition-${index}`);
+            if (row) { row.remove(); markUnsaved(); }
+        }
+
+        // Mark form as having unsaved changes
+        function markUnsaved() {
+            hasUnsavedChanges = true;
+        }
+
+        // Render unified tier rows (used for all basis types)
+        function renderTierRows(tiers, compIndex) {
+            if (!tiers || tiers.length === 0) return '';
+            return tiers.map((t, i) => `
+                <div class="component-item" id="tier-${compIndex}-${i}" style="padding:8px 10px;margin-bottom:6px;display:flex;gap:10px;align-items:flex-end;">
+                    <div class="form-group" style="flex:1;min-width:120px;margin:0;">
+                        <label style="font-size:12px;">Up to (blank = remainder)</label>
+                        <input type="number" name="tier_up_to" value="${t.up_to != null ? t.up_to : ''}"
+                               placeholder="(blank = remainder)" step="any" min="0" onchange="markUnsaved()"
+                               style="font-size:13px;">
+                    </div>
+                    <div class="form-group" style="flex:1;min-width:100px;margin:0;">
+                        <label style="font-size:12px;">Rate <span style="color:#ef4444;">*</span></label>
+                        <input type="number" name="tier_rate" value="${t.rate != null ? t.rate : ''}" step="any"
+                               placeholder="0" onchange="markUnsaved()" style="font-size:13px;">
+                    </div>
+                    <div class="form-group" style="flex:0 0 auto;min-width:110px;margin:0;">
+                        <label style="font-size:12px;" title="Threshold tiers only: overrides component basis for this tier">Rate Basis</label>
+                        <select name="tier_rate_basis" onchange="markUnsaved()" style="font-size:13px;">
+                            <option value=""   ${!t.basis              ? 'selected' : ''}>(inherit)</option>
+                            <option value="fixed" ${t.basis==='fixed'  ? 'selected' : ''}>Fixed $</option>
+                            <option value="kWh"   ${t.basis==='kWh'    ? 'selected' : ''}>Per kWh</option>
+                            <option value="kW"    ${t.basis==='kW'     ? 'selected' : ''}>Per kW</option>
+                        </select>
+                    </div>
+                    <button type="button" class="btn btn-danger btn-small" style="margin-bottom:4px;"
+                            onclick="removeTier(${compIndex}, ${i})">✕</button>
+                </div>
+            `).join('');
+        }
+
+        // Add a new tier row; set sensible Tier Basis / Tier Type defaults on first add
+        function addTier(compIndex) {
+            const componentEl = document.getElementById(`component-${compIndex}`);
+            const basisSelect = componentEl.querySelector('select[name="component_basis"]');
+            const tierTypeSelect = componentEl.querySelector('select[name="tier_type"]');
+            const tierBasisSelect = componentEl.querySelector('select[name="tier_basis"]');
+
+            if (!tierBasisSelect.value) {
+                tierBasisSelect.value = (basisSelect.value === 'kWh') ? 'kWh' : 'kW';
+            }
+            if (!tierTypeSelect.value) {
+                tierTypeSelect.value = (basisSelect.value === 'kWh') ? 'block' : 'threshold';
+            }
+
+            const container = document.getElementById(`tierRows-${compIndex}`);
+            const existingCount = container.querySelectorAll(':scope > .component-item').length;
+            const tmp = document.createElement('div');
+            tmp.innerHTML = renderTierRows([{up_to: null, rate: ''}], compIndex)
+                .replace(`tier-${compIndex}-0`, `tier-${compIndex}-${existingCount}`);
+            container.appendChild(tmp.firstElementChild);
+            markUnsaved();
+        }
+
+        function removeTier(compIndex, tierIndex) {
+            const row = document.getElementById(`tier-${compIndex}-${tierIndex}`);
+            if (row) row.remove();
+            markUnsaved();
+        }
+
+        // Collect tariff data from form
+        function collectTariffData() {
+            const demandComponents = [];
+            const energyComponents = [];
+            const fixedComponents = [];
+            // Select only direct children of componentsContainer to avoid matching nested tier rows
+            const container = document.getElementById('componentsContainer');
+            const componentElements = container ? Array.from(container.children).filter(el => el.classList.contains('component-item')) : [];
+
+            componentElements.forEach((componentEl, idx) => {
+                const name = componentEl.querySelector('input[name="component_name"]')?.value.trim();
+                const rateInput = componentEl.querySelector('input[name="component_rate"]')?.value.trim();
+                const basis = componentEl.querySelector('select[name="component_basis"]')?.value;
+                const peakMethodSelect = componentEl.querySelector('select[name="component_peak_method"]');
+                const peakMethod = peakMethodSelect ? peakMethodSelect.value : null;
+
+                const idMatch = componentEl.id.match(/component-(\d+)/);
+                const compIdx = idMatch ? idMatch[1] : null;
+
+                // Collect unified tiers (all basis types)
+                let tiers = null;
+                let tierType = null;
+                let tierBasis = null;
+                const tierContainer = compIdx ? document.getElementById(`tierRows-${compIdx}`) : null;
+                const tierItems = tierContainer ? tierContainer.querySelectorAll(':scope > .component-item') : [];
+                if (tierItems.length > 0) {
+                    tiers = [];
+                    tierItems.forEach((row, ti) => {
+                        const upToVal = row.querySelector('input[name="tier_up_to"]')?.value.trim();
+                        const tierRateVal = row.querySelector('input[name="tier_rate"]')?.value.trim();
+                        if (!tierRateVal) throw new Error(`Component ${idx + 1} tier ${ti + 1}: Rate is required.`);
+                        const entry = { rate: parseFloat(tierRateVal) };
+                        if (upToVal !== '') entry.up_to = parseFloat(upToVal);
+                        const tierRateBasis = row.querySelector('select[name="tier_rate_basis"]')?.value;
+                        if (tierRateBasis) entry.basis = tierRateBasis;
+                        tiers.push(entry);
+                    });
+                    tierType = componentEl.querySelector('select[name="tier_type"]')?.value || null;
+                    tierBasis = componentEl.querySelector('select[name="tier_basis"]')?.value || null;
+                    if (!tierType) throw new Error(`Component ${idx + 1} "${name || idx + 1}": Tier Type is required when tiers are defined.`);
+                    if (!tierBasis) throw new Error(`Component ${idx + 1} "${name || idx + 1}": Tier Basis is required when tiers are defined.`);
+                }
+
+                const hasTiers = !!(tiers && tiers.length > 0);
+                const anyFilled = name || rateInput || basis;
+                if (!anyFilled) return;  // fully blank row — silently skip
+
+                const allFilled = name && (hasTiers || rateInput) && basis;
+                if (!allFilled) {
+                    const missing = [!name && 'Name', !hasTiers && !rateInput && 'Rate or Tiers', !basis && 'Basis'].filter(Boolean).join(', ');
+                    throw new Error(`Component ${idx + 1} is incomplete — missing: ${missing}.`);
+                }
+
+                // VALIDATION: Require peak_method when basis is kW
+                if (basis === 'kW' && !peakMethod) {
+                    throw new Error(`Component ${idx + 1} "${name}": Basis is kW but Peak Method is not selected.`);
+                }
+
+                const appliesMonths = [];
+                for (let i = 1; i <= 12; i++) {
+                    const checkbox = componentEl.querySelector(`input[type="checkbox"][value="${i}"]`);
+                    if (checkbox && checkbox.checked) {
+                        appliesMonths.push(i);
+                    }
+                }
+
+                const sectionRadio = componentEl.querySelector('input[name^="component_section_"]:checked');
+                const section = sectionRadio ? sectionRadio.value : 'delivery';
+
+                const component = {
+                    name,
+                    rate: hasTiers ? 0 : parseFloat(rateInput),
+                    basis,
+                    applies_months: appliesMonths,
+                    peak_method: peakMethod || null,
+                    section
+                };
+                if (hasTiers) {
+                    component.tiers = tiers;
+                    component.tier_type = tierType;
+                    component.tier_basis = tierBasis;
+                }
+
+                if (basis === 'kW') {
+                    demandComponents.push(component);
+                } else if (basis === 'kWh') {
+                    energyComponents.push(component);
+                } else if (basis === 'fixed') {
+                    fixedComponents.push(component);
+                }
+            });
+
+            const segment = document.getElementById('tariffSegment')?.value || null;
+            return {
+                utility: document.getElementById('tariffUtility')?.value || '',
+                rate_class: document.getElementById('tariffRateClass')?.value || '',
+                effective_date: document.getElementById('tariffEffectiveDate')?.value || null,
+                voltage: document.getElementById('tariffVoltage')?.value || null,
+                segment: segment || null,
+                non_demand_rate_class: document.getElementById('tariffNonDemand')?.checked || false,
+                li_eligible: segment === 'residential' ? (document.getElementById('tariffLiEligible')?.checked || false) : null,
+                rate_transitions: (() => {
+                    const rows = document.querySelectorAll('#transitionsContainer .component-item');
+                    const pairs = [];
+                    rows.forEach((row, idx) => {
+                        const solution = row.querySelector('select[name="transition_solution"]')?.value;
+                        const fromRc = row.querySelector('select[name="transition_from"]')?.value;
+                        if (!solution || !fromRc) {
+                            throw new Error(`Rate transition row ${idx + 1}: both Solution and From Rate Class are required.`);
+                        }
+                        pairs.push({ solution, from_rate_class: fromRc });
+                    });
+                    return pairs;
+                })(),
+                notes: document.getElementById('tariffNotes')?.value || null,
+                li_discount_tiers: segment === 'residential' ? collectLiTiers() : null,
+                delivery: {
+                    demand_components: demandComponents,
+                    energy_components: energyComponents,
+                    fixed_components: fixedComponents
+                }
+            };
+        }
+
+        // Show/hide LI eligible checkbox and LI Discount Tiers based on Segment + li_eligible
+        function toggleCustomerClassField() {
+            const segment = document.getElementById('tariffSegment')?.value;
+            const liEligibleGroup = document.getElementById('liEligibleGroup');
+            if (liEligibleGroup) liEligibleGroup.style.display = segment === 'residential' ? '' : 'none';
+            // When segment changes away from residential, also hide LI section
+            if (segment !== 'residential') {
+                const liSection = document.getElementById('liDiscountSection');
+                if (liSection) liSection.style.display = 'none';
+            } else {
+                toggleLiSection();
+            }
+        }
+
+        function toggleLiSection() {
+            const liEligible = document.getElementById('tariffLiEligible')?.checked;
+            const liSection = document.getElementById('liDiscountSection');
+            if (liSection) liSection.style.display = liEligible ? '' : 'none';
+        }
+
+        let liTierCounter = 0;
+
+        function renderLiTiers(tiers) {
+            if (!tiers || tiers.length === 0) return '<p style="color:#9ca3af;font-size:13px;font-style:italic;">No tiers yet. Click "+ Add Tier" to add one.</p>';
+            liTierCounter = tiers.length;
+            return tiers.map((t, i) => renderLiTierRow(t, i)).join('');
+        }
+
+        function renderLiTierRow(tier, index) {
+            const ao = tier.applies_to || 'total';
+            return `
+                <div class="component-item" id="li-tier-${index}" style="padding:12px;margin-bottom:8px;">
+                    <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;">
+                        <div class="form-group" style="flex:2;min-width:160px;">
+                            <label style="font-size:12px;">Label shown to customer</label>
+                            <input type="text" name="li_tier_label" value="${tier.label || ''}"
+                                   placeholder="e.g. Tier 1 (≤135% FPL)" onchange="markUnsaved()">
+                        </div>
+                        <div class="form-group" style="width:110px;">
+                            <label style="font-size:12px;">Discount %</label>
+                            <input type="number" name="li_tier_pct" value="${tier.discount_percent || ''}"
+                                   step="any" min="0" max="100" placeholder="e.g. 35" onchange="markUnsaved()">
+                        </div>
+                        <div class="form-group" style="width:150px;">
+                            <label style="font-size:12px;">Applies to</label>
+                            <select name="li_tier_applies_to" onchange="markUnsaved()">
+                                <option value="total" ${ao === 'total' ? 'selected' : ''}>Total bill</option>
+                                <option value="delivery_only" ${ao === 'delivery_only' ? 'selected' : ''}>Delivery only</option>
+                                <option value="supply_only" ${ao === 'supply_only' ? 'selected' : ''}>Supply only</option>
+                            </select>
+                        </div>
+                        <button class="btn btn-danger btn-small" onclick="removeLiTier(${index})" style="margin-bottom:4px;">Remove</button>
+                    </div>
+                </div>`;
+        }
+
+        function addLiTier() {
+            const container = document.getElementById('liTiersContainer');
+            const placeholder = container.querySelector('p');
+            if (placeholder) container.innerHTML = '';
+            const tmp = document.createElement('div');
+            tmp.innerHTML = renderLiTierRow({ label: '', discount_percent: '', applies_to: 'total' }, liTierCounter++);
+            container.appendChild(tmp.firstElementChild);
+            markUnsaved();
+        }
+
+        function removeLiTier(index) {
+            const el = document.getElementById(`li-tier-${index}`);
+            if (el) { el.remove(); markUnsaved(); }
+        }
+
+        function collectLiTiers() {
+            const tiers = [];
+            document.querySelectorAll('#liTiersContainer .component-item').forEach((row, idx) => {
+                const label = row.querySelector('input[name="li_tier_label"]')?.value.trim();
+                const pctRaw = row.querySelector('input[name="li_tier_pct"]')?.value.trim();
+                const pct = parseFloat(pctRaw);
+                const applies_to = row.querySelector('select[name="li_tier_applies_to"]')?.value || 'total';
+                if (!label && !pctRaw) return; // fully blank — skip silently
+                if (!label) throw new Error(`LI Discount Tier ${idx + 1} is missing a label.`);
+                if (!pctRaw || isNaN(pct)) throw new Error(`LI Discount Tier ${idx + 1} "${label}" is missing a Discount %.`);
+                tiers.push({ label, discount_percent: pct, applies_to });
+            });
+            return tiers.length ? tiers : null;
+        }
+
+        // Update tariffs
+        async function updateTariffs() {
+            if (!currentTariff) {
+                showError('No tariff selected for update');
+                return;
+            }
+
+            let formData;
+            try {
+                formData = collectTariffData();
+            } catch (error) {
+                showError(error.message);
+                return;
+            }
+
+            if (!formData.utility || !formData.rate_class) {
+                showError('Utility and Rate Class are required');
+                return;
+            }
+
+            if (!formData.effective_date) {
+                showError('Effective Date is required');
+                return;
+            }
+
+            // For DEBUG-- console.log('Sending data:', JSON.stringify(formData, null, 2));
+
+            document.getElementById('updateText').textContent = 'Updating...';
+            document.getElementById('updateLoader').classList.remove('d-none');
+
+            try {
+                let response;
+
+                if (currentTariff._isNew) {
+                    // Create new tariff with POST
+                    response = await authenticatedFetch(`${authState.API_BASE}/api/tariffs`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(formData)
+                    });
+                } else {
+                    // Update existing tariff with PUT
+                    const url = `${authState.API_BASE}/api/tariffs/${encodeURIComponent(currentTariff.utility)}/${encodeURIComponent(currentTariff.rate_class)}`;
+
+                    const updateData = {
+                        effective_date: formData.effective_date,
+                        voltage: formData.voltage,
+                        segment: formData.segment,
+                        li_eligible: formData.li_eligible,
+                        non_demand_rate_class: formData.non_demand_rate_class,
+                        notes: formData.notes,
+                        li_discount_tiers: formData.li_discount_tiers,
+                        rate_transitions: formData.rate_transitions,
+                        delivery: formData.delivery
+                    };
+
+                    response = await authenticatedFetch(url, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(updateData)
+                    });
+                }
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    console.error('API Error Response:', JSON.stringify(errorData, null, 2));
+                    throw new Error(JSON.stringify(errorData, null, 2) || `HTTP ${response.status}: Failed to save tariff`);
+                }
+
+                // Mark as no longer new after successful save
+                const wasNew = currentTariff._isNew;
+                if (currentTariff._isNew) {
+                    currentTariff._isNew = false;
+                }
+
+                hasUnsavedChanges = false;
+                showSuccess(wasNew ? 'New tariff created successfully' : 'Tariff updated successfully');
+
+                await loadTariffs();
+
+                // Re-populate dropdowns preserving the current utility/rate-class selection
+                const selUtility = formData.utility;
+                const selRateClass = formData.rate_class;
+                populateUtilityDropdown();
+                document.getElementById('utilitySelect').value = selUtility;
+                onUtilityChange();
+                document.getElementById('rateClassSelect').value = selRateClass;
+                onRateClassChange();
+
+            } catch (error) {
+                console.error('Save tariff error:', error);
+                showError(`Failed to save tariff: ${error.message}`);
+            } finally {
+                document.getElementById('updateText').textContent = 'Update Tariffs';
+                document.getElementById('updateLoader').classList.add('d-none');
+            }
+        }
+
+        // Shared function to create a new blank tariff and open it in the editor
+        function createNewTariff(utility, rateClass) {
+            const newTariff = {
+                utility,
+                rate_class: rateClass,
+                effective_date: null,
+                voltage: null,
+                segment: null,
+                li_eligible: null,
+                notes: null,
+                delivery: {
+                    demand_components: [],
+                    energy_components: [],
+                    fixed_components: []
+                },
+                _isNew: true
+            };
+
+            tariffsConfig.push(newTariff);
+
+            // Update dropdowns to reflect the new rate class
+            const rcSel = document.getElementById('rateClassSelect');
+            const opt = document.createElement('option');
+            opt.value = rateClass;
+            opt.textContent = rateClass;
+            rcSel.appendChild(opt);
+            rcSel.value = rateClass;
+            rcSel.disabled = false;
+
+            currentTariff = newTariff;
+            document.getElementById('deleteRateClassBtn').style.display = 'none';
+            renderTariffEditor(newTariff);
+            markUnsaved();
+        }
+
+        // Delete the currently displayed tariff (rate class)
+        async function deleteCurrentTariff() {
+            if (!currentTariff || currentTariff._isNew) return;
+
+            const { utility, rate_class } = currentTariff;
+            if (!confirm(`Delete "${utility} - ${rate_class}"? This cannot be undone.`)) return;
+
+            try {
+                const resp = await authenticatedFetch(
+                    `${authState.API_BASE}/api/tariffs/${encodeURIComponent(utility)}/${encodeURIComponent(rate_class)}`,
+                    { method: 'DELETE' }
+                );
+                if (!resp.ok) {
+                    const err = await resp.json();
+                    throw new Error(err.detail || 'Failed to delete');
+                }
+
+                tariffsConfig = tariffsConfig.filter(t => !(t.utility === utility && t.rate_class === rate_class));
+                currentTariff = null;
+                // Refresh rate class dropdown for current utility
+                onUtilityChange();
+                showSuccess('Rate class deleted.');
+            } catch (err) {
+                showError('Delete failed: ' + err.message);
+            }
+        }
+
+        // Duplicate tariff
+        function duplicateTariff(utility, rateClass) {
+            const destUtility = document.getElementById('utilitySelect').value || utility;
+            const newRateClass = prompt(`Enter rate class name for the duplicate (utility: ${destUtility}):`);
+            if (!newRateClass) return;
+
+            if (newRateClass.includes('/')) {
+                showError('Rate class name cannot contain a slash (/). Please use a different character such as a dash (-).');
+                return;
+            }
+
+            if (tariffsConfig.some(t => t.utility === destUtility && t.rate_class === newRateClass)) {
+                showError('A tariff with that utility and rate class already exists.');
+                return;
+            }
+
+            const original = tariffsConfig.find(t => t.utility === utility && t.rate_class === rateClass);
+            if (!original) {
+                showError('Original tariff not found.');
+                return;
+            }
+
+            const duplicate = {
+                ...JSON.parse(JSON.stringify(original)),
+                utility: destUtility,
+                rate_class: newRateClass,
+                _isNew: true
+            };
+
+            tariffsConfig.push(duplicate);
+            // Refresh dropdown and select the new entry
+            if (destUtility !== document.getElementById('utilitySelect').value) {
+                document.getElementById('utilitySelect').value = destUtility;
+            }
+            onUtilityChange();
+            document.getElementById('rateClassSelect').value = newRateClass;
+            onRateClassChange();
+            markUnsaved();
+        }
+
+        // Copy current tariff JSON to clipboard for pasting into AI prompt
+        async function copyTariffJson() {
+            if (!currentTariff) return;
+
+            let data;
+            try {
+                data = collectTariffData();
+            } catch (e) {
+                const { _isNew, ...clean } = currentTariff;
+                data = clean;
+            }
+            const text = JSON.stringify(data, null, 2);
+
+            try {
+                await navigator.clipboard.writeText(text);
+                const btn = document.getElementById('copyJsonBtn');
+                const original = btn.textContent;
+                btn.textContent = 'Copied!';
+                setTimeout(() => { btn.textContent = original; }, 2000);
+            } catch (e) {
+                showError('Could not copy to clipboard — try a different browser.');
+            }
+        }
+
+        // Reset tariff
+        function resetTariff() {
+            if (!currentTariff || !confirm('Are you sure you want to reset all changes? This cannot be undone.')) {
+                return;
+            }
+
+            renderTariffEditor(currentTariff);
+            hasUnsavedChanges = false;
+        }
+
+        // Export tariffs
+        function exportTariffs() {
+            const exportData = {
+                tariffs: tariffsConfig,
+                exported_at: new Date().toISOString(),
+                version: "1.0"
+            };
+
+            const dataStr = JSON.stringify(exportData, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/json' });
+
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(dataBlob);
+            link.download = `tariffs_export_${new Date().toISOString().split('T')[0]}.json`;
+            link.click();
+
+            showSuccess(`Exported ${tariffsConfig.length} tariffs successfully`);
+        }
+
+        // Show alert function
+        function showAlert(message, type = 'success') {
+            const container = document.getElementById('alertContainer');
+            const alert = document.createElement('div');
+            alert.className = `alert alert-${type}`;
+            alert.innerHTML = `<strong>${type === 'success' ? 'Success:' : type === 'error' ? 'Error:' : 'Info:'}</strong> ${message}`;
+
+            // Clear existing alerts
+            container.innerHTML = '';
+            container.appendChild(alert);
+
+            // Auto-remove after 5 seconds
+            setTimeout(() => {
+                if (alert.parentNode) {
+                    alert.remove();
+                }
+            }, 5000);
+        }
+
+        // Show error message
+        function showError(message) {
+            showAlert(message, 'error');
+        }
+
+        // Show success message
+        function showSuccess(message) {
+            showAlert(message, 'success');
+        }
+
+        // Warn about unsaved changes when leaving
+        window.addEventListener('beforeunload', function(e) {
+            if (hasUnsavedChanges) {
+                e.preventDefault();
+                e.returnValue = '';
+            }
+        });
+
+        // Initialize when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('DOM loaded, initializing tariffs admin...');
+            init();
+        });
+    </script>
+</body>
+</html>

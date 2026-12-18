@@ -1,0 +1,3219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script>
+        (function () {
+          // Optional manual override: ?app=http://localhost:8000
+          const urlApi = new URLSearchParams(location.search).get('api');
+
+          // Detect local vs production by hostname
+          const isLocal = ['localhost','127.0.0.1'].includes(location.hostname);
+
+          // IMPORTANT: do NOT include "/app" here — your code already appends it
+          window.API_BASE = urlApi
+            || (isLocal ? 'http://localhost:8000' : 'https://chargg-api.onrender.com');
+
+          console.log('API_BASE =', window.API_BASE);
+        })();
+    </script>
+    <script src="auth-core.js"></script>
+    <script src="nav.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Energy Solution Matching</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: white;
+            min-height: 100vh;
+            color: #333;
+        }
+
+        /* Navigation Bar Styles */
+        .navbar {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(13, 148, 136, 0.2);
+            padding: 0;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .nav-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+        }
+
+        .nav-brand {
+            display: flex;
+            align-items: center;
+            text-decoration: none;
+            padding: 10px 0;
+        }
+
+        .nav-brand img {
+            height: 50px;          /* Start with 50px, not 150px - that's huge! */
+            max-width: 220px;
+            object-fit: contain;
+            cursor: pointer;
+            margin-right: 10px;
+            vertical-align: middle;
+            transition: opacity 0.3s ease;
+        }
+
+
+        /* Responsive logo sizing for mobile */
+        @media (max-width: 768px) {
+            .nav-brand img {
+                height: 40px;
+                max-width: 180px;
+            }
+        }
+
+        .nav-menu {
+            display: flex;
+            list-style: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        .nav-item {
+            margin-left: 0;
+        }
+
+        .nav-link {
+            display: block;
+            padding: 20px 24px;
+            color: #374151;
+            text-decoration: none;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            border-bottom: 3px solid transparent;
+        }
+
+        .nav-link:hover {
+            color: #0d9488;
+            background: rgba(13, 148, 136, 0.05);
+        }
+
+        .nav-link.active {
+            color: #0d9488;
+            border-bottom-color: #0d9488;
+            background: rgba(13, 148, 136, 0.08);
+        }
+
+        /* Mobile Navigation */
+        .nav-toggle {
+            display: none;
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            color: #0d9488;
+            cursor: pointer;
+            padding: 10px;
+        }
+
+        @media (max-width: 768px) {
+            .nav-toggle {
+                display: block;
+            }
+
+            .nav-menu {
+                position: fixed;
+                left: -100%;
+                top: 70px;
+                flex-direction: column;
+                background: white;
+                width: 100%;
+                text-align: center;
+                transition: 0.3s;
+                box-shadow: 0 10px 27px rgba(0, 0, 0, 0.05);
+                border-top: 1px solid rgba(13, 148, 136, 0.2);
+            }
+
+            .nav-menu.active {
+                left: 0;
+            }
+
+            .nav-item {
+                margin: 0;
+                border-bottom: 1px solid rgba(13, 148, 136, 0.1);
+            }
+
+            .nav-link {
+                padding: 20px;
+                border-bottom: none;
+            }
+
+            .nav-link.active {
+                background: rgba(13, 148, 136, 0.1);
+            }
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+            border: 2px solid #4b5563;
+            border-radius: 8px;
+            background: white;
+        }
+
+        .header {
+            text-align: center;
+            color: black;
+            margin-bottom: 30px;
+        }
+
+        .header h2 {
+            color: black;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            font-weight: 600;
+            color: black;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+            color: darkgray;
+        }
+
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group label {
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #374151;
+        }
+
+        .form-group input,
+        .form-group select {
+            padding: 12px 16px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #0d9488;
+            box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.1);
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #0d9488 0%, #115e59 100%);
+            color: white;
+            border: none;
+            padding: 14px 28px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(13, 148, 136, 0.3);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+        }
+
+        .btn-secondary:hover {
+            box-shadow: 0 8px 25px rgba(99, 102, 241, 0.3);
+        }
+
+        .results-table, .preview-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            font-size: 14px;
+        }
+
+        .results-table th,
+        .results-table td,
+        .preview-table th,
+        .preview-table td {
+            padding: 10px 8px;
+            text-align: left;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .results-table th,
+        .preview-table th {
+            background: #f0fdfa;
+            font-weight: 600;
+            color: #0f766e;
+            font-size: 13px;
+        }
+
+        .preview-table {
+            font-size: 15px;
+        }
+
+        .preview-table th {
+            background: #f8fafc;
+            color: #475569;
+        }
+
+        .preview-table td {
+            padding: 12px 10px;
+        }
+
+        .solution-row:hover {
+            background: #f0fdfa;
+        }
+
+        .action-col {
+            background: #fffbeb !important;
+            color: #92400e !important;
+            border-top: 3px solid #f59e0b;
+        }
+
+        td.action-col {
+            background: rgba(245, 158, 11, 0.05) !important;
+            border-top: none;
+        }
+
+        .btn-amber {
+            background: #f59e0b;
+            color: #fff;
+            white-space: nowrap;
+            padding: 6px 12px;
+            font-size: 13px;
+        }
+
+        .btn-amber:hover {
+            background: #d97706;
+        }
+
+        .solution-row.disqualified {
+            opacity: 0.5;
+            background: #fef2f2;
+        }
+
+        .solution-row.disqualified:hover {
+            background: #fef2f2;
+        }
+
+        .disqualified-solution {
+            color: #dc2626 !important;
+        }
+
+        .disqualification-warning {
+            background: #fef2f2;
+            border: 1px solid #fca5a5;
+            color: #dc2626;
+            padding: 8px 12px;
+            border-radius: 6px;
+            margin: 8px 0;
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .accordion-toggle {
+            background: none;
+            border: none;
+            color: #0d9488;
+            font-size: 16px;
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 4px;
+            transition: background-color 0.2s;
+        }
+
+        .accordion-toggle:hover {
+            background-color: #f0fdfa;
+        }
+
+        .accordion-content {
+            display: none;
+            background: #f9fafb;
+            border-left: 4px solid #0d9488;
+        }
+
+        .accordion-content.expanded {
+            display: table-row;
+        }
+
+        .accordion-inner {
+            padding: 20px;
+            border-radius: 8px;
+            background: white;
+            margin: 10px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .follow-up-questions {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .question-group {
+            background: #f8fafc;
+            padding: 16px;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .question-group label {
+            font-weight: 600;
+            color: #334155;
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        .question-group select,
+        .question-group input {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 14px;
+            background: white;
+        }
+
+        .question-group select:focus,
+        .question-group input:focus {
+            outline: none;
+            border-color: #0d9488;
+            box-shadow: 0 0 0 2px rgba(13, 148, 136, 0.1);
+        }
+
+        .sub-question {
+            margin-top: 12px;
+            padding-left: 16px;
+            border-left: 2px solid #e2e8f0;
+        }
+
+        .sub-question label {
+            font-weight: 500;
+            color: #64748b;
+            font-size: 13px;
+        }
+
+        .tooltip {
+            position: relative;
+            display: inline-block;
+            cursor: help;
+        }
+
+        .tooltip .tooltip-icon {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            background: #6366f1;
+            color: white;
+            border-radius: 50%;
+            text-align: center;
+            font-size: 12px;
+            line-height: 16px;
+            margin-left: 5px;
+            font-weight: bold;
+        }
+
+        .tooltip .tooltip-text {
+            visibility: hidden;
+            width: 300px;
+            background-color: #333;
+            color: #fff;
+            text-align: left;
+            border-radius: 6px;
+            padding: 8px 12px;
+            position: absolute;
+            z-index: 1000;
+            bottom: 125%;
+            left: 50%;
+            margin-left: -150px;
+            opacity: 0;
+            transition: opacity 0.3s;
+            font-size: 13px;
+            line-height: 1.4;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+
+        .tooltip .tooltip-text::after {
+            content: "";
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            margin-left: -5px;
+            border-width: 5px;
+            border-style: solid;
+            border-color: #333 transparent transparent transparent;
+        }
+
+        .tooltip:hover .tooltip-text {
+            visibility: visible;
+            opacity: 1;
+        }
+
+        .help-text {
+            display: block;
+            font-size: 0.85em;
+            color: #6b7280;
+            font-weight: normal;
+            margin-top: 2px;
+        }
+
+        .money {
+            font-weight: 600;
+            color: #059669;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #0d9488;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .alert-success, .alert-error {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 1000;
+            min-width: 300px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .alert {
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .alert-info {
+            background: #f0f9ff;
+            border: 1px solid #0ea5e9;
+            color: #0c4a6e;
+        }
+
+        .alert-success {
+            background: #ecfdf5;
+            border: 1px solid #10b981;
+            color: #065f46;
+        }
+
+        .alert-error {
+            background: #fef2f2;
+            border: 1px solid #ef4444;
+            color: #991b1b;
+        }
+
+        .save-answers-btn {
+            background: #6366f1;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            font-size: 14px;
+            cursor: pointer;
+            margin-top: 15px;
+            transition: background-color 0.2s;
+        }
+
+        .save-answers-btn:hover {
+            background: #4f46e5;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: flex-end;
+            margin-top: 20px;
+        }
+
+        .sort-code-group {
+            display: flex;
+            flex-direction: column;
+            min-width: 250px;
+        }
+
+        .sort-code-group label {
+            font-size: 14px;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+        }
+
+        .sort-code-group input {
+            padding: 12px 16px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+        }
+
+        .sort-code-group input:focus {
+            outline: none;
+            border-color: #0d9488;
+            box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.1);
+        }
+
+        @media (max-width: 768px) {
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .follow-up-questions {
+                grid-template-columns: 1fr;
+            }
+
+            .results-table, .preview-table {
+                font-size: 12px;
+            }
+
+            .results-table th,
+            .results-table td,
+            .preview-table th,
+            .preview-table td {
+                padding: 8px 4px;
+            }
+
+            .tooltip .tooltip-text {
+                width: 250px;
+                margin-left: -125px;
+            }
+
+            .button-group {
+                flex-direction: column;
+            }
+
+            .btn {
+                margin-right: 0;
+            }
+        }
+
+        /*
+         * PASSWORD SETUP MODAL
+         */
+        .password-modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.45);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .password-modal-overlay.active {
+            display: flex;
+        }
+
+        .password-modal {
+            background: white;
+            border-radius: 16px;
+            padding: 32px 28px;
+            max-width: 400px;
+            width: 100%;
+            margin: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+        }
+
+        .password-modal h3 {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #111827;
+            margin-bottom: 6px;
+        }
+
+        .password-modal .modal-sub {
+            font-size: 0.875rem;
+            color: #6b7280;
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+
+        .password-modal .form-group {
+            margin-bottom: 14px;
+        }
+
+        .password-modal .form-group label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 6px;
+            display: block;
+        }
+
+        .password-modal .form-group input {
+            width: 100%;
+            padding: 10px 14px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 15px;
+            font-family: inherit;
+            transition: border-color 0.2s;
+            outline: none;
+        }
+
+        .password-modal .form-group input:focus {
+            border-color: #0d9488;
+            box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.1);
+        }
+
+        .password-modal-error {
+            background: #fef2f2;
+            border: 1px solid #fca5a5;
+            color: #dc2626;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 13px;
+            margin-bottom: 14px;
+            display: none;
+        }
+
+        .password-modal-error.show {
+            display: block;
+        }
+
+        .password-modal-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .password-modal-actions .btn {
+            flex: 1;
+        }
+
+        .btn-ghost {
+            background: #f3f4f6;
+            color: #374151;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: inherit;
+            transition: background 0.2s;
+        }
+
+        .btn-ghost:hover { background: #e5e7eb; }
+
+        /* MOMENT 1 — results banner */
+        .password-nudge-banner {
+            display: none;
+            background: #f0fdfa;
+            border: 1px solid rgba(13, 148, 136, 0.3);
+            border-radius: 10px;
+            padding: 12px 16px;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            font-size: 0.875rem;
+            color: #374151;
+        }
+
+        .password-nudge-banner.hidden { display: none !important; }
+
+        .password-nudge-banner strong { color: #0d9488; }
+
+        .password-nudge-banner-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .nudge-link {
+            color: #0d9488;
+            font-weight: 600;
+            font-size: 0.85rem;
+            cursor: pointer;
+            text-decoration: none;
+            border: none;
+            background: none;
+            font-family: inherit;
+            padding: 0;
+        }
+
+        .nudge-link:hover { text-decoration: underline; }
+
+        .nudge-dismiss {
+            color: #9ca3af;
+            font-size: 1rem;
+            cursor: pointer;
+            border: none;
+            background: none;
+            line-height: 1;
+            padding: 0;
+        }
+
+        /* MOMENT 2 — post-save nudge */
+        .save-nudge {
+            position: fixed;
+            bottom: 80px;        /* sits just above the success toast */
+            right: 20px;
+            z-index: 1001;
+            background: white;
+            border: 1px solid rgba(13, 148, 136, 0.3);
+            border-radius: 10px;
+            padding: 12px 16px;
+            max-width: 320px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+            font-size: 0.85rem;
+            color: #374151;
+            display: none;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        .save-nudge p { margin-bottom: 8px; line-height: 1.5; }
+
+        .bill-upload-btn {
+            display: inline-flex;
+            align-items: center;
+            padding: 10px 20px;
+            border: 2px solid #0d9488;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #0d9488;
+            cursor: pointer;
+            background: #f0fdfa;
+            transition: background 0.15s, color 0.15s;
+            user-select: none;
+        }
+        .bill-upload-btn:hover {
+            background: #0d9488;
+            color: white;
+        }
+
+        .bill-parse-info {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #9ca3af;
+            color: white;
+            font-size: 0.7em;
+            font-weight: 700;
+            cursor: default;
+            position: relative;
+            margin-left: 8px;
+            flex-shrink: 0;
+        }
+        .bill-parse-info .bill-parse-tooltip {
+            display: none;
+            position: absolute;
+            bottom: calc(100% + 6px);
+            right: 0;
+            width: 260px;
+            background: #1f2937;
+            color: #f9fafb;
+            font-size: 1em;
+            font-weight: 400;
+            line-height: 1.4;
+            padding: 8px 10px;
+            border-radius: 6px;
+            pointer-events: none;
+            z-index: 100;
+            white-space: normal;
+        }
+        .bill-parse-info:hover .bill-parse-tooltip {
+            display: block;
+        }
+
+        .required::after {
+            content: ' *';
+            color: #dc2626;
+        }
+
+        /* Detail drawer */
+        .details-btn {
+            background: none;
+            border: none;
+            color: #60a5fa;
+            font-size: 0.78rem;
+            cursor: pointer;
+            padding: 0;
+            margin-top: 4px;
+        }
+        .details-btn:hover { color: #93c5fd; }
+        .details-content { display: none; }
+        .details-content.open { display: table-row; }
+        .details-inner {
+            display: flex;
+            gap: 32px;
+            flex-wrap: wrap;
+            padding: 14px 20px 14px 28px;
+            background: #1e2535;
+            border-top: 1px solid #374151;
+        }
+        .details-info-panel {
+            min-width: 220px;
+            font-size: 0.85rem;
+            color: #cbd5e1;
+        }
+        .details-info-panel .di-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 3px 0;
+        }
+        .details-info-panel .di-row .di-label { color: #94a3b8; }
+        .details-info-panel .di-row .di-value { font-weight: 500; color: #e2e8f0; }
+        .details-info-panel hr { border: none; border-top: 1px solid #374151; margin: 8px 0; }
+        .details-info-panel .di-section-title {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #6b7280;
+            margin-bottom: 4px;
+        }
+        .details-override-panel {
+            min-width: 220px;
+            font-size: 0.85rem;
+            border-left: 1px solid #374151;
+            padding-left: 24px;
+        }
+        .details-override-panel .do-title {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #f8fafc;
+            margin-bottom: 10px;
+        }
+        .details-override-panel label {
+            display: block;
+            font-size: 0.78rem;
+            color: #94a3b8;
+            margin-bottom: 3px;
+        }
+        .details-override-panel input[type="number"] {
+            width: 140px;
+            padding: 5px 8px;
+            background: #2d3748;
+            border: 1px solid #4a5568;
+            border-radius: 4px;
+            color: #e2e8f0;
+            font-size: 0.85rem;
+            margin-bottom: 10px;
+        }
+        .details-override-panel input[type="number"]:focus {
+            outline: none;
+            border-color: #3b82f6;
+        }
+        .recalc-btn {
+            display: inline-block;
+            padding: 5px 14px;
+            background: #3b82f6;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            cursor: pointer;
+        }
+        .recalc-btn:hover { background: #2563eb; }
+        .recalc-note { font-size: 0.75rem; color: #6b7280; margin-top: 6px; }
+
+    </style>
+</head>
+<body>
+    <!-- Navigation Bar -->
+    <div id="nav-placeholder"></div>
+
+    <div class="container">
+        <div class="header">
+            <h1><i>Chargg<sup style="font-size: 0.3em;">TM</sup></i> Energy Matching</h1>
+            <p>Discover the best energy solution for your business</p>
+        </div>
+
+        <!-- Client Selector for Super Admins -->
+        <div class="card" id="clientSelectorCard" style="display: none;">
+            <h3 style="color: #dc2626;">⚠️ Super Admin Mode</h3>
+            <div class="form-group" style="max-width: 400px;">
+                <label for="clientSelector"><strong>Select Client to Work With:</strong></label>
+                <select id="clientSelector" style="padding: 12px; border: 2px solid #dc2626; border-radius: 8px; font-size: 16px;">
+                    <option value="">Loading clients...</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Facility Analysis -->
+        <div class="card">
+            <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:16px;">
+                <h2 style="margin:0;">Facility Information</h2>
+                <div>
+                    <label class="bill-upload-btn" for="billPhotoInput">
+                        <span id="billUploadLabel">📄 Or upload a bill and we'll parse it for you!</span>
+                        <input type="file" id="billPhotoInput" accept="image/jpeg,image/png,image/webp,application/pdf" multiple style="display:none;">
+                    </label>
+                    <span id="billParseInfo" class="bill-parse-info" style="display:none;">i<span id="billParseNotes" class="bill-parse-tooltip"></span></span>
+                </div>
+            </div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="company" class="required">Owner Name</label>
+                    <input type="text" id="company" placeholder="Enter owner or company name">
+                </div>
+                <div class="form-group">
+                    <label for="address">Address (optional)</label>
+                    <input type="text" id="address" placeholder="Enter facility address">
+                    <div style="margin-top:5px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+                        <label style="display:flex;align-items:center;gap:4px;cursor:pointer;font-size:0.78em;color:#6b7280;">
+                            <input type="checkbox" id="solarScanToggle" checked style="width:13px;height:13px;cursor:pointer;">
+                            ☀ Roof scan
+                        </label>
+                        <span title="When enabled, runs Google's Solar API on this address before analysis to set a ceiling on rooftop solar capacity. If disabled or data unavailable, Solar sizes to 100% of annual kWh."
+                            style="cursor:help;font-size:0.75em;color:#9ca3af;">ⓘ</span>
+                        <span id="solarScanResult" style="font-size:0.78em;color:#065f46;display:none;"></span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="utility" class="required">Utility</label>
+                    <select id="utility">
+                        <option value="">Select utility...</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="rateClass" class="required">Rate Class <span class="bill-parse-info" style="vertical-align:middle;">i<span class="bill-parse-tooltip" style="width:280px;">
+                        <strong>What's a rate class?</strong> It's a code on your bill (e.g. "G-2" or "LGS") that describes your pricing structure. Look on your bill at the account summary block, or near the top of the detail section. If you're not sure, pick the closest match — results will still be useful. <strong>NOTE: Residential users must enter data on a different page. See www.chargg.org.</strong>
+                    </span></span></label>
+                    <select id="rateClass">
+                        <option value="">Select rate class...</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="annualKwh" class="required">Annual kWh</label>
+                    <input type="text" id="annualKwh" placeholder="e.g. 500,000">
+                </div>
+                <div class="form-group">
+                    <label for="peakKw" class="required">Peak kW or kVA <span class="bill-parse-info" style="vertical-align:middle;">i<span class="bill-parse-tooltip" style="width:260px;">Enter 0 unless your bill explicitly shows a kW or kW demand charge — most residential bills don't. kWh is energy used; kW is peak demand. They are not the same.</span></span></label>
+                    <input type="number" id="peakKw" step="0.1" placeholder="e.g. 125.5">
+                </div>
+                <div class="form-group">
+                    <label for="sheddableKw">Sheddable kW (optional)</label>
+                    <input type="number" id="sheddableKw" step="0.1" placeholder="e.g. 50.0">
+                </div>
+            </div>
+
+            <!-- Fuel Switching Section (Optional) -->
+            <h2>Fuel Switching Analysis (optional)</h2>
+            <p style="color: #9ca3af; margin-bottom: 20px;">Optional fields for heat pump or electrification projects</p>
+
+            <div class="form-grid" style="grid-template-columns: minmax(160px,1fr) minmax(160px,1fr) minmax(220px,2fr);">
+                <div class="form-group">
+                    <label for="fuelType">Heating Fuel Now</label>
+                    <select id="fuelType" onchange="updateFuelLabels()">
+                        <option value="natural_gas">Natural Gas (therms or CCF)</option>
+                        <option value="propane">Propane (gallons)</option>
+                        <option value="fuel_oil">Fuel Oil (gallons)</option>
+                        <option value="electric_resistive">Electric – Resistive (baseboard / furnace)</option>
+                        <option value="electric_heat_pump">Electric – Heat Pump (existing)</option>
+                    </select>
+                </div>
+                <div class="form-group" id="annualGasThermsGroup">
+                    <label for="annualGasTherms">Annual Usage <span class="bill-parse-info" style="vertical-align:middle;">i<span class="bill-parse-tooltip" style="width:300px;">Enter the total amount of fuel consumed in a year. Consult your fuel bills. Natural gas must be in CCF or therms. Fuel oil or propane must be in gallons.</span></span></label>
+                    <input type="number" id="annualGasTherms" step="0.01" onblur="checkFuelRateAvailability()">
+                </div>
+                <div class="form-group" id="gasHeatingPercentGroup">
+                    <label for="gasHeatingPercent">Percent for Heating (%) <span class="bill-parse-info" style="vertical-align:middle;">i<span class="bill-parse-tooltip" style="width:300px;">Enter the percentage of fuel consumed annually that is used for space heating and domestic water. Estimate is acceptable. Default is 100%.</span></span></label>
+                    <input type="number" id="gasHeatingPercent" min="0" max="100" step="1" placeholder="100">
+                </div>
+            </div>
+            <div id="fuelRateWarning" style="display:none; color:#f59e0b; font-size:0.9em; margin-bottom:16px; padding:8px 12px; background:#1f2937; border-left:3px solid #f59e0b; border-radius:4px;"></div>
+
+            <button class="btn" id="runAnalysisBtn">
+                <span id="analysisButtonText">Model Solutions</span>
+                <span id="analysisLoader" class="loading" style="display: none;"></span>
+            </button>
+        </div>
+
+        <!-- Available Solutions Preview -->
+        <div id="previewCard" class="card" style="display: none;">
+            <h2>Available Solutions</h2>
+            <table class="preview-table">
+                <thead>
+                    <tr>
+                        <th>Solution Type</th>
+                    </tr>
+                </thead>
+                <tbody id="previewTableBody">
+                </tbody>
+            </table>
+        </div>
+
+        <div id="resultsCard" class="card" style="display: none;">
+            <h2>Economic Modeling Results</h2>
+            <div class="password-nudge-banner hidden" id="passwordNudgeBanner">
+                <span>
+                    💡 <strong>Tip:</strong> Set up a password to access your results
+                    from any device — and don't forget to save your analysis below.
+                </span>
+                <div class="password-nudge-actions">
+                    <button class="nudge-link" onclick="showPasswordModal()">
+                        Set up a password →
+                    </button>
+                    <button class="nudge-dismiss" onclick="hideBanner()" title="Dismiss">✕</button>
+                </div>
+            </div>
+            <div id="baselineBill" class="alert alert-info"></div>
+            <table class="results-table">
+                <thead>
+                    <tr>
+                        <th>Solution</th>
+                        <th>Annual Savings</th>
+                        <th>Initial CapEx</th>
+                        <th>1-Time Incentives</th>
+                        <th>CapEx w/ Incentives</th>
+                        <th>OpEx/Year</th>
+                        <th>Lifetime</th>
+                        <th>Payback</th>
+                        <th>IRR</th>
+                        <th>CO₂ Saved<br><small style="font-weight: normal;">(tons/yr)</small></th>
+                        <th class="action-col">Check Eligibility</th>
+                        <th class="action-col">Get Quotes</th>
+                    </tr>
+                </thead>
+                <tbody id="resultsTableBody">
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <td colspan="11" style="border: none; background: transparent;"></td>
+                        <td class="action-col" style="text-align: right; padding-top: 8px; border-top: 1px solid #e5e7eb;">
+                            <button class="btn btn-amber" id="requestQuotesBtn" style="display: none;">
+                                <span id="quoteButtonText">Prepare Quotes</span>
+                                <span id="quoteLoader" class="loading" style="display: none;"></span>
+                            </button>
+                            <div id="goToQuoteManager" style="display: none; margin-top: 8px;">
+                                <a href="quote-viewer.html" onclick="return confirmQuoteManagerNav(event)" style="color: #d97706; font-size: 13px; font-weight: 600; text-decoration: none;">→ Go to Quote Manager</a>
+                            </div>
+                        </td>
+                    </tr>
+                </tfoot>
+            </table>
+            <div class="button-group">
+                <div class="sort-code-group">
+                    <label for="sortCodeField" class="tooltip">
+                        Sort Code (Optional)
+                        <span class="tooltip-icon">?</span>
+                        <span class="tooltip-text">Sort Codes allow you to easily group related analyses for side-by-side review later. Examples: "Q1-2025", "Northeast-Region", "Jan-Prospects"</span>
+                    </label>
+                    <input type="text" id="sortCodeField" placeholder="Select or enter Sort Code..." list="sortCodeList" maxlength="50">
+                    <datalist id="sortCodeList">
+                        <!-- Previous sort codes will be populated here -->
+                    </datalist>
+                </div>
+                <button class="btn btn-secondary" id="saveJSONBtn">
+                    <span id="saveButtonText">Save Analysis</span>
+                    <span id="saveLoader" class="loading" style="display: none;"></span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PASSWORD SETUP MODAL -->
+    <div class="password-modal-overlay" id="passwordModalOverlay">
+        <div class="password-modal">
+            <h3 id="passwordModalTitle">Set up a password</h3>
+            <p class="modal-sub" id="passwordModalSub">
+                Access your Chargg account from any device without needing
+                a magic link each time.
+            </p>
+            <div class="password-modal-error" id="passwordModalError"></div>
+            <div class="form-group">
+                <label for="newPassword">New password</label>
+                <input type="password" id="newPassword" placeholder="At least 8 characters"
+                       autocomplete="new-password">
+            </div>
+            <div class="form-group">
+                <label for="confirmPassword">Confirm password</label>
+                <input type="password" id="confirmPassword" placeholder="Repeat password"
+                       autocomplete="new-password">
+            </div>
+            <div class="password-modal-actions">
+                <button class="btn-ghost" onclick="closePasswordModal()">Maybe later</button>
+                <button class="btn btn-primary" onclick="submitPassword()"
+                        id="passwordSubmitBtn">Save password</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MOMENT 2 POST-SAVE NUDGE -->
+    <div class="save-nudge" id="saveNudge">
+        <p>💾 Analysis saved! <strong>Set up a password</strong> to access
+        your results from any device.</p>
+        <div style="display:flex; gap:10px; align-items:center;">
+            <button class="nudge-link" onclick="hideSaveNudge(); showPasswordModal();">
+                Set up a password →
+            </button>
+            <button class="nudge-dismiss" onclick="hideSaveNudge()" title="Dismiss">✕</button>
+        </div>
+    </div>
+
+    <script>
+        // At the very start of your page initialization
+        document.addEventListener('DOMContentLoaded', async () => {
+            // Initialize authentication - all four tiers can access
+            const authenticated = await initAuthenticatedPage(
+                ['superadmin', 'client_admin', 'partner_admin', 'user'],
+                false,  // doesn't require client_scope
+                'business'
+            );
+
+            if (!authenticated) {
+                return; // Auth failed, user redirected
+            }
+            initNav(authState.userInfo.tier); // now applies this user's own client branding internally
+
+            // ============================================================================
+            // PARTNER LINK TRACKING - ADDED THIS ENTIRE SECTION
+            // ============================================================================
+
+            // Generate or retrieve session ID for tracking
+            function applyClientLogo(logoUrl, companyName) {
+                if (!logoUrl || logoUrl === 'using_logo.png') return;
+                const logoImg = document.querySelector('.nav-brand img');
+                if (!logoImg) return;
+                if (/\.(png|jpg|jpeg|gif|svg|webp)$/i.test(logoUrl)) {
+                    logoImg.src = logoUrl;
+                    logoImg.alt = companyName + ' logo';
+                } else {
+                    const span = document.createElement('span');
+                    span.textContent = logoUrl;
+                    span.style.cssText = 'font-weight:bold;font-size:1.1em;color:inherit';
+                    logoImg.parentNode.replaceChild(span, logoImg);
+                }
+            }
+
+            function getSessionId() {
+                let sessionId = sessionStorage.getItem('chargg_session_id');
+                if (!sessionId) {
+                    sessionId = 'sess_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+                    sessionStorage.setItem('chargg_session_id', sessionId);
+                }
+                return sessionId;
+            }
+
+            // Helper function to track events
+            function trackEvent(eventType, metadata = {}) {
+                const clientId = sessionStorage.getItem('partner_client_id');
+                if (!clientId) return; // No partner to track
+
+                fetch(`${API_BASE}/api/public/track-event`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        client_id: clientId,
+                        event_type: eventType,
+                        session_id: getSessionId(),
+                        metadata: metadata
+                    })
+                }).catch(error => console.log('Tracking event failed:', error));
+            }
+
+            // Make trackEvent available globally
+            window.trackEvent = trackEvent;
+            window.getSessionId = getSessionId;
+
+            // Check for partner parameter in URL
+            const urlParams = new URLSearchParams(window.location.search);
+            const partnerSlug = urlParams.get('partner');
+
+            if (partnerSlug) {
+                console.log('Partner link detected:', partnerSlug);
+
+                // Fetch partner branding
+                fetch(`${API_BASE}/api/public/partner/${partnerSlug}`)
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error(`Partner ${partnerSlug} not found`);
+                        }
+                        return response.json();
+                    })
+                    .then(data => {
+                        console.log('Partner data loaded:', data);
+
+                        // Store partner info
+                        sessionStorage.setItem('partner_client_id', data.client_id);
+                        sessionStorage.setItem('partner_name', data.company_name);
+                        sessionStorage.setItem('partner_slug', partnerSlug);
+
+                        applyClientLogo(data.logo_url, data.company_name);
+
+                        // Track that they clicked the link
+                        trackEvent('link_clicked', {
+                            partner_slug: partnerSlug,
+                            company_name: data.company_name
+                        });
+                    })
+                    .catch(error => {
+                        console.error('Error loading partner branding:', error);
+                        // Don't show error to user - just fail silently
+
+
+                    });
+            }
+
+            // ============================================================================
+            // END PARTNER TRACKING SECTION
+            // =====================================================================
+
+
+            // API base URL - MUST be defined first
+            const API_BASE = window.API_BASE;
+
+            // Global variables
+            let utilitiesData = [];
+            let tariffMetadata = {}; // keyed by "utility||rate_class" → tariff object
+            let currentResults = {}; // Store current results for quote requests
+            let analysisSaved = false;
+            let solutionAnswers = {}; // Store follow-up question answers
+            let solutionQuestions = {}; // Will be loaded from JSON file
+            let billParseNotes = null; // Notes from AI bill parsing, saved with analysis records
+            let solutionDisqualifications = {}; // Track disqualified solutions
+            let selectedClientId = null;  // Track selected client for superadmin
+            let solarRoofKw = null; // kW ceiling from roof scan (null = formula fallback)
+            let capacityOverrideInputs = {}; // Per-solution override inputs: {solutionName: {key: value}}
+
+            async function runSolarScan(address) {
+                const resultEl = document.getElementById('solarScanResult');
+                resultEl.style.display = 'none';
+                try {
+                    const resp = await authenticatedFetch(`${API_BASE}/api/solar-potential`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ address })
+                    });
+                    if (!resp.ok) {
+                        const err = await resp.json();
+                        throw new Error(err.detail || 'Solar scan failed');
+                    }
+                    const data = await resp.json();
+                    resultEl.style.display = 'inline';
+                    resultEl.textContent = `Roof: ${data.capacity_kw} kW (${data.max_panels} panels, ~${(data.annual_kwh_estimate || 0).toLocaleString()} kWh/yr est.)`;
+                    return data.capacity_kw;
+                } catch (err) {
+                    console.warn('Solar scan failed, using formula:', err.message);
+                    return null;
+                }
+            }
+
+            // Load URL parameters and pre-fill form if present
+            function loadURLParameters() {
+                const urlParams = new URLSearchParams(window.location.search);
+
+                if (urlParams.has('company')) {
+                    document.getElementById('company').value = urlParams.get('company');
+                    document.getElementById('address').value = urlParams.get('address') || '';
+
+                    const utility = urlParams.get('utility');
+                    const rateClass = urlParams.get('rate_class');
+                    console.log('🔍 loadURLParameters:'); //DEBUG
+                    console.log('   rate_class from URL:', rateClass); //DEBUG
+                    const annualKwh = urlParams.get('annual_kwh');
+
+                    const peakKw = urlParams.get('peak_kw');
+                    const sheddableKw = urlParams.get('sheddable_kw');
+
+                    // Set utility first, then rate class after utilities are loaded
+                    if (utility) {
+                        document.getElementById('utility').value = utility;
+                        // Trigger rate class update
+                        updateRateClasses();
+
+                        // Set rate class after a small delay to ensure dropdown is populated
+                        setTimeout(() => {
+                            console.log('🔍 Setting rate_class after delay:', rateClass); //DEBUG
+                            if (rateClass) {
+                                document.getElementById('rateClass').value = rateClass;
+                                console.log('🔍 Rate class dropdown value now:', document.getElementById('rateClass').value);  //DEBUG
+                            }
+                        }, 100);
+                    }
+
+                    if (annualKwh) {
+                        document.getElementById('annualKwh').value = annualKwh;
+                    }
+
+                    if (peakKw) {
+                        document.getElementById('peakKw').value = peakKw;
+                    }
+
+                    if (sheddableKw) {
+                        document.getElementById('sheddableKw').value = sheddableKw;
+                    }
+
+                    // ADDED THESE LINES:
+                    const gasTherms = urlParams.get('gas_therms');
+                    if (gasTherms) {
+                        document.getElementById('annualGasTherms').value = gasTherms;
+                    }
+                    const gasHeatingPct = urlParams.get('gas_heating_pct');
+                    if (gasHeatingPct) {
+                        document.getElementById('gasHeatingPercent').value = gasHeatingPct;
+                    }
+                    //ADD COMPLETE
+
+                    // Restore capacity override inputs — URL param (new saves) or sessionStorage (same session)
+                    const savedOverrides = urlParams.get('capacity_override_inputs');
+                    if (savedOverrides) {
+                        try { capacityOverrideInputs = JSON.parse(savedOverrides); } catch(e) {}
+                    } else {
+                        const storedCompany = sessionStorage.getItem('overrideCompany') || '';
+                        const urlCompany = urlParams.get('company') || '';
+                        if (storedCompany && storedCompany === urlCompany) {
+                            const stored = sessionStorage.getItem('capacityOverrides');
+                            if (stored) try { capacityOverrideInputs = JSON.parse(stored); } catch(e) {}
+                            const storedRoof = sessionStorage.getItem('solarRoofKw');
+                            if (storedRoof) solarRoofKw = parseFloat(storedRoof) || null;
+                        }
+                    }
+                    const savedRoofKw = urlParams.get('solar_roof_kw');
+                    if (savedRoofKw) solarRoofKw = parseFloat(savedRoofKw) || null;
+
+                    // Clear URL parameters from address bar for cleaner look
+                    if (window.history && window.history.replaceState) {
+                        window.history.replaceState({}, document.title, window.location.pathname.replace(/^\/+/, '/'));
+                    }
+
+                    // Show a message that the facility was loaded
+                    setTimeout(() => {
+                        showSuccess(`Facility "${urlParams.get('company')}" loaded from comparison page. Ready to analyze!`);
+                    }, 200);
+                }
+            }
+
+            // Display available solutions preview
+            function displaySolutionsPreview() {
+                const previewTableBody = document.getElementById('previewTableBody');
+                const availableSolutions = Object.keys(solutionQuestions);
+
+                //console.log('Displaying solutions preview for:', availableSolutions);
+
+                previewTableBody.innerHTML = '';
+
+                availableSolutions.forEach(solutionName => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                    <td><strong>${solutionName}</strong></td>
+                `;
+                    previewTableBody.appendChild(row);
+                });
+
+                document.getElementById('previewCard').style.display = 'block';
+            }
+
+            // Initialize the application
+            async function init() {
+                try {
+                    // Show client selector for superadmin
+                    if (authState.userInfo.tier === 'superadmin') {
+                        document.getElementById('clientSelectorCard').style.display = 'block';
+                        await loadClients();
+                    }
+
+                    await Promise.all([
+                        loadUtilities(),
+                        loadClimateData(),
+                        loadQuestions(),
+                        loadTariffMetadata()
+                    ]);
+                    loadPreviousSortCodes();
+
+                    displaySolutionsPreview();
+                    loadURLParameters();
+
+                    // Auto-open password setup modal if redirected from verify.html
+                    if (new URLSearchParams(location.search).get('setup-password') === '1') {
+                        showPasswordModal();
+                    }
+                    //console.log('Facility analysis tool initialized successfully');
+                } catch (error) {
+                    console.error('Failed to initialize app:', error);
+                    showError('Failed to initialize completely. Some features may not work.');
+                }
+            }
+
+            async function loadClients() {
+                try {
+                    const response = await authenticatedFetch(`${API_BASE}/api/clients`);
+                    if (!response.ok) throw new Error('Failed to load clients');
+
+                    const clients = await response.json();
+                    const selector = document.getElementById('clientSelector');
+
+                    selector.innerHTML = ''; // Clear the dropdown
+                    clients.forEach(client => {
+                        const option = document.createElement('option');
+                        option.value = client.client_id;
+                        option.textContent = `${client.name}${client.description ? ' - ' + client.description : ''}`;
+                        selector.appendChild(option);
+                    });
+
+                    // Set default selection
+                    selectedClientId = 'default';
+                    selector.value = 'default';
+
+                } catch (error) {
+                    console.error('Error loading clients:', error);
+                }
+            }
+
+
+            // Load questions from JSON file
+            async function loadQuestions() {
+                try {
+                    //console.log('Loading questions from API...');
+                    const url = authState.userInfo.tier === 'superadmin' && selectedClientId
+                        ? `${API_BASE}/api/questions?client_id=${selectedClientId}`
+                        : `${API_BASE}/api/questions`;
+
+                    const response = await authenticatedFetch(url);
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                    }
+                    solutionQuestions = await response.json();
+                    //console.log('Questions loaded successfully:', Object.keys(solutionQuestions));
+                } catch (error) {
+                    console.error('Error loading questions:', error);
+                    showError('Failed to load solution questions from API. Make sure the server is running.');
+                    throw error;
+                }
+            }
+
+            // Load climate/utility data
+            let climateData = null;
+
+            async function loadClimateData() {
+                try {
+                    const response = await authenticatedFetch(`${API_BASE}/api/climate-data`);
+                    if (!response.ok) throw new Error('Failed to load climate data');
+                    climateData = await response.json();
+                    console.log('Climate data loaded successfully');
+                } catch (error) {
+                    console.error('Error loading climate data:', error);
+                    throw error;
+                }
+            }
+
+            // Load tariff metadata once at init so applyNonDemandLock can look up flags synchronously
+            async function loadTariffMetadata() {
+                try {
+                    const resp = await authenticatedFetch(`${API_BASE}/api/tariffs`);
+                    if (resp.ok) {
+                        const tariffs = await resp.json();
+                        tariffMetadata = {};
+                        tariffs.forEach(t => { tariffMetadata[`${t.utility}||${t.rate_class}`] = t; });
+                    }
+                } catch (e) { /* non-critical */ }
+            }
+
+            // Load utilities from API
+            async function loadUtilities() {
+                try {
+                    const response = await authenticatedFetch(`${API_BASE}/api/utilities`);
+                    if (!response.ok) throw new Error('Failed to load utilities');
+                    utilitiesData = await response.json();
+                    populateUtilities();
+                    //console.log('Utilities loaded successfully');
+                } catch (error) {
+                    console.error('Error loading utilities:', error);
+                    showError('Failed to connect to API. Make sure the Python server is running.');
+                    throw error;
+                }
+            }
+
+            // Populate utilities dropdown
+            function populateUtilities() {
+                const utilitySelect = document.getElementById('utility');
+                const allowedUtilities = authState.userInfo?.allowed_utilities || [];
+
+                utilitySelect.innerHTML = '<option value="">Select utility...</option>';
+
+                // Sort utilities alphabetically
+                const sortedUtilities = [...utilitiesData].sort((a, b) =>
+                    a.utility.localeCompare(b.utility)
+                );
+
+                sortedUtilities.forEach(utilityData => {
+                    // Only show utilities the user is allowed to see
+                    // Empty array means superadmin (show all)
+                    if (allowedUtilities.length === 0 || allowedUtilities.includes(utilityData.utility)) {
+                        const option = document.createElement('option');
+                        option.value = utilityData.utility;
+                        option.textContent = utilityData.utility;
+                        utilitySelect.appendChild(option);
+                    }
+                });
+            }
+
+            // After utilities are loaded and populated
+            document.getElementById('utility').addEventListener('change', function() {
+                const state = updateFacilityStateFromUtility();
+                if (state) {
+                    console.log(`Auto-populated state: ${state} from utility`);
+                }
+            });
+
+            // Auto-populate facility state from selected utility
+            function updateFacilityStateFromUtility() {
+                const utilitySelect = document.getElementById('utility');
+                const selectedUtility = utilitySelect.value;
+
+                if (!selectedUtility || !climateData) {
+                    return null;
+                }
+
+                // Look up state from utilities.json
+                const utilityData = climateData.utilities[selectedUtility];
+                if (utilityData && utilityData.state) {
+                    return utilityData.state;
+                }
+
+                console.warn(`State not found for utility: ${selectedUtility}`);
+                return null;
+            }
+
+            // Update rate classes based on selected utility
+            function updateRateClasses() {
+                const utilitySelect = document.getElementById('utility');
+                const rateClassSelect = document.getElementById('rateClass');
+                const selectedUtility = utilitySelect.value;
+
+                rateClassSelect.innerHTML = '<option value="">Select rate class...</option>';
+                applyNonDemandLock(''); // clear lock when utility changes
+
+                if (selectedUtility) {
+                    const utilityData = utilitiesData.find(u => u.utility === selectedUtility);
+                    if (utilityData) {
+                        const sortedRateClasses = [...utilityData.rate_classes].sort((a, b) =>
+                            a.localeCompare(b)
+                        );
+                        sortedRateClasses.forEach(rateClass => {
+                            const meta = tariffMetadata[`${selectedUtility}||${rateClass}`];
+                            if (meta && meta.segment === 'residential') return;
+                            const option = document.createElement('option');
+                            option.value = rateClass;
+                            option.textContent = rateClass;
+                            rateClassSelect.appendChild(option);
+                        });
+                    }
+                }
+            }
+
+            function applyNonDemandLock(rateClass) {
+                const peakInput = document.getElementById('peakKw');
+                const utility = document.getElementById('utility').value;
+                const tariff = tariffMetadata[`${utility}||${rateClass}`];
+                const isNonDemand = tariff && tariff.non_demand_rate_class;
+                if (isNonDemand) {
+                    peakInput.value = '0';
+                    peakInput.disabled = true;
+                    peakInput.title = 'Non-demand rate class — peak kW is not applicable';
+                } else {
+                    peakInput.disabled = false;
+                    peakInput.title = '';
+                }
+            }
+
+            // Toggle accordion content
+            function toggleAccordion(solutionName) {
+                const accordionContent = document.getElementById(`accordion-${solutionName.replace(/\s+/g, '-')}`);
+                const toggleButton = document.querySelector(`[onclick="toggleAccordion('${solutionName}')"]`);
+
+                if (accordionContent.classList.contains('expanded')) {
+                    accordionContent.classList.remove('expanded');
+                    toggleButton.textContent = '▶';
+                } else {
+                    accordionContent.classList.add('expanded');
+                    toggleButton.textContent = '▼';
+                }
+            }
+
+            // Make toggleAccordion globally accessible for dynamically generated content
+            window.toggleAccordion = toggleAccordion;
+
+            // Generate follow-up questions HTML
+            function generateFollowUpQuestions(solutionName) {
+                //console.log(`Generating questions for: ${solutionName}`);
+                //console.log('Available solution types:', Object.keys(solutionQuestions));
+
+                const questions = solutionQuestions[solutionName] || [];
+                //console.log(`Found ${questions.length} questions for ${solutionName}`);
+
+                if (questions.length === 0) {
+                    return '<p>No additional questions available for this solution type.</p>';
+                }
+
+                let html = '<div class="follow-up-questions">';
+
+                questions.forEach(question => {
+                    //console.log(`Processing question: ${question.label}`);
+                    const questionId = `${solutionName.replace(/\s+/g, '-')}-${question.id}`;
+                    html += '<div class="question-group">';
+
+                    // Create label with optional tooltip
+                    html += `<label for="${questionId}">${question.label}`;
+                    if (question.tooltip) {
+                        html += `<span class="tooltip">
+                        <span class="tooltip-icon">?</span>
+                        <span class="tooltip-text">${question.tooltip}</span>
+                    </span>`;
+                    }
+                    html += '</label>';
+
+                    if (question.type === 'select') {
+                        html += `<select id="${questionId}" onchange="handleQuestionChange('${solutionName}', '${question.id}', this.value)">`;
+                        html += '<option value="">Select an option...</option>';
+                        question.options.forEach(option => {
+                            html += `<option value="${option}">${option}</option>`;
+                        });
+                        html += '</select>';
+                    } else if (question.type === 'text') {
+                        html += `<input type="text" id="${questionId}" placeholder="Enter details..." onchange="handleQuestionChange('${solutionName}', '${question.id}', this.value)">`;
+                    }
+
+                    // Add sub-question if it exists
+                    if (question.subQuestion) {
+                        const subQuestionId = `${questionId}-sub`;
+                        html += '<div class="sub-question" style="display: none;" id="' + subQuestionId + '-container">';
+                        html += `<label for="${subQuestionId}">${question.subQuestion.label}</label>`;
+                        if (question.subQuestion.type === 'text') {
+                            html += `<input type="text" id="${subQuestionId}" placeholder="Enter details..." onchange="handleQuestionChange('${solutionName}', '${question.subQuestion.id}', this.value)">`;
+                        }
+                        html += '</div>';
+                    }
+
+                    html += '</div>';
+                });
+
+                html += '</div>';
+                html += `<button class="save-answers-btn" onclick="saveAnswers('${solutionName}')">Save Answers</button>`;
+
+                return html;
+            }
+
+            // Handle question changes and show/hide sub-questions
+            function handleQuestionChange(solutionName, questionId, value) {
+                //console.log(`Question changed: ${solutionName} - ${questionId} = ${value}`);
+
+                // Store the answer
+                if (!solutionAnswers[solutionName]) {
+                    solutionAnswers[solutionName] = {};
+                }
+                solutionAnswers[solutionName][questionId] = value;
+
+                // Check for disqualification
+                checkSolutionDisqualification(solutionName, questionId, value);
+
+                // Check if we need to show/hide sub-questions
+                const questions = solutionQuestions[solutionName] || [];
+                const question = questions.find(q => q.id === questionId);
+
+                if (question && question.subQuestion) {
+                    const subQuestionContainer = document.getElementById(`${solutionName.replace(/\s+/g, '-')}-${questionId}-sub-container`);
+                    if (question.subQuestion.showWhen.includes(value)) {
+                        subQuestionContainer.style.display = 'block';
+                    } else {
+                        subQuestionContainer.style.display = 'none';
+                        // Clear sub-question answer if hidden
+                        delete solutionAnswers[solutionName][question.subQuestion.id];
+                    }
+                }
+            }
+
+            // Make handleQuestionChange globally accessible for dynamically generated content
+            window.handleQuestionChange = handleQuestionChange;
+
+            // Check if a solution must be disqualified based on answers
+            function checkSolutionDisqualification(solutionName, questionId, value) {
+                const questions = solutionQuestions[solutionName] || [];
+                const question = questions.find(q => q.id === questionId);
+
+                if (!solutionDisqualifications[solutionName]) {
+                    solutionDisqualifications[solutionName] = {
+                        isDisqualified: false,
+                        reasons: []
+                    };
+                }
+
+                // Remove any existing disqualification for this question
+                solutionDisqualifications[solutionName].reasons =
+                    solutionDisqualifications[solutionName].reasons.filter(r => r.questionId !== questionId);
+
+                // Check if the new answer is disqualifying
+                if (question && question.disqualifyingAnswers && question.disqualifyingAnswers.includes(value)) {
+                    solutionDisqualifications[solutionName].reasons.push({
+                        questionId: questionId,
+                        questionLabel: question.label,
+                        answer: value
+                    });
+                }
+
+                // Update overall disqualification status
+                solutionDisqualifications[solutionName].isDisqualified =
+                    solutionDisqualifications[solutionName].reasons.length > 0;
+
+                // Update UI
+                updateSolutionDisqualificationUI(solutionName);
+            }
+
+            // Update the UI for solution disqualification
+            function updateSolutionDisqualificationUI(solutionName) {
+                const solutionId = solutionName.replace(/\s+/g, '-');
+                const warningsContainer = document.getElementById(`warnings-${solutionId}`);
+                const checkbox = document.querySelector(`.quote-checkbox[data-solution="${solutionName}"]`);
+                const solutionRow = checkbox ? checkbox.closest('tr') : null;
+
+                if (!warningsContainer) return;
+
+                // Clear existing warnings
+                warningsContainer.innerHTML = '';
+
+                const disqualification = solutionDisqualifications[solutionName];
+
+                const notEligibleLabel = document.getElementById(`not-eligible-${solutionId}`);
+
+                if (disqualification && disqualification.isDisqualified) {
+                    // Show warnings
+                    disqualification.reasons.forEach(reason => {
+                        const warningDiv = document.createElement('div');
+                        warningDiv.className = 'disqualification-warning';
+                        warningDiv.innerHTML = `<strong>${solutionName}</strong> is not a realistic solution for this facility based on the answer to "${reason.questionLabel}". Consider other solutions.`;
+                        warningsContainer.appendChild(warningDiv);
+                    });
+
+                    // Disable checkbox and dim solution
+                    if (checkbox) {
+                        checkbox.disabled = true;
+                        checkbox.checked = false;
+                    }
+                    if (solutionRow) {
+                        solutionRow.classList.add('disqualified');
+                    }
+                    if (notEligibleLabel) {
+                        notEligibleLabel.style.display = 'inline';
+                    }
+                } else {
+                    // Re-enable checkbox and remove dimming
+                    if (checkbox) {
+                        // Check if solution is not applicable first
+                        const solution = currentResults.solutions.find(s => s.name === solutionName);
+                        checkbox.disabled = solution ? solution.not_applicable : false;
+                    }
+                    if (solutionRow) {
+                        solutionRow.classList.remove('disqualified');
+                    }
+                    if (notEligibleLabel) {
+                        notEligibleLabel.style.display = 'none';
+                    }
+                }
+
+                toggleQuoteButton(); // Update quote button visibility
+            }
+
+            // Save answers for a solution
+            function saveAnswers(solutionName) {
+                const answers = solutionAnswers[solutionName] || {};
+                //console.log(`Saved answers for ${solutionName}:`, answers);
+                showSuccess(`Answers saved for ${solutionName}!`);
+                toggleAccordion(solutionName);
+            }
+
+            // Make saveAnswers globally accessible for dynamically generated content
+            window.saveAnswers = saveAnswers;
+
+            // Toggle quote request button visibility
+            function toggleQuoteButton() {
+                const checkboxes = document.querySelectorAll('.quote-checkbox:checked');
+                const button = document.getElementById('requestQuotesBtn');
+
+                if (checkboxes.length > 0) {
+                    button.style.display = 'inline-block';
+                } else {
+                    button.style.display = 'none';
+                }
+            }
+
+            // Make toggleQuoteButton globally accessible for dynamically generated content
+            window.toggleQuoteButton = toggleQuoteButton;
+
+            // Sort Code Management Functions
+            function loadPreviousSortCodes() {
+                const previousCodes = JSON.parse(localStorage.getItem('sortCodes') || '[]');
+                const datalist = document.getElementById('sortCodeList');
+
+                // Clear existing options
+                datalist.innerHTML = '';
+
+                // Add previous codes
+                previousCodes.forEach(code => {
+                    const option = document.createElement('option');
+                    option.value = code;
+                    datalist.appendChild(option);
+                });
+            }
+
+            function saveSortCode(sortCode) {
+                if (!sortCode || sortCode.trim() === '') return;
+
+                const previousCodes = JSON.parse(localStorage.getItem('sortCodes') || '[]');
+                const trimmedCode = sortCode.trim();
+
+                // Add to array if not already present
+                if (!previousCodes.includes(trimmedCode)) {
+                    previousCodes.push(trimmedCode);
+                    // Keep only the last 20 codes
+                    if (previousCodes.length > 20) {
+                        previousCodes.shift();
+                    }
+                    localStorage.setItem('sortCodes', JSON.stringify(previousCodes));
+                    // Reload the datalist
+                    loadPreviousSortCodes();
+                }
+            }
+
+            // Save data to JSON for Energy Matching Report (cumulative) - WITH CUSTOMER ANNUAL SAVINGS
+            // Really saveToSQLLITE, NOT SAVETOJSON ANYMORE!
+            async function saveToJSON() {
+                if (!currentResults || !currentResults.solutions) {
+                    showError('No analysis results available to save');
+                    return;
+                }
+
+                //console.log('\n========================================');
+                //console.log('=== SAVING MATCHING RESULTS ===');
+                //console.log('========================================\n');
+
+                document.getElementById('saveButtonText').textContent = 'Saving...';
+                document.getElementById('saveLoader').style.display = 'inline-block';
+
+                try {
+                    // Get sort code from input field (optional)
+                    const sortCodeField = document.getElementById('sortCodeField');
+                    const sortCode = sortCodeField.value.trim();
+
+                    // Save the sort code for future use if provided
+                    if (sortCode) {
+                        saveSortCode(sortCode);
+                    }
+
+                    // Get facility information
+                    const facilityData = {
+                        company: document.getElementById('company').value,
+                        address: document.getElementById('address').value || '',
+                        utility: document.getElementById('utility').value,
+                        rate_class: document.getElementById('rateClass').value,
+                        annual_kwh: parseInt(document.getElementById('annualKwh').value.replace(/,/g, '')),
+                        peak_kw: parseFloat(document.getElementById('peakKw').value),
+                        sheddable_kw: parseFloat(document.getElementById('sheddableKw').value) || 0.0,
+                        gas_therms: parseFloat(document.getElementById('annualGasTherms')?.value || 0),
+                        gas_heating_pct: parseFloat(document.getElementById('gasHeatingPercent')?.value || 100),
+                        capacity_override_inputs: Object.keys(capacityOverrideInputs).length > 0 ? capacityOverrideInputs : null
+                    };
+
+                    // Create one record per customer-solution combination
+                    const reportData = [];
+
+                    currentResults.solutions.forEach((solution, index) => {
+                        // Skip solutions marked as not applicable
+                        if (solution.not_applicable) {
+                            console.log(`\nSkipping ${solution.name} (not applicable)`);
+                            return;
+                        }
+
+                        //console.log('\n===================================');
+                        //console.log(`SAVING SOLUTION ${index + 1}: ${solution.name}`);
+                        //console.log('===================================');
+
+                        // *** USE SAME GROSSING MULTIPLIER LOGIC AS DISPLAY ***
+                        let grossingMultiplier = 1.0;
+                        if (solution.broker_margin && solution.broker_margin.kind === 'percent_of_capex') {
+                            grossingMultiplier = 1.0 + (solution.broker_margin.percent || 0);
+                            console.log('🔧 Broker margin is percent_of_capex - using solution-specific multiplier');
+                            console.log('   Multiplier: 1.0 +', solution.broker_margin.percent, '=', grossingMultiplier);
+                        } else {
+                            console.log('🔧 Broker margin is NOT percent_of_capex - using 1.0 (no grossing)');
+                            console.log('   Multiplier:', grossingMultiplier);
+                        }
+
+                        const initialCapexGrossed = (solution.original_capex || solution.capex || 0) * grossingMultiplier;
+                        console.log('Initial CapEx Grossed:', initialCapexGrossed);
+
+                        // *** RETRIEVE PRE-CALCULATED BROKER MARGIN ***
+                        const brokerMargin = solution.calculated_broker_margin || 0;
+                        console.log('✓ Retrieved Broker Margin:', brokerMargin);
+                        console.log('  (from solution.calculated_broker_margin)');
+                        console.log('Broker Margin Type:', solution.broker_margin?.kind || 'none');
+
+                        const incentiveValue = solution.total_incentive_value || 0;
+                        console.log('Incentive Value:', incentiveValue);
+
+                        // *** CALCULATE CUSTOMER ANNUAL SAVINGS (always subtract shared_savings broker margin) ***
+                        const totalAnnualSavings = solution.annual_savings || 0;
+                        const brokerMarginFromSavings = (solution.broker_margin?.kind === 'shared_savings') ? brokerMargin : 0;
+                        const customerAnnualSavings = totalAnnualSavings - brokerMarginFromSavings;
+
+                        console.log('\n--- CUSTOMER ANNUAL SAVINGS ---');
+                        console.log('Total Annual Savings:', totalAnnualSavings);
+                        console.log('Broker Margin from Savings (shared_savings only):', brokerMarginFromSavings);
+                        console.log('Customer Annual Savings:', customerAnnualSavings);
+
+                        // For percent_of_capex, add margin to saved CapEx
+                        let adjustedCapexForSaving = Math.max(0, initialCapexGrossed - incentiveValue);
+                        console.log('Adjusted CapEx (before margin logic):', adjustedCapexForSaving);
+
+                        if (solution.broker_margin && solution.broker_margin.kind === 'percent_of_capex') {
+                            console.log('⚠️ Margin type is percent_of_capex - ADDING margin to saved CapEx');
+                            adjustedCapexForSaving += brokerMargin;
+                            console.log('  Saved CapEx:', adjustedCapexForSaving - brokerMargin, '+', brokerMargin, '=', adjustedCapexForSaving);
+                        } else {
+                            console.log('ℹ️ Margin type is NOT percent_of_capex - margin saved separately');
+                            console.log('  Saved CapEx:', adjustedCapexForSaving, '(no margin added)');
+                        }
+
+                        // *** CALCULATE NET ANNUAL BENEFIT FOR PAYBACK/IRR ***
+                        const netAnnualBenefit = customerAnnualSavings - (solution.opex || 0);
+
+                        // Recalculate payback with saved CapEx and net annual benefit
+                        let paybackGrossed = solution.payback_years;
+
+                        console.log('\n--- PAYBACK RECALCULATION ---');
+                        console.log('Customer Annual Savings:', customerAnnualSavings);
+                        console.log('OpEx:', solution.opex || 0);
+                        console.log('Net Annual Benefit:', netAnnualBenefit);
+                        console.log('Saved CapEx for Payback:', adjustedCapexForSaving);
+
+                        if (netAnnualBenefit > 0 && adjustedCapexForSaving > 0) {
+                            paybackGrossed = adjustedCapexForSaving / netAnnualBenefit;
+                            console.log('Payback:', adjustedCapexForSaving, '÷', netAnnualBenefit, '=', paybackGrossed);
+                        } else if (adjustedCapexForSaving > 0) {
+                            paybackGrossed = Infinity;
+                            console.log('Payback: Infinity');
+                        }
+
+                        // Recalculate IRR with saved CapEx and net annual benefit
+                        let irrGrossed = solution.irr_percent;
+
+                        console.log('\n--- IRR RECALCULATION ---');
+                        if (customerAnnualSavings > 0 && adjustedCapexForSaving > 0 && solution.lifetime_years > 0) {
+                            if (netAnnualBenefit > 0) {
+                                const approximateIRR = (netAnnualBenefit / adjustedCapexForSaving) * 100;
+                                irrGrossed = Math.min(approximateIRR, 999.9);
+                                console.log('IRR:', '(', netAnnualBenefit, '÷', adjustedCapexForSaving, ') × 100 =', irrGrossed);
+                            }
+                        }
+
+                        const record = {
+                            company_name: facilityData.company,
+                            annual_kwh: facilityData.annual_kwh,
+                            electric_utility: facilityData.utility,
+                            solution_type: solution.name,
+                            capex: Math.round(adjustedCapexForSaving),
+                            annual_savings: Math.round(customerAnnualSavings),  // Save customer's portion
+                            payback_years: Math.round(paybackGrossed * 10) / 10,
+                            irr_percent: Math.round(irrGrossed * 10) / 10,
+                            broker_margin: brokerMargin,
+                            sort_code: sortCode || '',
+                            address: facilityData.address,
+                            rate_class: facilityData.rate_class,
+                            peak_kw: facilityData.peak_kw,
+                            sheddable_kw: facilityData.sheddable_kw,
+                            gas_therms: facilityData.gas_therms || 0,           // ← ADDED THIS
+                            gas_heating_pct: facilityData.gas_heating_pct || 100,  // ← ADDED THIS
+                            baseline_bill: Math.round(currentResults.baseline_bill?.TOTAL || 0),
+                            kwh_reduced: Math.round(solution.kwh_reduced || 0),  // for CO2 calc in match-sorter
+                            initial_capex: Math.round(initialCapexGrossed),
+                            incentive_value: Math.round(incentiveValue),
+                            opex_annual: Math.round(solution.opex || 0),
+                            lifetime_years: solution.lifetime_years || 0,
+                            applicable_incentives: solution.applicable_incentives || [],
+                            follow_up_answers: solutionAnswers[solution.name] || {},
+                            bill_parse_notes: billParseNotes || null,
+                            capacity_override_inputs: Object.keys(capacityOverrideInputs).length > 0 ? capacityOverrideInputs : null,
+                            solar_roof_kw: solarRoofKw || null,
+                            analysis_timestamp: new Date().toISOString(),
+                            user_id: authState.userInfo?.user_id || null
+                        };
+
+                        console.log('\n--- SAVED RECORD SUMMARY ---');
+                        console.log('Grossing Multiplier Used:', grossingMultiplier);
+                        console.log('CapEx (saved):', record.capex);
+                        console.log('Broker Margin (saved):', record.broker_margin);
+                        console.log('Customer Annual Savings (saved):', record.annual_savings);
+                        console.log('Margin Subtracted from Savings?', solution.broker_margin?.kind === 'shared_savings' ? 'YES' : 'NO');
+                        console.log('Net Annual Benefit (for payback/IRR):', netAnnualBenefit);
+                        console.log('Payback Years:', record.payback_years);
+                        console.log('IRR %:', record.irr_percent);
+                        console.log('===================================\n');
+
+                        reportData.push(record);
+                    });
+
+                    if (reportData.length === 0) {
+                        showError('No applicable solutions found to save');
+                        return;
+                    }
+
+                    console.log('\n=== TOTAL RECORDS TO SAVE:', reportData.length, '===');
+                    console.log('Full Report Data:', reportData);
+
+                    // Send data to server for cumulative storage
+                    const response = await authenticatedFetch(`${API_BASE}/api/save-analysis-data`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            facility: facilityData,
+                            analysis_records: reportData,
+                            sort_code: sortCode || null
+                        })
+                    });
+
+                    if (!response.ok) {
+                        const errorData = await response.json();
+                        throw new Error(errorData.detail || 'Failed to save analysis data');
+                    }
+
+                    const result = await response.json();
+                    console.log('Server Response:', result);
+
+                    const successMessage = sortCode ?
+                        `Matching results saved successfully! Saved ${reportData.length} records for ${facilityData.company} with Sort Code "${sortCode}". Total records in database: ${result.total_records}` :
+                        `Matching results saved successfully! Saved ${reportData.length} records for ${facilityData.company}. Total records in database: ${result.total_records}`;
+
+                    showSuccess(successMessage);
+                    analysisSaved = true;
+                    showSaveNudge();
+                    console.log('✓ SAVE COMPLETE\n');
+
+                    // Clear the sort code field after successful save
+                    sortCodeField.value = '';
+
+                } catch (error) {
+                    console.error('❌ Analysis save error:', error);
+                    showError(`Failed to save analysis: ${error.message}`);
+                } finally {
+                    document.getElementById('saveButtonText').textContent = 'Save Analysis';
+                    document.getElementById('saveLoader').style.display = 'none';
+                }
+            }
+
+            // Request quotes for selected solutions
+            async function requestQuotes() {
+                const checkboxes = document.querySelectorAll('.quote-checkbox:checked');
+
+                if (checkboxes.length === 0) {
+                    showError('Please select at least one solution for a quote');
+                    return;
+                }
+
+                const selectedSolutions = Array.from(checkboxes).map(cb => cb.dataset.solution);
+
+                // Get current facility data
+                const facilityData = {
+                    company: document.getElementById('company').value,
+                    address: document.getElementById('address').value || '',
+                    utility: document.getElementById('utility').value,
+                    rate_class: document.getElementById('rateClass').value,
+                    annual_kwh: parseInt(document.getElementById('annualKwh').value.replace(/,/g, '')),
+                    peak_kw: parseFloat(document.getElementById('peakKw').value),
+                    sheddable_kw: parseFloat(document.getElementById('sheddableKw').value) || 0.0,
+                    gas_therms: parseFloat(document.getElementById('annualGasTherms')?.value || 0),
+                    gas_heating_pct: parseFloat(document.getElementById('gasHeatingPercent')?.value || 100)
+                };
+
+                document.getElementById('quoteButtonText').textContent = 'Saving Request...';
+                document.getElementById('quoteLoader').style.display = 'inline-block';
+
+                try {
+                    // Create separate quote request for each solution
+                    const quoteRequests = selectedSolutions.map(solutionName => {
+                        const solutionDetail = currentResults.solutions.find(s => s.name === solutionName);
+
+                        return {
+                            timestamp: new Date().toISOString(),
+                            facility: facilityData,
+                            solutions: [solutionName],
+                            baseline_bill: currentResults.baseline_bill,
+                            solution_details: [{
+                                ...solutionDetail,
+                                followUpAnswers: solutionAnswers[solutionName] || {}
+                            }]
+                        };
+                    });
+
+                    // Send each quote request separately
+                    for (const quoteRequest of quoteRequests) {
+                        // Build URL with client_id parameter for superadmin
+                        let url = `${API_BASE}/api/save-quote`;
+
+                        if (authState.userInfo.tier === 'superadmin' && selectedClientId) {
+                            url += `?client_id=${encodeURIComponent(selectedClientId)}`;
+                        }
+
+                        const response = await authenticatedFetch(url, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                            },
+                            body: JSON.stringify(quoteRequest)
+                        });
+
+                        if (!response.ok) {
+                            const errorData = await response.json();
+                            throw new Error(errorData.detail || 'Failed to save quote request');
+                        }
+                    }
+
+                    // Clear all checkboxes
+                    document.querySelectorAll('.quote-checkbox').forEach(cb => cb.checked = false);
+                    toggleQuoteButton();
+
+                    showSuccess(`${selectedSolutions.length} quote request(s) saved successfully for ${facilityData.company}! Each solution will appear as a separate quote in the Quote Manager.`);
+                    document.getElementById('goToQuoteManager').style.display = 'block';
+
+                } catch (error) {
+                    console.error('Quote request error:', error);
+                    showError(`Failed to save quote request: ${error.message}`);
+                } finally {
+                    document.getElementById('quoteButtonText').textContent = 'Prepare Quotes';
+                    document.getElementById('quoteLoader').style.display = 'none';
+                }
+            }
+
+            // Run analysis using API
+            async function runAnalysis(skipSolarInputs = false) {
+                const company = document.getElementById('company').value;
+                const utility = document.getElementById('utility').value;
+                const rateClass = document.getElementById('rateClass').value;
+                const annualKwh = document.getElementById('annualKwh').value;
+                const peakKw = document.getElementById('peakKw').value;
+                const sheddableKw = document.getElementById('sheddableKw').value;
+                const facilityState = updateFacilityStateFromUtility();
+                if (!facilityState) {
+                    showError('Unable to determine state from selected utility.');
+                    return;
+                }
+                const annualGasThermsInput = parseFloat(document.getElementById('annualGasTherms').value) || null;
+                const gasHeatingPercentInput = document.getElementById('gasHeatingPercent').value.trim();
+                const gasHeatingPercent = gasHeatingPercentInput === ''
+                    ? 100
+                    : parseFloat(gasHeatingPercentInput);
+
+                // Validate percent
+                if (isNaN(gasHeatingPercent) || gasHeatingPercent < 0 || gasHeatingPercent > 100) {
+                    showError('Percent for space heating must be between 0 and 100');
+                    return;
+                }
+
+                // Calculate heating-only therms
+                const annualGasTherms = annualGasThermsInput
+                    ? (annualGasThermsInput * gasHeatingPercent / 100)
+                    : null;
+
+                if (!company || !utility || !rateClass || !annualKwh || !peakKw) {
+                    showError('Please fill in all required fields');
+                    return;
+                }
+
+                // Validate that sheddable kW is not greater than peak kW
+                if (sheddableKw && peakKw) {
+                    const sheddableValue = parseFloat(sheddableKw);
+                    const peakValue = parseFloat(peakKw);
+
+                    if (!isNaN(sheddableValue) && !isNaN(peakValue) && sheddableValue > peakValue) {
+                        showError('Sheddable kW cannot be greater than Peak kW. Please adjust your values.');
+                        return;
+                    }
+                }
+
+                document.getElementById('analysisButtonText').textContent = 'Analyzing...';
+                document.getElementById('analysisLoader').style.display = 'inline-block';
+
+                // Run roof scan when enabled (skipSolarInputs=true from recalculateSolution keeps prior result)
+                const address = document.getElementById('address').value.trim();
+                if (!skipSolarInputs) {
+                    const solarToggle = document.getElementById('solarScanToggle').checked;
+                    if (solarToggle && address) {
+                        document.getElementById('analysisButtonText').textContent = 'Scanning roof...';
+                        solarRoofKw = await runSolarScan(address);
+                    } else {
+                        solarRoofKw = null;
+                        document.getElementById('solarScanResult').style.display = 'none';
+                    }
+                }
+                document.getElementById('analysisButtonText').textContent = 'Analyzing...';
+
+                try {
+                    const facilityData = {
+                        company: company,
+                        address: document.getElementById('address').value || '',
+                        utility: utility,
+                        rate_class: rateClass,
+                        annual_kwh: parseInt(annualKwh.replace(/,/g, '')),
+                        peak_kw: parseFloat(peakKw),
+                        sheddable_kw: parseFloat(sheddableKw) || 0.0,
+                        facility_state: facilityState,  // Auto-populated from utility
+                        annual_gas_therms: annualGasTherms,  // This is now heating-only
+                        fuel_type: document.getElementById('fuelType').value || 'natural_gas',
+                        solar_roof_kw: solarRoofKw || null,
+                        capacity_override_inputs: Object.keys(capacityOverrideInputs).length > 0 ? capacityOverrideInputs : null,
+                        segment: 'business',
+                    };
+
+                    console.log('Sending request:', facilityData);
+
+                    // Build URL with client_id for superadmin
+                    let url = `${API_BASE}/api/analyze`;
+                    if (authState.userInfo.tier === 'superadmin' && selectedClientId) {
+                        url += `?client_id=${selectedClientId}`;
+                    }
+
+                    const response = await authenticatedFetch(url, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify(facilityData)
+                    });
+
+                    console.log('Response status:', response.status);
+
+                    if (!response.ok) {
+                        const errorText = await response.text();
+                        console.log('Error response:', errorText);
+                        throw new Error(`HTTP ${response.status}: ${errorText}`);
+                    }
+
+                    const results = await response.json();
+                    console.log('Raw API response:', results);
+
+                    if (!results.solutions || !Array.isArray(results.solutions)) {
+                        throw new Error('Invalid API response: solutions array missing or invalid');
+                    }
+
+                    displayResults(results);
+
+                } catch (error) {
+                    console.error('Analysis error:', error);
+                    showError(`Analysis failed: ${error.message}`);
+                } finally {
+                    document.getElementById('analysisButtonText').textContent = 'Model Solutions';
+                    document.getElementById('analysisLoader').style.display = 'none';
+                }
+            }
+
+            function toggleDetails(solutionId) {
+                const row = document.getElementById(`details-${solutionId}`);
+                const btn = document.getElementById(`details-btn-${solutionId}`);
+                if (!row) return;
+                const open = row.classList.toggle('open');
+                if (btn) btn.textContent = open ? '▾ Details' : '▸ Details';
+            }
+            window.toggleDetails = toggleDetails;
+
+            async function recalculateSolution(solutionName) {
+                const solutionId = solutionName.replace(/\s+/g, '-').replace(/[()]/g, '');
+                const solution = currentResults && currentResults.solutions.find(s => s.name === solutionName);
+                if (!solution || !solution.capacity_override) return;
+                const inputs = {};
+                for (const inp of solution.capacity_override.inputs) {
+                    const el = document.getElementById(`cap-override-${solutionId}-${inp.key}`);
+                    const v = el ? parseFloat(el.value) : NaN;
+                    if (v > 0) inputs[inp.key] = v;
+                }
+                if (Object.keys(inputs).length > 0) {
+                    capacityOverrideInputs[solutionName] = inputs;
+                } else {
+                    delete capacityOverrideInputs[solutionName];
+                }
+                // Persist so overrides survive the Compare → Match round-trip
+                const co = document.getElementById('company').value || '';
+                sessionStorage.setItem('overrideCompany', co);
+                sessionStorage.setItem('capacityOverrides', JSON.stringify(capacityOverrideInputs));
+                if (solarRoofKw != null) sessionStorage.setItem('solarRoofKw', String(solarRoofKw));
+                else sessionStorage.removeItem('solarRoofKw');
+                await runAnalysis(true);
+            }
+            window.recalculateSolution = recalculateSolution;
+
+            // Display analysis results from API - WITH DEBUG LOGGING, CORRECTED GROSSING, AND SHARED SAVINGS PAYBACK
+            // and WITH CUSTOMER ANNUAL SAVINGS and TWO-PASS APPROACH WITH PROPER SORTING and ROUNDING
+            function displayResults(apiResults) {
+                console.log('=== DISPLAYING RESULTS ===');
+                console.log('Full API Results:', apiResults);
+
+                // Hide the preview card and show results card
+                document.getElementById('previewCard').style.display = 'none';
+
+                // Store results for quote requests
+                currentResults = apiResults;
+                solutionAnswers = {};
+                solutionDisqualifications = {};
+                analysisSaved = false;
+                document.getElementById('goToQuoteManager').style.display = 'none';
+
+
+
+                // EPA eGRID 2023 national average emissions factor
+                // Source: https://www.epa.gov/egrid — 0.386 kg CO2e per kWh = 0.000386 metric tons per kWh
+                // TODO: Replace with regional eGRID lookup table keyed by state for improved accuracy
+                const METRIC_TONS_CO2_PER_KWH = 0.000386;
+
+                const baselineBill = apiResults.baseline_bill.TOTAL || 0;
+                const facilityAnnualKwh = parseInt(document.getElementById('annualKwh').value.replace(/,/g, '')) || 0;
+                const baselineCo2Tons = Math.round(facilityAnnualKwh * METRIC_TONS_CO2_PER_KWH);
+                document.getElementById('baselineBill').innerHTML =
+                    `<strong>Estimated Annual Bill: $</strong> <span class="money">${Math.round(baselineBill).toLocaleString()}</span>`
+                    + `<span style="color: #6b7280; font-size: 0.9em; margin-left: 12px;">(${baselineCo2Tons.toLocaleString()} metric tons CO₂/yr)</span>`;
+
+
+                const tableBody = document.getElementById('resultsTableBody');
+                tableBody.innerHTML = '';
+
+                // Get facility data for broker margin calculations
+                const facilityData = {
+                    annual_kwh: parseInt(document.getElementById('annualKwh').value.replace(/,/g, '')),
+                    peak_kw: parseFloat(document.getElementById('peakKw').value)
+                };
+                console.log('Facility Data for Broker Margin Calculations:', facilityData);
+
+                // *** PASS 1: CALCULATE ALL VALUES AND STORE IN SOLUTION OBJECTS ***
+                console.log('\n=== PASS 1: CALCULATING ALL VALUES ===');
+
+                apiResults.solutions.forEach((solution, index) => {
+                    console.log('\n===================================');
+                    console.log(`SOLUTION ${index + 1}: ${solution.name}`);
+                    console.log('===================================');
+
+                    // *** DETERMINE GROSSING MULTIPLIER BASED ON BROKER MARGIN TYPE ***
+                    let grossingMultiplier = 1.0;
+                    if (solution.broker_margin && solution.broker_margin.kind === 'percent_of_capex') {
+                        grossingMultiplier = 1.0 + (solution.broker_margin.percent || 0);
+                        console.log('🔧 Broker margin is percent_of_capex - using solution-specific multiplier');
+                        console.log('   Multiplier: 1.0 +', solution.broker_margin.percent, '=', grossingMultiplier);
+                    } else {
+                        console.log('🔧 Broker margin is NOT percent_of_capex - using 1.0 (no grossing)');
+                        console.log('   Multiplier:', grossingMultiplier);
+                    }
+
+                    const initialCapexGrossed = (solution.original_capex || solution.capex || 0) * grossingMultiplier;
+                    const incentiveValue = solution.total_incentive_value || 0;
+                    const adjustedCapexGrossed = Math.max(0, initialCapexGrossed - incentiveValue);
+
+                    console.log('\nCapEx Calculations:');
+                    console.log('  - Original CapEx (from API):', solution.original_capex || solution.capex || 0);
+                    console.log('  - Grossing Multiplier:', grossingMultiplier);
+                    console.log('  - Initial CapEx Grossed (×multiplier):', initialCapexGrossed);
+                    console.log('  - Incentive Value:', incentiveValue);
+                    console.log('  - Adjusted CapEx Grossed (after incentives):', adjustedCapexGrossed);
+
+                    const totalAnnualSavings = solution.annual_savings || 0;
+                    const baseAnnualSavings = solution.base_annual_savings || solution.annual_savings || 0;
+                    const annualIncentiveRevenue = solution.annual_revenue_from_incentives || 0;
+
+                    console.log('\nSavings Calculations:');
+                    console.log('  - Total Annual Savings (from API):', totalAnnualSavings);
+                    console.log('  - Base Annual Savings:', baseAnnualSavings);
+                    console.log('  - Annual Incentive Revenue:', annualIncentiveRevenue);
+
+                    // *** CALCULATE BROKER MARGIN ***
+                    console.log('\n--- BROKER MARGIN CALCULATION ---');
+                    console.log('Broker Margin Config:', solution.broker_margin);
+
+                    let brokerMargin = 0;
+                    if (solution.broker_margin) {
+                        console.log('Broker Margin Kind:', solution.broker_margin.kind);
+
+                        switch (solution.broker_margin.kind) {
+                            case 'percent_of_capex':
+                                console.log('  Type: Percent of CapEx');
+                                console.log('  Percent:', solution.broker_margin.percent);
+                                console.log('  Calculation:', initialCapexGrossed, '×', solution.broker_margin.percent);
+                                brokerMargin = Math.round(initialCapexGrossed * (solution.broker_margin.percent || 0));
+                                console.log('  ✓ Broker Margin:', brokerMargin);
+                                break;
+
+                            case 'millage_per_kwh':
+                                console.log('  Type: Millage per kWh');
+                                console.log('  Millage per kWh:', solution.broker_margin.millage_per_kwh);
+                                console.log('  Calculation:', facilityData.annual_kwh, '×', solution.broker_margin.millage_per_kwh);
+                                const annualKwh = facilityData.annual_kwh || 0;
+                                brokerMargin = Math.round(annualKwh * (solution.broker_margin.millage_per_kwh || 0));
+                                console.log('  ✓ Broker Margin:', brokerMargin);
+                                break;
+
+                            case 'shared_savings':
+                                console.log('  Type: Shared Savings');
+                                console.log('  Percent:', solution.broker_margin.percent);
+                                console.log('  Calculation:', totalAnnualSavings, '×', solution.broker_margin.percent);
+                                const annualSavings = totalAnnualSavings || 0;
+                                brokerMargin = Math.round(annualSavings * (solution.broker_margin.percent || 0));
+                                console.log('  ✓ Broker Margin:', brokerMargin);
+                                break;
+
+                            case 'none':
+                            default:
+                                console.log('  Type: None');
+                                brokerMargin = 0;
+                                console.log('  ✓ Broker Margin:', brokerMargin);
+                                break;
+                        }
+                    } else {
+                        console.log('  No broker_margin configuration found');
+                        brokerMargin = 0;
+                    }
+
+                    // Store the calculated broker margin (already rounded to whole dollar)
+                    solution.calculated_broker_margin = brokerMargin;
+                    console.log('✓ STORED calculated_broker_margin:', brokerMargin);
+
+                    // *** CALCULATE CUSTOMER ANNUAL SAVINGS ***
+                    const brokerMarginFromSavings = (solution.broker_margin?.kind === 'shared_savings') ? brokerMargin : 0;
+                    const customerAnnualSavings = totalAnnualSavings - brokerMarginFromSavings;
+
+                    console.log('\n--- CUSTOMER ANNUAL SAVINGS ---');
+                    console.log('Total Annual Savings:', totalAnnualSavings);
+                    console.log('Broker Margin from Savings (shared_savings only):', brokerMarginFromSavings);
+                    console.log('Customer Annual Savings:', customerAnnualSavings);
+
+                    // *** SHOW ENERGY REDUCTIONS ***
+                    console.log('\n--- ENERGY REDUCTIONS ---');
+                    console.log('kWh Reduced:', solution.kwh_reduced || 0, 'kWh/year');
+                    console.log('NCP kW Reduced:', solution.ncp_kw_reduced || 0, 'kW');
+                    console.log('CP kW Reduced:', solution.cp_kw_reduced || 0, 'kW');
+
+                    // Store rounded to whole dollar
+                    solution.customer_annual_savings = Math.round(customerAnnualSavings);
+                    console.log('✓ STORED customer_annual_savings:', solution.customer_annual_savings);
+
+                    // For percent_of_capex, add margin to displayed CapEx amounts
+                    let displayInitialCapex = initialCapexGrossed;
+                    let displayAdjustedCapex = adjustedCapexGrossed;
+
+                    console.log('\n--- DISPLAY CAPEX CALCULATION ---');
+                    if (solution.broker_margin && solution.broker_margin.kind === 'percent_of_capex') {
+                        console.log('Broker margin type is percent_of_capex - ADDING margin to displayed CapEx');
+                        displayInitialCapex = initialCapexGrossed + brokerMargin;
+                        displayAdjustedCapex = adjustedCapexGrossed + brokerMargin;
+                        console.log('  Display Initial CapEx:', initialCapexGrossed, '+', brokerMargin, '=', displayInitialCapex);
+                        console.log('  Display Adjusted CapEx:', adjustedCapexGrossed, '+', brokerMargin, '=', displayAdjustedCapex);
+                    } else {
+                        console.log('Broker margin type is NOT percent_of_capex - margin NOT added to displayed CapEx');
+                        console.log('  Display Initial CapEx:', displayInitialCapex);
+                        console.log('  Display Adjusted CapEx:', displayAdjustedCapex);
+                    }
+
+                    // Store display CapEx values rounded to whole dollars
+                    solution.display_initial_capex = Math.round(displayInitialCapex);
+                    solution.display_adjusted_capex = Math.round(displayAdjustedCapex);
+                    console.log('✓ STORED display_initial_capex:', solution.display_initial_capex);
+                    console.log('✓ STORED display_adjusted_capex:', solution.display_adjusted_capex);
+
+                    // *** CALCULATE NET ANNUAL BENEFIT FOR PAYBACK/IRR ***
+                    const netAnnualBenefit = customerAnnualSavings - (solution.opex || 0);
+
+                    // Recalculate payback
+                    let paybackGrossed = solution.payback_years;
+
+                    //console.log('\n--- PAYBACK CALCULATION ---');
+                    //console.log('Customer Annual Savings:', customerAnnualSavings);
+                    //console.log('OpEx:', solution.opex || 0);
+                    //console.log('Net Annual Benefit:', netAnnualBenefit);
+                    //console.log('Display Adjusted CapEx:', displayAdjustedCapex);
+
+                    if (netAnnualBenefit > 0 && displayAdjustedCapex > 0) {
+                        paybackGrossed = displayAdjustedCapex / netAnnualBenefit;
+                        console.log('Payback Calculation:', displayAdjustedCapex, '÷', netAnnualBenefit, '=', paybackGrossed);
+                    } else if (displayAdjustedCapex > 0) {
+                        paybackGrossed = Infinity;
+                        console.log('Payback: Infinity');
+                    }
+
+                    // Store recalculated payback rounded to 1 decimal place
+                    solution.payback_years = paybackGrossed === Infinity ? Infinity : Math.round(paybackGrossed * 10) / 10;
+                    //console.log('✓ STORED payback_years:', solution.payback_years);
+
+                    // Recalculate IRR
+                    let irrGrossed = solution.irr_percent;
+
+                    //console.log('\n--- IRR CALCULATION ---');
+                    if (customerAnnualSavings > 0 && displayAdjustedCapex > 0 && solution.lifetime_years > 0) {
+                        if (netAnnualBenefit > 0) {
+                            const approximateIRR = (netAnnualBenefit / displayAdjustedCapex) * 100;
+                            irrGrossed = Math.min(approximateIRR, 999.9);
+                            //console.log('IRR Calculation: (', netAnnualBenefit, '÷', displayAdjustedCapex, ') × 100 =', approximateIRR);
+                            //console.log('Final IRR:', irrGrossed);
+                        }
+                    }
+
+                    // Store recalculated IRR rounded to 1 decimal place
+                    solution.irr_percent = irrGrossed === null ? null : (irrGrossed > 999 ? 999.9 : Math.round(irrGrossed * 10) / 10);
+                    // Calculate CO2 savings from kWh reduction using EPA eGRID 2023 national average
+                    solution.co2_saved_tons = Math.round((solution.kwh_reduced || 0) * METRIC_TONS_CO2_PER_KWH);
+                });
+
+                // *** SORT SOLUTIONS BY RECALCULATED PAYBACK ***
+                //console.log('\n=== SORTING SOLUTIONS BY PAYBACK ===');
+                apiResults.solutions.sort((a, b) => {
+                    const aPayback = a.payback_years === Infinity ? 9999 : (a.payback_years ?? 9999);
+                    const bPayback = b.payback_years === Infinity ? 9999 : (b.payback_years ?? 9999);
+                    //console.log(`Comparing ${a.name} (${aPayback}) vs ${b.name} (${bPayback})`);
+                    return aPayback - bPayback;
+                });
+                //console.log('Solutions sorted!');
+
+                // *** PASS 2: GENERATE HTML TABLE FROM SORTED SOLUTIONS ***
+                //console.log('\n=== PASS 2: GENERATING HTML TABLE ===\n');
+
+                const safeFormat = (value) => {
+                    if (value === null || value === undefined || isNaN(value)) return '0';
+                    return Math.round(Number(value)).toLocaleString();
+                };
+
+                apiResults.solutions.forEach((solution, index) => {
+                    const incentiveValue = solution.total_incentive_value || 0;
+                    const annualIncentiveRevenue = solution.annual_revenue_from_incentives || 0;
+                    const baseAnnualSavings = solution.base_annual_savings || solution.annual_savings || 0;
+
+                    let incentiveDisplayHTML = '';
+                    if (solution.incentive_details && solution.incentive_details.length > 0) {
+                        const incentiveLines = solution.incentive_details.map(incentive => {
+                            if (incentive.type === 'geocode_caveat') {
+                                return `<span style="color: #f59e0b;">${incentive.name}: ${incentive.caveat}</span>`;
+                            } else if (incentive.type === 'capex_reduction') {
+                                return `${incentive.name}: $${safeFormat(incentive.value)} (CapEx reduction)`;
+                            } else if (incentive.type === 'annual_revenue') {
+                                return `${incentive.name}: $${safeFormat(incentive.value)}/year (Revenue)`;
+                            } else {
+                                return `${incentive.name}: $${safeFormat(incentive.value)}`;
+                            }
+                        });
+                        incentiveDisplayHTML = `<br><small style="color: #059669;">Incentives: ${incentiveLines.join(', ')}</small>`;
+                    } else if (solution.applicable_incentives && solution.applicable_incentives.length > 0) {
+                        incentiveDisplayHTML = `<br><small style="color: #059669;">Incentives: ${solution.applicable_incentives.join(', ')}</small>`;
+                    }
+
+                    const oneTimeIncentiveDisplay = incentiveValue > 0 ? `${safeFormat(incentiveValue)}` : 'None';
+                    const isNotApplicable = solution.not_applicable;
+
+                    const paybackDisplay = isNotApplicable ? 'N/A' :
+                        (solution.payback_years === 0 ? '0.0' :
+                            (solution.payback_years > 999 ? '∞' :
+                                (solution.payback_years || 0).toFixed(1))) + ' years';
+
+                    const irrDisplay = isNotApplicable ? 'N/A' :
+                        (solution.irr_percent === null ? 'N/A' :
+                            (solution.irr_percent > 999 ? '∞' :
+                                ((solution.irr_percent || 0).toFixed(1) + '%')));
+
+                    const solutionId = solution.name.replace(/\s+/g, '-');
+                    // Strip special chars for use in element IDs inside the drawer
+                    const overrideId = solution.name.replace(/\s+/g, '-').replace(/[()]/g, '');
+
+                    const row = document.createElement('tr');
+                    row.className = `solution-row${isNotApplicable ? ' disqualified' : ''}`;
+
+                    row.innerHTML = `
+                    <td>
+                        <strong${isNotApplicable ? ' class="disqualified-solution"' : ''}>${solution.name || 'Unknown'}</strong>
+                        ${isNotApplicable ? '<br><small style="color: #dc2626;">Not Applicable</small>' : ''}
+                        <small id="not-eligible-${solutionId}" style="display:none; color: #dc2626;"><br>Not Eligible</small>
+                        ${incentiveDisplayHTML}
+                        <br><button id="details-btn-${solutionId}" class="details-btn" onclick="toggleDetails('${solutionId}')">▸ Details</button>
+                    </td>
+                    <td class="money">
+                        ${safeFormat(solution.customer_annual_savings)}
+                        ${annualIncentiveRevenue > 0 ? `<br><small style="color: #6b7280;">($${safeFormat(baseAnnualSavings)} base + $${safeFormat(annualIncentiveRevenue)} incentives)</small>` : ''}
+                    </td>
+                    <td>${safeFormat(solution.display_initial_capex)}</td>
+                    <td class="money">${oneTimeIncentiveDisplay}</td>
+                    <td class="money">${safeFormat(solution.display_adjusted_capex)}</td>
+                    <td>${safeFormat(solution.opex)}</td>
+                    <td>${solution.lifetime_years || 0} years</td>
+                    <td class="money">${paybackDisplay}</td>
+                    <td>${irrDisplay}</td>
+                    <td style="text-align: center; color: #059669; font-weight: 600;">
+                        ${solution.co2_saved_tons.toLocaleString()}
+                    </td>
+                    <td class="action-col" style="text-align: center;">
+                        <button class="accordion-toggle" onclick="toggleAccordion('${solution.name}')" ${isNotApplicable ? 'disabled style="opacity:0.35;cursor:not-allowed;"' : ''}>▶</button>
+                    </td>
+                    <td class="action-col" style="text-align: center;">
+                        <input type="checkbox" class="quote-checkbox" data-solution="${solution.name}" onchange="toggleQuoteButton()" ${isNotApplicable ? 'disabled' : ''}>
+                    </td>
+                `;
+                    tableBody.appendChild(row);
+
+                    // Build details drawer
+                    const detailsRow = document.createElement('tr');
+                    detailsRow.className = 'details-content';
+                    detailsRow.id = `details-${solutionId}`;
+
+                    const kwh_sv = solution.kwh_savings || 0;
+                    const ncp_sv = solution.ncp_savings || 0;
+                    const cp_sv  = solution.cp_savings  || 0;
+
+                    let overrideHTML = '';
+                    if (solution.capacity_override && solution.capacity_override.inputs) {
+                        const inputsHTML = solution.capacity_override.inputs.map(inp => {
+                            const existingVal = (capacityOverrideInputs[solution.name] || {})[inp.key];
+                            const prefilledVal = existingVal != null
+                                ? existingVal
+                                : (inp.key === 'capacity_direct' ? Math.round(solution.capacity * 100) / 100 : '');
+                            const tooltipAttr = inp.tooltip ? ` title="${inp.tooltip}"` : '';
+                            return `<label${tooltipAttr}>${inp.label}${inp.tooltip ? ' <span style="cursor:help;color:#9ca3af;font-size:0.85em;" title="' + inp.tooltip + '">ⓘ</span>' : ''}</label>
+                                    <input type="number" id="cap-override-${overrideId}-${inp.key}"
+                                           step="any" min="0"
+                                           value="${prefilledVal}"
+                                           style="display:block;">`;
+                        }).join('');
+                        const isOverridden = !!capacityOverrideInputs[solution.name];
+                        overrideHTML = `
+                            <div class="details-override-panel">
+                                <div class="do-title">Override Capacity</div>
+                                ${inputsHTML}
+                                <button class="recalc-btn" onclick="recalculateSolution('${solution.name}')">Recalculate</button>
+                                ${isOverridden ? `<div class="recalc-note">Overridden — clear to revert to formula</div>` : `<div class="recalc-note">Pre-filled with formula estimate</div>`}
+                            </div>`;
+                    }
+
+                    detailsRow.innerHTML = `
+                    <td colspan="12">
+                        <div class="details-inner">
+                            <div class="details-info-panel">
+                                <div class="di-row">
+                                    <span class="di-label">Capacity</span>
+                                    <span class="di-value">${Math.round(solution.capacity * 10) / 10} ${solution.capacity_unit}</span>
+                                </div>
+                                <hr>
+                                <div class="di-section-title">Savings Breakdown</div>
+                                <div class="di-row">
+                                    <span class="di-label">Energy charges</span>
+                                    <span class="di-value">$${safeFormat(kwh_sv)}/yr</span>
+                                </div>
+                                <div class="di-row">
+                                    <span class="di-label">NCP demand</span>
+                                    <span class="di-value">$${safeFormat(ncp_sv)}/yr</span>
+                                </div>
+                                <div class="di-row">
+                                    <span class="di-label">CP demand</span>
+                                    <span class="di-value">$${safeFormat(cp_sv)}/yr</span>
+                                </div>
+                                <hr>
+                                <div class="di-row">
+                                    <span class="di-label">System life</span>
+                                    <span class="di-value">${solution.lifetime_years} years</span>
+                                </div>
+                            </div>
+                            ${overrideHTML}
+                        </div>
+                    </td>`;
+                    tableBody.appendChild(detailsRow);
+
+                    const accordionRow = document.createElement('tr');
+                    accordionRow.className = 'accordion-content';
+                    accordionRow.id = `accordion-${solutionId}`;
+                    accordionRow.innerHTML = `
+                    <td colspan="12">
+                        <div class="accordion-inner">
+                            <h4>Follow-up Questions for ${solution.name}</h4>
+                            <div id="warnings-${solutionId}"></div>
+                            ${generateFollowUpQuestions(solution.name)}
+                        </div>
+                    </td>
+                `;
+                    tableBody.appendChild(accordionRow);
+                });
+
+                //console.log('\n=== ALL SOLUTIONS PROCESSED AND DISPLAYED ===\n');
+
+                document.getElementById('resultsCard').style.display = 'block';
+                showPasswordBanner();
+                toggleQuoteButton();
+
+                // ============================================================================
+                // TRACK ANALYSIS COMPLETION FOR PARTNER LINKS - ADD THIS
+                // ============================================================================
+                if (sessionStorage.getItem('partner_client_id')) {
+                    trackEvent('analysis_completed', {
+                        company: document.getElementById('company').value,
+                        utility: document.getElementById('utility').value,
+                        solutions_count: apiResults.solutions.length
+                    });
+                }
+            }
+
+            // Show error message
+            function confirmQuoteManagerNav(event) {
+                if (!analysisSaved) {
+                    event.preventDefault();
+                    if (confirm('You haven\'t saved this analysis yet. If you leave now, you won\'t be able to return to it.\n\nClick "Save Analysis" first, then go to Quote Manager.\n\nLeave anyway?')) {
+                        window.location.href = 'quote-viewer.html';
+                    }
+                    return false;
+                }
+                return true;
+            }
+            window.confirmQuoteManagerNav = confirmQuoteManagerNav;
+
+            function updateFuelLabels() {
+                const fuelType = document.getElementById('fuelType').value;
+                const isElectric = fuelType === 'electric_resistive' || fuelType === 'electric_heat_pump';
+                document.getElementById('annualGasThermsGroup').style.display = isElectric ? 'none' : '';
+                document.getElementById('gasHeatingPercentGroup').style.display = isElectric ? 'none' : '';
+                if (isElectric) {
+                    document.getElementById('annualGasTherms').value = '';
+                    document.getElementById('fuelRateWarning')?.style && (document.getElementById('fuelRateWarning').style.display = 'none');
+                } else if (document.getElementById('annualGasTherms').value.trim()) {
+                    checkFuelRateAvailability();
+                }
+            }
+
+            async function checkFuelRateAvailability() {
+                const annualUsage = document.getElementById('annualGasTherms').value.trim();
+                const warningEl = document.getElementById('fuelRateWarning');
+                if (!annualUsage) {
+                    warningEl.style.display = 'none';
+                    return;
+                }
+                const utility = document.getElementById('utility').value;
+                if (!utility) return;
+                const fuelType = document.getElementById('fuelType').value;
+                try {
+                    const response = await authenticatedFetch(
+                        `${authState.API_BASE}/api/fuel-rate-check?utility=${encodeURIComponent(utility)}&fuel_type=${encodeURIComponent(fuelType)}`
+                    );
+                    if (!response.ok) return;
+                    const data = await response.json();
+                    if (!data.available) {
+                        warningEl.textContent = `⚠️ ${data.reason}. Fuel-switching results may not be available.`;
+                        warningEl.style.display = 'block';
+                    } else {
+                        warningEl.style.display = 'none';
+                    }
+                } catch (e) {
+                    // silently ignore — don't block the user for a non-critical check
+                }
+            }
+
+            function showError(message) {
+                console.log('showError called with:', message);
+
+                // Remove existing alerts
+                const existingAlerts = document.querySelectorAll('.alert-error');
+                existingAlerts.forEach(alert => alert.remove());
+
+                // Create alert
+                const alert = document.createElement('div');
+                alert.className = 'alert alert-error';
+                alert.innerHTML = `<strong>Error:</strong> ${message}`;
+
+                // Find the FIRST VISIBLE card, or insert at top of main/body
+                const visibleCard = Array.from(document.querySelectorAll('.card'))
+                    .find(card => card.offsetParent !== null); // offsetParent is null for hidden elements
+
+                if (visibleCard) {
+                    visibleCard.insertBefore(alert, visibleCard.firstChild);
+                } else {
+                    // Fallback: insert at top of main or body
+                    const main = document.querySelector('main') || document.body;
+                    main.insertBefore(alert, main.firstChild);
+                }
+
+                // Auto-remove after 9 seconds
+                setTimeout(() => {
+                    if (alert.parentNode) {
+                        alert.remove();
+                    }
+                }, 9000);
+            }
+
+            // Show success message
+            function showSuccess(message) {
+                // Remove existing success alerts
+                const existingAlerts = document.querySelectorAll('.alert-success');
+                existingAlerts.forEach(alert => alert.remove());
+
+                // Create alert
+                const alert = document.createElement('div');
+                alert.className = 'alert alert-success';
+                alert.innerHTML = `<strong>Success:</strong> ${message}`;
+
+                // Find the FIRST VISIBLE card, or insert at top of main/body
+                const visibleCard = Array.from(document.querySelectorAll('.card'))
+                    .find(card => card.offsetParent !== null);
+
+                if (visibleCard) {
+                    visibleCard.insertBefore(alert, visibleCard.firstChild);
+                } else {
+                    // Fallback: insert at top of main or body
+                    const main = document.querySelector('main') || document.body;
+                    main.insertBefore(alert, main.firstChild);
+                }
+
+                // Auto-remove after 3 seconds
+                setTimeout(() => {
+                    if (alert.parentNode) {
+                        alert.remove();
+                    }
+                }, 6000);
+            }
+
+            // Initialize when page loads
+            init();
+
+            // Attach all event listeners after functions are defined
+            document.getElementById('utility').addEventListener('change', updateRateClasses);
+            document.getElementById('rateClass').addEventListener('change', e => applyNonDemandLock(e.target.value));
+            document.getElementById('runAnalysisBtn').addEventListener('click', () => runAnalysis());
+            document.getElementById('requestQuotesBtn').addEventListener('click', requestQuotes);
+            document.getElementById('saveJSONBtn').addEventListener('click', saveToJSON);
+            // Format Annual kWh with commas as user types
+            document.getElementById('annualKwh').addEventListener('input', function(e) {
+                let value = e.target.value.replace(/,/g, ''); // Remove existing commas
+                if (!isNaN(value) && value !== '') {
+                    e.target.value = parseInt(value).toLocaleString();
+                }
+            });
+            //document.getElementById('openReportBtn').addEventListener('click', openReportWindow); Commented out as bug?
+            // After other event listeners:
+            if (document.getElementById('clientSelector')) {
+                document.getElementById('clientSelector').addEventListener('change', async (e) => {
+                    selectedClientId = e.target.value;
+                    //console.log(`Switched to client: ${selectedClientId}`);
+
+                    // Reload questions and preview
+                    await loadQuestions();
+                    displaySolutionsPreview();
+
+                    showSuccess(`Switched to client: ${e.target.options[e.target.selectedIndex].text}`);
+                });
+            }
+
+            // ── Bill photo auto-fill ──────────────────────────────────────────────────
+            document.getElementById('billPhotoInput').addEventListener('change', async function(e) {
+                const files = Array.from(e.target.files);
+                if (!files.length) return;
+
+                const label = document.getElementById('billUploadLabel');
+                label.textContent = files.length > 1
+                    ? `⏳ Reading ${files.length} pages…`
+                    : '⏳ Reading bill…';
+
+                try {
+                    const formData = new FormData();
+                    files.forEach(file => formData.append('files', file));
+
+                    const res = await authenticatedFetch(`${API_BASE}/api/parse-bill`, {
+                        method: 'POST',
+                        body: formData
+                        // Do NOT set Content-Type — browser sets it with the multipart boundary
+                    });
+
+                    if (!res.ok) {
+                        const err = await res.json().catch(() => ({}));
+                        throw new Error(err.detail || res.statusText);
+                    }
+
+                    const data = await res.json();
+                    const filled = [];
+
+                    // Company name
+                    if (data.company_name) {
+                        document.getElementById('company').value = data.company_name;
+                        filled.push('company');
+                    }
+
+                    // Peak kW
+                    if (data.peak_kw) {
+                        const kw = parseFloat(data.peak_kw.replace(/[^0-9.]/g, ''));
+                        if (!isNaN(kw)) {
+                            document.getElementById('peakKw').value = kw;
+                            filled.push('peak kW');
+                        }
+                    }
+
+                    // Address
+                    if (data.service_address) {
+                        document.getElementById('address').value = data.service_address;
+                        filled.push('address');
+                    }
+
+                    // Annual kWh — if single month, multiply by 12; then trigger comma formatting
+                    if (data.usage_kwh) {
+                        const isSingleMonth = data.usage_kwh.includes('(single month)');
+                        const kwh = parseInt(data.usage_kwh.replace(/[^0-9]/g, ''), 10);
+                        if (kwh) {
+                            const annualKwh = isSingleMonth ? kwh * 12 : kwh;
+                            const kwhInput = document.getElementById('annualKwh');
+                            kwhInput.value = annualKwh;
+                            kwhInput.dispatchEvent(new Event('input'));
+                            filled.push('annual kWh' + (isSingleMonth ? ' (×12 est.)' : ''));
+                        }
+                    }
+
+                    // Gas therms
+                    if (data.gas_therms) {
+                        const therms = parseFloat(data.gas_therms.replace(/[^0-9.]/g, ''));
+                        if (!isNaN(therms)) {
+                            document.getElementById('annualGasTherms').value = therms;
+                            filled.push('gas therms');
+                        }
+                    }
+
+                    // Utility — model returns exact name from known list, set directly
+                    if (data.utility_name) {
+                        const utilitySelect = document.getElementById('utility');
+                        const match = Array.from(utilitySelect.options).find(o => o.value === data.utility_name);
+                        if (match) {
+                            utilitySelect.value = data.utility_name;
+                            utilitySelect.dispatchEvent(new Event('change'));
+                            filled.push('utility');
+                        }
+                    }
+
+                    // Rate class — wait for rate class dropdown to repopulate after utility change
+                    if (data.rate_class) {
+                        setTimeout(() => {
+                            const matched = fuzzyMatchOption('rateClass', data.rate_class);
+                            if (matched) filled.push('rate class');
+                            label.textContent = filled.length
+                                ? `✓ Filled: ${filled.join(', ')}`
+                                : '⚠️ No fields matched';
+                        }, 300);
+                    } else {
+                        label.textContent = filled.length
+                            ? `✓ Filled: ${filled.join(', ')}`
+                            : '⚠️ No fields matched';
+                    }
+
+                    if (data.notes) {
+                        billParseNotes = data.notes;
+                        document.getElementById('billParseNotes').textContent = data.notes;
+                        document.getElementById('billParseInfo').style.display = 'inline-flex';
+                    }
+
+                } catch(err) {
+                    label.textContent = '⚠️ ' + err.message;
+                    console.error('Bill parse error:', err);
+                }
+
+                e.target.value = ''; // Reset so same file can be re-selected
+            });
+
+            function fuzzyMatchOption(selectId, raw) {
+                const select = document.getElementById(selectId);
+                if (!select || !raw) return false;
+                const norm = s => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+                const target = norm(raw);
+
+                // 1. Exact normalised match
+                for (const opt of select.options) {
+                    if (norm(opt.value) === target || norm(opt.text) === target) {
+                        select.value = opt.value;
+                        return true;
+                    }
+                }
+                // 2. Starts-with
+                for (const opt of select.options) {
+                    const t = norm(opt.text);
+                    if (t.startsWith(target) || target.startsWith(t)) {
+                        select.value = opt.value;
+                        return true;
+                    }
+                }
+                return false;
+            }
+
+        });
+
+        // ── PASSWORD SETUP HELPERS ────────────────────────────────
+        function userNeedsPassword() {
+            // Returns true if current user is authenticated but has no password set.
+            // Relies on has_password being returned by /api/current-user.
+            const info = authState.userInfo;
+            return info && info.has_password === false;
+        }
+
+        function showPasswordModal(isChange = false) {
+            document.getElementById('passwordModalTitle').textContent =
+                isChange ? 'Change your password' : 'Set up a password';
+            document.getElementById('passwordModalSub').textContent = isChange
+                ? 'Enter a new password for your Chargg account.'
+                : 'Access your Chargg account from any device without needing a magic link each time.';
+            document.getElementById('newPassword').value = '';
+            document.getElementById('confirmPassword').value = '';
+            document.getElementById('passwordModalError').classList.remove('show');
+            document.getElementById('passwordModalOverlay').classList.add('active');
+            document.getElementById('newPassword').focus();
+        }
+
+        function closePasswordModal() {
+            document.getElementById('passwordModalOverlay').classList.remove('active');
+        }
+
+        function showPasswordModalError(msg) {
+            const el = document.getElementById('passwordModalError');
+            el.textContent = msg;
+            el.classList.add('show');
+        }
+
+        async function submitPassword() {
+            const password = document.getElementById('newPassword').value.trim();
+            const confirm  = document.getElementById('confirmPassword').value.trim();
+            const btn      = document.getElementById('passwordSubmitBtn');
+
+            document.getElementById('passwordModalError').classList.remove('show');
+
+            if (!password) { showPasswordModalError('Please enter a password.'); return; }
+            if (password.length < 8) {
+                showPasswordModalError('Password must be at least 8 characters.'); return;
+            }
+            if (password !== confirm) {
+                showPasswordModalError('Passwords don\'t match.'); return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = 'Saving…';
+
+            try {
+                const resp = await authenticatedFetch(`${API_BASE}/api/set-password`, {
+                    method: 'POST',
+                    body: JSON.stringify({ password }),
+                });
+                const data = await resp.json();
+
+                if (!resp.ok) {
+                    showPasswordModalError(data.detail || 'Something went wrong. Please try again.');
+                    btn.disabled = false;
+                    btn.textContent = 'Save password';
+                    return;
+                }
+
+                // Update local userInfo so nudges stop appearing
+                if (authState.userInfo) {
+                    authState.userInfo.has_password = true;
+                    localStorage.setItem('userInfo', JSON.stringify(authState.userInfo));
+                }
+
+                closePasswordModal();
+                hideBanner();
+                showSuccess('Password set successfully! You can now log in with your email and password.');
+
+            } catch (err) {
+                showPasswordModalError('Could not reach the server. Please try again.');
+                btn.disabled = false;
+                btn.textContent = 'Save password';
+            }
+        }
+
+        // ── MOMENT 1: RESULTS BANNER ─────────────────────────────
+
+        function showPasswordBanner() {
+            if (!userNeedsPassword()) return;
+            const banner = document.getElementById('passwordNudgeBanner');
+            if (banner) banner.classList.remove('hidden');
+        }
+
+        function hideBanner() {
+            const banner = document.getElementById('passwordNudgeBanner');
+            if (banner) banner.classList.add('hidden');
+        }
+
+        // ── MOMENT 2: POST-SAVE NUDGE ─────────────────────────────
+
+        function showSaveNudge() {
+            if (!userNeedsPassword()) return;
+            const nudge = document.getElementById('saveNudge');
+            nudge.style.display = 'block';
+            // Auto-hide after 12 seconds if not acted on
+            setTimeout(hideSaveNudge, 12000);
+        }
+
+        function hideSaveNudge() {
+            document.getElementById('saveNudge').style.display = 'none';
+        }
+
+        // Close password modal on overlay click
+        document.getElementById('passwordModalOverlay').addEventListener('click', function(e) {
+            if (e.target === this) closePasswordModal();
+        });
+
+        // Close on Escape key
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') closePasswordModal();
+        });
+
+    </script>
+</body>
+</html>

@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verifying your Chargg access...</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(160deg, #f0fdfa 0%, #ffffff 55%, #f8fafc 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            padding: 48px 40px;
+            max-width: 440px;
+            width: 100%;
+            text-align: center;
+        }
+
+        .brand {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #0d9488;
+            letter-spacing: -0.02em;
+            margin-bottom: 32px;
+        }
+
+        .brand sup {
+            font-size: 0.4em;
+            font-weight: 400;
+            color: #9ca3af;
+            vertical-align: super;
+        }
+
+        .icon {
+            font-size: 3rem;
+            margin-bottom: 20px;
+            line-height: 1;
+        }
+
+        h1 {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #111827;
+            margin-bottom: 10px;
+            letter-spacing: -0.01em;
+        }
+
+        p {
+            font-size: 0.95rem;
+            color: #6b7280;
+            line-height: 1.6;
+            margin-bottom: 24px;
+        }
+
+        /* Spinner */
+        .spinner {
+            display: inline-block;
+            width: 36px;
+            height: 36px;
+            border: 3px solid #e5e7eb;
+            border-top-color: #0d9488;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 16px auto 24px;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* States — only one visible at a time */
+        .state { display: none; }
+        .state.active { display: block; }
+
+        /* Button */
+        .btn {
+            display: inline-block;
+            padding: 12px 28px;
+            background: linear-gradient(135deg, #0d9488 0%, #115e59 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            transition: transform 0.2s, box-shadow 0.2s;
+            font-family: inherit;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(13, 148, 136, 0.3);
+        }
+
+        .btn-secondary {
+            display: inline-block;
+            margin-top: 12px;
+            font-size: 0.85rem;
+            color: #0d9488;
+            text-decoration: none;
+            font-weight: 500;
+        }
+
+        .btn-secondary:hover { text-decoration: underline; }
+
+        /* Error card accent */
+        .state-error .icon-wrap {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            background: #fef2f2;
+            margin-bottom: 16px;
+        }
+
+        .state-success .icon-wrap {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            background: #f0fdfa;
+            margin-bottom: 16px;
+        }
+    </style>
+</head>
+<body>
+<div class="card">
+    <div class="brand">Chargg<sup>TM</sup></div>
+
+    <!-- LOADING STATE -->
+    <div class="state state-loading active" id="stateLoading">
+        <div class="spinner"></div>
+        <h1>Verifying your link…</h1>
+        <p>Just a moment while we confirm your email.</p>
+    </div>
+
+    <!-- SUCCESS STATE -->
+    <div class="state state-success" id="stateSuccess">
+        <div class="icon-wrap">
+            <span style="font-size: 1.8rem;">✓</span>
+        </div>
+        <h1>You're in!</h1>
+        <p id="successMsg">Your email has been verified. Click below to get started.</p>
+        <button class="btn" id="goBtn" onclick="window.location.href='match.html'">
+            Go to Chargg →
+        </button>
+        <a id="setupPasswordLink" href="match.html?setup-password=1"
+           style="display:none; margin-top:14px; font-size:0.85rem;
+                  color:#0d9488; font-weight:500; text-decoration:none; display:block;">
+            Set up a password for easier return access
+        </a>
+    </div>
+
+    <!-- ERROR STATE -->
+    <div class="state state-error" id="stateError">
+        <div class="icon-wrap">
+            <span style="font-size: 1.8rem;">⚠️</span>
+        </div>
+        <h1 id="errorTitle">Something went wrong</h1>
+        <p id="errorMsg">This link may have expired or already been used.</p>
+        <a href="chargg-landing.html" class="btn">Request a new link</a><br>
+        <a href="match.html" class="btn-secondary">Go to Chargg →</a>
+    </div>
+</div>
+
+<script>
+    // Decide API base the same way auth-core.js does
+    const API_BASE = ['localhost', '127.0.0.1'].includes(location.hostname)
+        ? 'http://localhost:8000'
+        : 'https://chargg-api.onrender.com';
+
+    function show(id) {
+        document.querySelectorAll('.state').forEach(el => el.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+    }
+
+    async function verify() {
+        const params = new URLSearchParams(window.location.search);
+        const token = params.get('token');
+
+        if (!token) {
+            document.getElementById('errorTitle').textContent = 'No token found';
+            document.getElementById('errorMsg').textContent =
+                'This link appears to be incomplete. Please request a new one from the Chargg home page.';
+            show('stateError');
+            return;
+        }
+
+        try {
+            const resp = await fetch(`${API_BASE}/api/verify-token?token=${encodeURIComponent(token)}`);
+            const data = await resp.json();
+
+            if (!resp.ok) {
+                // Use the detail message from FastAPI
+                const msg = data.detail || 'Verification failed. Please request a new link.';
+                document.getElementById('errorTitle').textContent =
+                    resp.status === 410 ? 'Link expired' : 'Verification failed';
+                document.getElementById('errorMsg').textContent = msg;
+                show('stateError');
+                return;
+            }
+
+            // Store credentials exactly as login.html does
+            localStorage.setItem('apiKey', data.api_key);
+            localStorage.setItem('userInfo', JSON.stringify({
+                name: data.name,
+                tier: 'user',
+                client_scope: null   // api/current-user will populate this on next load
+            }));
+
+            // Show success briefly then redirect
+            const isReturning = data.returning === true;
+            document.getElementById('successMsg').textContent = isReturning
+                ? `Welcome back, ${data.name}! Click below when you're ready.`
+                : `Welcome to Chargg, ${data.name}! Click below to get started.`;
+
+            // Show password setup link only for users without a password
+            if (data.has_password === false) {
+                document.getElementById('setupPasswordLink').style.display = 'block';
+            }
+
+            show('stateSuccess');
+
+        } catch (err) {
+            console.error('[verify] error:', err);
+            document.getElementById('errorTitle').textContent = 'Network error';
+            document.getElementById('errorMsg').textContent =
+                'We couldn\'t reach the Chargg server. Please check your connection and try again.';
+            show('stateError');
+        }
+    }
+
+    verify();
+</script>
+</body>
+</html>

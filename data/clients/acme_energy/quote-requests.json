@@ -1,0 +1,310 @@
+{
+  "quote_requests": [
+    {
+      "timestamp": "2025-10-08T12:37:12.219559",
+      "user_id": "john.doe@acme.com",
+      "facility": {
+        "company": "JohnDoeCo",
+        "address": "",
+        "utility": "ComEd",
+        "rate_class": "SL",
+        "annual_kwh": 50000,
+        "peak_kw": 125.0,
+        "sheddable_kw": 60.0
+      },
+      "solutions": [
+        "Efficiency - HVAC"
+      ],
+      "baseline_bill": {
+        "Distribution (Sec)": 21870.0,
+        "Capacity": 10016.160000000002,
+        "Supply w/ Trans": 4950.000000000001,
+        "TOTAL": 36836.16,
+        "Fixed_Customer Chg": 273.71999999999997,
+        "Fixed_Std Meter Svc": 92.03999999999999
+      },
+      "solution_details": [
+        {
+          "name": "Efficiency - HVAC",
+          "capacity": 1.5,
+          "capacity_unit": "kWh reduced",
+          "capex": 4725.0,
+          "original_capex": 4725.0,
+          "capex_reduction": 330.0,
+          "adjusted_capex": 4395.0,
+          "opex": 0.0,
+          "lifetime_years": 15,
+          "kwh_reduction_pct": 5.0,
+          "ncp_mode": "percent",
+          "ncp_value": 3.3000000000000003,
+          "cp_mode": "percent",
+          "cp_value": 3.3000000000000003,
+          "not_applicable": false,
+          "annual_savings": 1299.74,
+          "base_annual_savings": 1299.74,
+          "annual_revenue_from_incentives": 0.0,
+          "net_benefit": 1299.74,
+          "payback_years": 3.4,
+          "irr_percent": 28.9,
+          "applicable_incentives": [
+            "ComEd HVAC - Biz"
+          ],
+          "incentive_details": [
+            {
+              "name": "ComEd HVAC - Biz",
+              "type": "capex_reduction",
+              "frequency": "one_time_capex",
+              "value": 330
+            }
+          ],
+          "total_incentive_value": 330.0
+        }
+      ]
+    },
+    {
+      "timestamp": "2025-10-08T12:39:31.025783",
+      "user_id": "jane.smith@acme.com",
+      "facility": {
+        "company": "JaneSCo",
+        "address": "",
+        "utility": "Eversource (MA) \u2013 Western MA",
+        "rate_class": "G-2 (Medium General Service)",
+        "annual_kwh": 500000,
+        "peak_kw": 125.0,
+        "sheddable_kw": 50.0
+      },
+      "solutions": [
+        "Storage"
+      ],
+      "baseline_bill": {
+        "Distribution Demand": 12972.0,
+        "Transmission Demand": 18240.0,
+        "Distribution Energy": 9554.999999999998,
+        "Transition Charge": -474.99999999999983,
+        "Revenue Decoupling": -235.00000000000003,
+        "Distributed Solar Charge": 1195.0000000000002,
+        "Net Metering Recovery Surcharge": 4470.0,
+        "Energy Efficiency": 5360.0,
+        "Renewable Energy": 250.00000000000003,
+        "EV Program": 380.00000000000006,
+        "Supply": 59999.99999999999,
+        "TOTAL": 111711.99999999999
+      },
+      "solution_details": [
+        {
+          "name": "Storage",
+          "capacity": 375.0,
+          "capacity_unit": "kWh (energy)",
+          "capex": 196875.0,
+          "original_capex": 196875.0,
+          "capex_reduction": 59062.5,
+          "adjusted_capex": 137812.5,
+          "opex": 375.0,
+          "lifetime_years": 20,
+          "kwh_reduction_pct": 0.0,
+          "ncp_mode": "percent",
+          "ncp_value": 20.0,
+          "cp_mode": "percent",
+          "cp_value": 100.0,
+          "not_applicable": false,
+          "annual_savings": 31212.0,
+          "base_annual_savings": 31212.0,
+          "annual_revenue_from_incentives": 0.0,
+          "net_benefit": 30837.0,
+          "payback_years": 4.5,
+          "irr_percent": 22.0,
+          "applicable_incentives": [
+            "Federal Storage ITC"
+          ],
+          "incentive_details": [
+            {
+              "name": "Federal Storage ITC",
+              "type": "capex_reduction",
+              "frequency": "one_time_capex",
+              "value": 59062.5
+            }
+          ],
+          "total_incentive_value": 59062.5
+        }
+      ]
+    },
+    {
+      "timestamp": "2025-10-08T13:20:06.964690",
+      "user_id": "jane.smith@acme.com",
+      "facility": {
+        "company": "RNMB",
+        "address": "2000 Industrial Drive, Bacheld, NJ",
+        "utility": "PSE&G (NJ)",
+        "rate_class": "LPL-Primary",
+        "annual_kwh": 1000000,
+        "peak_kw": 255.0,
+        "sheddable_kw": 100.0
+      },
+      "solutions": [
+        "Community Solar"
+      ],
+      "baseline_bill": {
+        "Annual Demand": 5986.094399999999,
+        "Supply": 129999.99999999999,
+        "Summer Demand": 9648.628799999999,
+        "TOTAL": 145634.72319999998
+      },
+      "solution_details": [
+        {
+          "name": "Community Solar",
+          "capacity": 1000000.0,
+          "capacity_unit": "kWh",
+          "capex": 0.0,
+          "original_capex": 0.0,
+          "capex_reduction": 0.0,
+          "adjusted_capex": 0.0,
+          "opex": 0.0,
+          "lifetime_years": 5,
+          "kwh_reduction_pct": 10.0,
+          "ncp_mode": "percent",
+          "ncp_value": 0.0,
+          "cp_mode": "percent",
+          "cp_value": 0.0,
+          "not_applicable": false,
+          "annual_savings": 13000.0,
+          "base_annual_savings": 13000.0,
+          "annual_revenue_from_incentives": 0.0,
+          "net_benefit": 13000.0,
+          "payback_years": 0.0,
+          "irr_percent": 999.9,
+          "applicable_incentives": [],
+          "incentive_details": [],
+          "total_incentive_value": 0.0
+        }
+      ]
+    },
+    {
+      "timestamp": "2025-10-08T16:18:16.111095",
+      "user_id": "jane.smith@acme.com",
+      "facility": {
+        "company": "JaneSCo",
+        "address": "Facility2, Chicago, IL",
+        "utility": "ComEd",
+        "rate_class": "ML",
+        "annual_kwh": 2000000,
+        "peak_kw": 251.0,
+        "sheddable_kw": 0.0
+      },
+      "solutions": [
+        "Efficiency - LEDs"
+      ],
+      "baseline_bill": {
+        "Distribution (Sec)": 44999.280000000006,
+        "Capacity": 20112.44928,
+        "Supply": 190000.0,
+        "TOTAL": 255111.72928,
+        "Fixed_Customer Chg": 408.96,
+        "Fixed_Meter Charge": 158.88
+      },
+      "solution_details": [
+        {
+          "name": "Efficiency - LEDs",
+          "capacity": 62.75,
+          "capacity_unit": "kW",
+          "capex": 31375.0,
+          "original_capex": 31375.0,
+          "capex_reduction": 21962.5,
+          "adjusted_capex": 9412.5,
+          "opex": 0.0,
+          "lifetime_years": 10,
+          "kwh_reduction_pct": 5.5,
+          "ncp_mode": "percent",
+          "ncp_value": 11.0,
+          "cp_mode": "percent",
+          "cp_value": 11.0,
+          "not_applicable": false,
+          "annual_savings": 17612.29,
+          "base_annual_savings": 17612.29,
+          "annual_revenue_from_incentives": 0.0,
+          "net_benefit": 17612.29,
+          "payback_years": 0.5,
+          "irr_percent": 187.1,
+          "applicable_incentives": [
+            "ComEd LEDs - Biz"
+          ],
+          "incentive_details": [
+            {
+              "name": "ComEd LEDs - Biz",
+              "type": "capex_reduction",
+              "frequency": "one_time_capex",
+              "value": 21962.5
+            }
+          ],
+          "total_incentive_value": 21962.5
+        }
+      ]
+    },
+    {
+      "timestamp": "2025-10-10T10:28:05.826822",
+      "user_id": "admin@system.com",
+      "facility": {
+        "company": "admin acme co",
+        "address": "919 Acme Way",
+        "utility": "Eversource (MA) \u2013 Western MA",
+        "rate_class": "G-2 (Medium General Service)",
+        "annual_kwh": 51234,
+        "peak_kw": 14.4,
+        "sheddable_kw": 0.0
+      },
+      "solutions": [
+        "Efficiency - HVAC"
+      ],
+      "baseline_bill": {
+        "Distribution Demand": 1494.3744000000006,
+        "Transmission Demand": 2101.248,
+        "Distribution Energy": 979.08174,
+        "Transition Charge": -48.672299999999986,
+        "Revenue Decoupling": -24.079979999999992,
+        "Distributed Solar Charge": 122.44926,
+        "Net Metering Recovery Surcharge": 458.03196,
+        "Energy Efficiency": 549.2284800000001,
+        "Renewable Energy": 25.617,
+        "EV Program": 38.937839999999994,
+        "Supply": 6148.080000000001,
+        "TOTAL": 11844.296400000001
+      },
+      "solution_details": [
+        {
+          "name": "Efficiency - HVAC",
+          "capacity": 1.54,
+          "capacity_unit": "kWh reduced",
+          "capex": 4841.61,
+          "original_capex": 4841.61,
+          "capex_reduction": 3842.55,
+          "adjusted_capex": 999.06,
+          "opex": 0.0,
+          "lifetime_years": 15,
+          "kwh_reduction_pct": 5.0,
+          "ncp_mode": "percent",
+          "ncp_value": 3.3000000000000003,
+          "cp_mode": "percent",
+          "cp_value": 3.3000000000000003,
+          "not_applicable": false,
+          "annual_savings": 531.09,
+          "base_annual_savings": 531.09,
+          "annual_revenue_from_incentives": 0.0,
+          "net_benefit": 531.09,
+          "payback_years": 1.9,
+          "irr_percent": 53.1,
+          "applicable_incentives": [
+            "MassSave Heat Pump - Biz"
+          ],
+          "incentive_details": [
+            {
+              "name": "MassSave Heat Pump - Biz",
+              "type": "capex_reduction",
+              "frequency": "one_time_capex",
+              "value": 3842.55
+            }
+          ],
+          "total_incentive_value": 3842.55
+        }
+      ]
+    }
+  ]
+}

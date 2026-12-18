@@ -1,0 +1,1798 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="auth-core.js"></script>
+    <script src="formula-builder.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Incentives Administration</title>
+    <link rel="stylesheet" href="admin-theme.css">
+    <style>
+        #alertContainer {
+            position: fixed;
+            top: 16px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 620px;
+            max-width: calc(100vw - 32px);
+            z-index: 9999;
+        }
+
+        /* Page-specific styles */
+        .admin-grid {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 20px;
+            min-height: 600px;
+        }
+
+        .incentive-list {
+            background: #2d3748;
+            border: 1px solid #4a5568;
+            border-radius: 6px;
+            overflow-y: auto;
+            max-height: 700px;
+        }
+
+        .incentive-item {
+            padding: 15px;
+            border-bottom: 1px solid #4a5568;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            color: #e2e8f0;
+        }
+
+        .incentive-item:hover {
+            background: #374151;
+        }
+
+        .incentive-item.selected {
+            background: #404755;
+            border-left: 4px solid #3b82f6;
+        }
+
+        .incentive-item:last-child {
+            border-bottom: none;
+        }
+
+        .incentive-name {
+            font-weight: 600;
+            color: #f8fafc;
+            margin-bottom: 4px;
+        }
+
+        .incentive-editor {
+            background: #2d3748;
+            border: 1px solid #4a5568;
+            border-radius: 6px;
+            overflow-y: auto;
+            max-height: 700px;
+        }
+
+        .editor-content {
+            padding: 20px;
+        }
+
+        .section-header {
+            background: #374151;
+            color: #f8fafc;
+            padding: 12px 20px;
+            margin: -20px -20px 20px -20px;
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #4a5568;
+        }
+
+        .solutions-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+            margin: 15px 0;
+        }
+
+        .solution-checkbox {
+            display: flex;
+            align-items: center;
+            font-size: 14px;
+            padding: 8px;
+            background: #374151;
+            border: 1px solid #4a5568;
+            border-radius: 4px;
+            color: #e2e8f0;
+        }
+
+        .solution-checkbox input {
+            margin-right: 8px;
+        }
+
+        .formula-help {
+            font-size: 12px;
+            color: #9ca3af;
+            margin-top: 5px;
+            background: #374151;
+            padding: 8px;
+            border-radius: 4px;
+            border-left: 3px solid #3b82f6;
+        }
+
+        /* Formula Builder Styles */
+        .formula-builder {
+            display: none;
+            margin-top: 15px;
+            padding: 20px;
+            background: #1f2937;
+            border: 2px solid #3b82f6;
+            border-radius: 8px;
+        }
+
+        .formula-builder.active {
+            display: block;
+        }
+
+        .formula-input-container {
+            position: relative;
+            margin-bottom: 15px;
+        }
+
+        .formula-input {
+            width: 100%;
+            padding: 12px;
+            background: #374151;
+            border: 2px solid #4a5568;
+            border-radius: 6px;
+            color: #f8fafc;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .formula-input:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        .formula-actions {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .formula-test-btn {
+            background: #059669;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: background-color 0.2s;
+        }
+
+        .formula-test-btn:hover {
+            background: #047857;
+        }
+
+        .formula-test-btn:disabled {
+            background: #6b7280;
+            cursor: not-allowed;
+        }
+
+        .variables-panel {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .variables-section {
+            background: #374151;
+            padding: 15px;
+            border-radius: 6px;
+        }
+
+        .variables-section h4 {
+            margin: 0 0 10px 0;
+            color: #f8fafc;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .variable-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 0;
+            border-bottom: 1px solid #4a5568;
+            font-size: 12px;
+        }
+
+        .variable-item:last-child {
+            border-bottom: none;
+        }
+
+        .variable-name {
+            color: #60a5fa;
+            cursor: pointer;
+            font-family: 'Courier New', monospace;
+            font-weight: 600;
+        }
+
+        .variable-name:hover {
+            color: #93c5fd;
+            text-decoration: underline;
+        }
+
+        .variable-desc {
+            color: #9ca3af;
+            font-size: 10px;
+            max-width: 120px;
+            text-align: right;
+        }
+
+        .functions-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+
+        .function-tag {
+            background: #4f46e5;
+            color: white;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 10px;
+            cursor: pointer;
+            font-family: 'Courier New', monospace;
+        }
+
+        .function-tag:hover {
+            background: #6366f1;
+        }
+
+        .formula-status {
+            padding: 10px;
+            border-radius: 4px;
+            font-size: 13px;
+            margin-bottom: 15px;
+        }
+
+        .formula-status.valid {
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid #10b981;
+            color: #10b981;
+        }
+
+        .formula-status.invalid {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid #ef4444;
+            color: #ef4444;
+        }
+
+        .formula-status.testing {
+            background: rgba(251, 191, 36, 0.1);
+            border: 1px solid #fbbf24;
+            color: #fbbf24;
+        }
+
+        .test-variables {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .test-var-input {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .test-var-input label {
+            font-size: 11px;
+            color: #9ca3af;
+            margin-bottom: 3px;
+        }
+
+        .test-var-input input {
+            padding: 6px 8px;
+            background: #374151;
+            border: 1px solid #4a5568;
+            border-radius: 4px;
+            color: #f8fafc;
+            font-size: 12px;
+        }
+
+        .examples-section {
+            background: #374151;
+            padding: 15px;
+            border-radius: 6px;
+            margin-top: 15px;
+        }
+
+        .examples-section h4 {
+            margin: 0 0 10px 0;
+            color: #f8fafc;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .example-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px;
+            margin-bottom: 5px;
+            background: #4b5563;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .example-item:hover {
+            background: #6b7280;
+        }
+
+        .example-formula {
+            color: #60a5fa;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+        }
+
+        .example-desc {
+            color: #9ca3af;
+            font-size: 10px;
+        }
+
+        .nav-links {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .nav-links a {
+            color: #60a5fa;
+            text-decoration: none;
+            padding: 10px 20px;
+            background: rgba(45, 55, 72, 0.8);
+            border: 1px solid #4a5568;
+            border-radius: 6px;
+            margin: 0 10px;
+            transition: all 0.3s ease;
+            display: inline-block;
+        }
+
+        .nav-links a:hover {
+            background: rgba(55, 65, 81, 0.9);
+            color: #93c5fd;
+        }
+
+        @media (max-width: 1024px) {
+            .admin-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .solutions-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .variables-panel {
+                grid-template-columns: 1fr;
+            }
+
+            .test-variables {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Incentives Administration</h1>
+            <p>Configure energy incentive programs and eligibility criteria</p>
+        </div>
+
+        <div class="back-link">
+            <a href="admin-dashboard.html">← Back to Admin Dashboard</a>
+        </div>
+
+        <div class="user-info-badge">
+            <span class="tier" id="userTier"></span>
+            <span class="client" id="userClient"></span>
+            <button onclick="logout()" class="btn btn-secondary btn-small" style="margin-left: 15px;">Logout</button>
+        </div>
+
+        <div id="alertContainer"></div>
+
+            <div id="mainContent" style="display: none;">
+
+                <div class="card">
+                    <div class="d-flex justify-between align-center mb-4">
+                        <h2 style="color: #f8fafc; margin: 0;">Energy Incentives</h2>
+                        <div>
+                            <button class="btn btn-primary" onclick="addNewIncentive()">Add New Incentive</button>
+                        </div>
+                    </div>
+
+                    <div class="admin-grid">
+                        <div>
+                            <h3 style="color: #f8fafc; margin-bottom: 10px;">Available Incentives</h3>
+                            <input type="text" id="incentivesFilter" placeholder="Filter by name, solution, or utility…"
+                                   oninput="filterIncentives()"
+                                   style="width:100%;padding:7px 10px;margin-bottom:8px;background:#1a1f2e;border:1px solid #4a5568;border-radius:4px;color:#e2e8f0;font-size:0.85rem;box-sizing:border-box;">
+                            <div id="incentivesList" class="incentive-list">
+                                <p style="padding: 20px; text-align: center; color: #9ca3af;">Loading incentives...</p>
+                            </div>
+                        </div>
+                    <div>
+                        <h3 style="color: #f8fafc; margin-bottom: 15px;">Incentive Configuration</h3>
+                        <div id="incentiveEditor" class="incentive-editor">
+                            <div class="editor-content">
+                                <p style="text-align: center; color: #9ca3af; padding: 50px;">
+                                    Select an incentive from the left to edit its configuration
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="accessDenied" class="access-denied" style="display: none;">
+            <h2>⚠️ Access Denied</h2>
+            <p>You do not have permission to access the Solutions Administration page.</p>
+            <p>This page is only available to Super Admins.</p>
+            <p><a href="/">Return to Main Application</a></p>
+        </div>
+
+    </div>
+
+    <script>
+        // Global variables
+        let incentivesConfig = {};
+        let solutionsData = {};
+        let tariffsData = [];
+        let formulaInfo = null;  // Store formula builder info
+        let currentIncentive = null;
+        let isNewIncentive = false; // Track if current incentive is new
+        let hasUnsavedChanges = false;
+        let activeTierRow = null;
+
+        // Define text variables (for proper input handling)
+        const TEXT_VARIABLES = ['utility', 'rate_class'];
+
+        // Initialize the application
+        async function init() {
+            // Initialize auth and check access
+            const hasAccess = await initAuthenticatedPage(['superadmin'], false);
+            if (!hasAccess) return;
+
+            try {
+                await Promise.all([
+                    loadIncentives(),
+                    loadSolutions(), // For applicable_solutions dropdown
+                    loadTariffs(),
+                    FormulaBuilder.loadFormulaInfo(authState.API_BASE, authenticatedFetch)
+                    // ... other load functions
+                ]);
+                populateIncentivesList();
+                document.getElementById('mainContent').style.display = 'block';
+                const _p = new URLSearchParams(window.location.search);
+                const _pi = _p.get('incentive');
+                if (_pi) {
+                    const _items = document.getElementById('incentivesList').querySelectorAll('.incentive-item');
+                    for (const _item of _items) {
+                        if (_item.querySelector('.incentive-name')?.textContent.trim() === _pi) {
+                            _item.click();
+                            _item.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                            break;
+                        }
+                    }
+                }
+
+                console.log('Incentives admin initialized successfully');
+            } catch (error) {
+                console.error('Failed to initialize:', error);
+                showError('Failed to load incentives data');
+            }
+        }
+
+        // Load incentives from API
+        async function loadIncentives() {
+            try {
+                const response = await authenticatedFetch(`${authState.API_BASE}/api/incentives`);
+                if (!response.ok) throw new Error('Failed to load incentives');
+                incentivesConfig = await response.json();
+                console.log(`Loaded ${Object.keys(incentivesConfig).length} incentives`);
+            } catch (error) {
+                console.error('Error loading incentives:', error);
+                throw error;
+            }
+        }
+
+        // Load solutions from API (needed for applicable solutions)
+        async function loadSolutions() {
+            try {
+                const response = await authenticatedFetch(`${authState.API_BASE}/api/solutions`);
+                if (!response.ok) throw new Error('Failed to load solutions');
+                const data = await response.json();
+                solutionsData = data.solutions || data;
+            } catch (error) {
+                console.error('Error loading solutions:', error);
+                solutionsData = {};
+            }
+        }
+
+        // Load tariffs from API (needed for eligibility criteria)
+        async function loadTariffs() {
+            try {
+                const response = await authenticatedFetch(`${authState.API_BASE}/api/tariffs`);
+                if (!response.ok) throw new Error('Failed to load tariffs');
+                tariffsData = await response.json();
+            } catch (error) {
+                console.error('Error loading tariffs:', error);
+                tariffsData = [];
+            }
+        }
+
+        // Populate incentives list (sorted alphabetically)
+        function populateIncentivesList() {
+            const list = document.getElementById('incentivesList');
+            list.innerHTML = '';
+            const filterInput = document.getElementById('incentivesFilter');
+            if (filterInput) filterInput.value = '';
+
+            const incentiveNames = Object.keys(incentivesConfig).sort((a, b) => a.localeCompare(b));
+
+            if (incentiveNames.length === 0) {
+                list.innerHTML = '<p style="padding: 20px; text-align: center; color: #9ca3af;">No incentives found. Click "Add New Incentive" to create one.</p>';
+                return;
+            }
+
+            incentiveNames.forEach(incentiveName => {
+                const incentive = incentivesConfig[incentiveName];
+                const item = document.createElement('div');
+                item.className = 'incentive-item';
+                item.dataset.search = [
+                    incentiveName,
+                    ...(incentive.applicable_solutions || []),
+                    ...(incentive.eligibility_criteria?.utilities || []),
+                    incentive.basis || '',
+                ].join(' ').toLowerCase();
+                item.onclick = () => selectIncentive(incentiveName, item);
+
+                const notesPreview = incentive.notes ?
+                    (incentive.notes.length > 50 ? incentive.notes.substring(0, 50) + '...' : incentive.notes) : '';
+
+                item.innerHTML = `
+                    <div>
+                        <div class="incentive-name">${incentiveName}</div>
+                        <div><strong>Basis:</strong> ${incentive.basis?.replace('_', ' ') || 'N/A'}</div>
+                        <small style="color: #9ca3af;">Frequency: ${incentive.frequency?.replace('_', ' ') || 'N/A'}</small>
+                        ${notesPreview ? `<br><small style="color: #9ca3af; font-style: italic;">${notesPreview}</small>` : ''}
+                    </div>
+                    <button class="btn btn-danger btn-small" onclick="deleteIncentive('${incentiveName}', event)" style="margin-top: 5px;">
+                        Delete
+                    </button>
+                `;
+
+                list.appendChild(item);
+            });
+        }
+
+        function filterIncentives() {
+            const query = document.getElementById('incentivesFilter').value.toLowerCase().trim();
+            document.querySelectorAll('#incentivesList .incentive-item').forEach(item => {
+                item.style.display = (!query || item.dataset.search.includes(query)) ? '' : 'none';
+            });
+        }
+
+        // Select incentive for editing
+        function selectIncentive(incentiveName, element) {
+            if (hasUnsavedChanges && !confirm('You have unsaved changes to this incentive. Discard them?')) {
+                return;
+            }
+            hasUnsavedChanges = false;
+
+            document.querySelectorAll('.incentive-item').forEach(item => {
+                item.classList.remove('selected');
+            });
+
+            element.classList.add('selected');
+            currentIncentive = incentiveName;
+            isNewIncentive = false;
+            renderIncentiveEditor(incentiveName, incentivesConfig[incentiveName]);
+        }
+
+        // Render the incentive editor
+        function renderIncentiveEditor(incentiveName, incentive) {
+            const editor = document.getElementById('incentiveEditor');
+
+            const html = `
+                <div class="editor-content">
+                    <div class="section-header">
+                        <span>${incentiveName} Configuration ${isNewIncentive ? '(New)' : ''}</span>
+                        <div style="display: flex; gap: 8px;">
+                            <button id="copyIncentiveJsonBtn" class="btn btn-secondary btn-small" onclick="copyIncentiveJson()">Copy JSON for AI</button><span title="Copies current form state, including unsaved edits" style="color:#9ca3af;cursor:help;margin-left:4px;">ℹ</span>
+                            <button class="btn btn-secondary btn-small" onclick="duplicateIncentive('${incentiveName}')">Duplicate</button>
+                        </div>
+                    </div>
+
+                    <!-- Basic Information -->
+                    <div class="form-group">
+                        <label>Incentive Name</label>
+                        <input type="text" id="incentiveName" value="${incentiveName}" onchange="markUnsaved()">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Notes</label>
+                        <textarea id="incentiveNotes" rows="3" placeholder="Add notes about this incentive program..."
+                                  onchange="markUnsaved()">${incentive.notes || ''}</textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Effective Date <span style="color:#f87171;">*</span></label>
+                        <input type="date" id="incentiveEffectiveDate" value="${incentive.effective_date || ''}"
+                               required onchange="markUnsaved()">
+                        <small style="color:#9ca3af;">Date this incentive became (or becomes) active.</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Geocode — local eligibility (leave all blank unless this is a local/regional incentive)</label>
+                        <small style="color:#9ca3af; display:block; margin-bottom:8px;">
+                            Each field takes Census FIPS codes, comma-separated. Look codes up by geocoding a
+                            known address at <a href="https://geocoding.geo.census.gov/geocoder/geographies/onelineaddress" target="_blank" rel="noopener">geocoding.geo.census.gov</a>
+                            (layers: Incorporated Places, Census Designated Places, Counties) — don't guess them.
+                        </small>
+                        <div class="form-group">
+                            <label style="font-size:0.85em;">Member cities — incorporated place FIPS (7 digits, e.g. 0666000 for San Diego)</label>
+                            <input type="text" id="incentiveGeocodePlaces" value="${(incentive.geocode?.places || []).join(', ')}"
+                                   placeholder="e.g. 0666000, 0613392" onchange="markUnsaved()">
+                        </div>
+                        <div class="form-group">
+                            <label style="font-size:0.85em;">Named unincorporated communities — Census Designated Place FIPS</label>
+                            <input type="text" id="incentiveGeocodeCdps" value="${(incentive.geocode?.cdps || []).join(', ')}"
+                                   placeholder="e.g. 0836410 for Highlands Ranch CDP" onchange="markUnsaved()">
+                        </div>
+                        <div class="form-group">
+                            <label style="font-size:0.85em;">Member counties — entire county, incorporated + unincorporated (county FIPS, 5 digits). Use for a program that covers a whole county, like a regional council of governments.</label>
+                            <input type="text" id="incentiveGeocodeCounties" value="${(incentive.geocode?.counties || []).join(', ')}"
+                                   placeholder="e.g. 08001, 08005, 08031" onchange="markUnsaved()">
+                        </div>
+                        <div class="form-group">
+                            <label style="font-size:0.85em;">Member counties — unincorporated area only (county FIPS). Use when the program also names specific member cities above and only wants the rest of that county's unincorporated area too, NOT every other incorporated city sharing the county.</label>
+                            <input type="text" id="incentiveGeocodeUnincorporatedCounties" value="${(incentive.geocode?.unincorporated_counties || []).join(', ')}"
+                                   placeholder="e.g. 06073 for unincorporated San Diego County" onchange="markUnsaved()">
+                        </div>
+                    </div>
+
+                    <!-- Incentive Value -->
+                    <h3 style="margin: 30px 0 8px 0; color: #f8fafc;">Incentive Value</h3>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Basis of Computation</label>
+                            <select id="incentiveBasis" onchange="updateBasisFields(); markUnsaved();">
+                                <option value="">Select basis...</option>
+                                <option value="percentage_capex" ${incentive.basis === 'percentage_capex' ? 'selected' : ''}>Percentage of CapEx</option>
+                                <option value="dollars_per_unit" ${incentive.basis === 'dollars_per_unit' ? 'selected' : ''}>Dollars per Unit</option>
+                                <option value="formula" ${incentive.basis === 'formula' ? 'selected' : ''}>Custom Formula</option>
+                            </select>
+                        </div>
+                        <div class="form-group" id="unitField" style="display: ${incentive.basis === 'dollars_per_unit' ? 'block' : 'none'};">
+                            <label>Unit</label>
+                            <input type="text" id="incentiveUnit" value="${incentive.unit || ''}" placeholder="e.g. kW, kWh, sq ft" onchange="markUnsaved()">
+                        </div>
+                    </div>
+
+                    <div class="form-group" style="margin-bottom:8px;">
+                        <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap;">
+                            <input type="checkbox" id="tieredToggle" onchange="toggleTiered()" ${incentive.tiers && incentive.tiers.length > 0 ? 'checked' : ''}>
+                            Tiered by Capacity
+                        </label>
+                        <small style="color:#9ca3af;">When enabled, the value varies by solution capacity tier rather than a single formula.</small>
+                    </div>
+
+                    <div id="formulaSection" style="display:${incentive.tiers && incentive.tiers.length > 0 ? 'none' : 'block'};">
+                    <div class="form-group">
+                        <label>Value/Formula</label>
+                        <input type="text" id="incentiveFormula" value="${incentive.formula || ''}"
+                               placeholder="e.g. 26 (for 26%), 1000 (for $1000/unit)" onchange="markUnsaved(); validateFormulaInput()">
+                        <div id="formulaHelper" class="formula-help">
+                            ${getFormulaHelperText(incentive.basis)}
+                        </div>
+
+                        <!-- Formula Builder Panel -->
+                        <div id="formulaBuilder" class="formula-builder ${incentive.basis === 'formula' ? 'active' : ''}">
+                            <h4 style="color: #f8fafc; margin: 0 0 15px 0;">Formula Builder</h4>
+
+                            <div class="formula-input-container">
+                                <textarea id="formulaBuilderInput" class="formula-input"
+                                          placeholder="Enter your formula here... e.g. capex * 0.20 or min(capacity * 800, 50000)"
+                                          onchange="markUnsaved(); updateMainFormula();"
+                                          oninput="validateFormula()">${incentive.basis === 'formula' ? incentive.formula || '' : ''}</textarea>
+                            </div>
+
+                            <div id="formulaStatus" class="formula-status" style="display: none;"></div>
+
+                            <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;">
+                                <div id="variablesList"></div>
+                                <div id="functionsList"></div>
+                                <div id="SyntaxList"></div>
+                            </div>
+
+                            <div class="examples-section">
+                                <div id="examplesList"></div>
+                            </div>
+
+                            <!-- Test Variables Section -->
+                            <div style="margin-top: 20px; padding-top: 15px; border-top: 1px solid #4a5568;">
+                                <div class="formula-actions" style="margin-bottom:14px;">
+                                    <button class="formula-test-btn" onclick="testFormula()" id="testFormulaBtn">
+                                        Test Formula
+                                    </button>
+                                    <button class="formula-test-btn" onclick="resetTestVariables()" style="background: #6b7280;">
+                                        Reset Test Values
+                                    </button>
+                                </div>
+                                <h4 style="color: #f8fafc; margin: 0 0 10px 0;">Test with Sample Values <span style="color:#9ca3af;font-size:0.78em;font-weight:400;">(not saved)</span></h4>
+                                <div id="testVariables" class="test-variables"></div>
+                            </div>
+                        </div>
+                    </div>
+                    </div>
+
+                    <div id="tierSection" style="display:${incentive.tiers && incentive.tiers.length > 0 ? 'block' : 'none'};">
+                        <div class="form-group">
+                            <label>Capacity Tiers</label>
+                            <div id="tierTableContainer">
+                                ${renderTierRowsHtml(incentive.tiers || [])}
+                            </div>
+                            <button class="btn btn-secondary btn-small" onclick="addTier()" style="margin-top:8px;">+ Add Tier</button>
+                            <small style="color:#9ca3af;display:block;margin-top:6px;">Leave "Up to (Units)" blank on the last row to catch all remaining sizes. Value can be a plain number or formula — use the <strong style="color:#60a5fa;">fx</strong> button to open the Formula Builder for any tier.</small>
+                        </div>
+
+                        <div id="tierFormulaBuilderPanel" style="display:none;margin-top:16px;padding:20px;background:#1f2937;border:2px solid #3b82f6;border-radius:8px;">
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                                <h4 style="color:#f8fafc;margin:0;">Formula Builder <span id="tierBuilderLabel" style="color:#f8fafc;font-size:12px;font-weight:600;margin-left:8px;padding:3px 10px;background:#2563eb;border-radius:12px;"></span></h4>
+                                <button class="btn btn-secondary btn-small" onclick="closeTierBuilder()">✕ Close</button>
+                            </div>
+                            <div class="formula-input-container">
+                                <textarea id="tierFormulaBuilderInput" class="formula-input"
+                                          placeholder="Enter formula here... changes sync to the tier's Value field."
+                                          onchange="markUnsaved(); updateTierFormula();"
+                                          oninput="updateTierFormula(); validateTierFormula()"></textarea>
+                            </div>
+                            <div id="tierFormulaStatus" class="formula-status" style="display:none;"></div>
+                            <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;">
+                                <div id="tierVariablesList"></div>
+                                <div id="tierFunctionsList"></div>
+                                <div id="tierSyntaxList"></div>
+                            </div>
+                            <div class="examples-section">
+                                <div id="tierExamplesList"></div>
+                            </div>
+                            <div style="margin-top:20px;padding-top:15px;border-top:1px solid #4a5568;">
+                                <div class="formula-actions" style="margin-bottom:14px;">
+                                    <button class="formula-test-btn" onclick="testTierFormula()" id="testTierFormulaBtn">Test Formula</button>
+                                    <button class="formula-test-btn" onclick="FormulaBuilder.resetTestVariables('tier', showSuccess)" style="background:#6b7280;">Reset Test Values</button>
+                                </div>
+                                <h4 style="color:#f8fafc;margin:0 0 10px 0;">Test with Sample Values <span style="color:#9ca3af;font-size:0.78em;font-weight:400;">(not saved)</span></h4>
+                                <div id="tierTestVariables" class="test-variables"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Frequency</label>
+                            <select id="incentiveFrequency" onchange="markUnsaved();">
+                                <option value="">Select frequency...</option>
+                                <option value="one_time_capex" ${incentive.frequency === 'one_time_capex' ? 'selected' : ''}>One-time CapEx Reduction</option>
+                                <option value="annual" ${incentive.frequency === 'annual' ? 'selected' : ''}>Annual Revenue/Credit</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Duration (Years)</label>
+                            <input type="number" id="incentiveDuration" value="${incentive.duration || ''}"
+                                   placeholder="Leave blank for perpetual/one-time" onchange="markUnsaved()">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Cap ($)</label>
+                            <div style="display:flex;gap:6px;align-items:center;">
+                                <input type="text" id="incentiveCap" value="${incentive.cap || ''}"
+                                       placeholder="e.g. 50000 or capex * 0.25"
+                                       onchange="markUnsaved()" style="flex:1;">
+                                <button class="btn btn-secondary btn-small" onclick="openCapBuilder()"
+                                        title="Open Formula Builder for cap"
+                                        style="padding:4px 8px;font-family:monospace;white-space:nowrap;">fx</button>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Taxability</label>
+                            <select id="incentiveTaxability" onchange="markUnsaved();">
+                                <option value="true" ${incentive.taxability === true ? 'selected' : ''}>Taxable</option>
+                                <option value="false" ${incentive.taxability === false ? 'selected' : ''}>Non-taxable</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="capFormulaBuilderPanel" style="display:none;margin-top:8px;margin-bottom:16px;padding:20px;background:#1f2937;border:2px solid #3b82f6;border-radius:8px;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                            <h4 style="color:#f8fafc;margin:0;">Formula Builder <span style="color:#9ca3af;font-size:12px;font-weight:400;">— Cap ($)</span></h4>
+                            <button class="btn btn-secondary btn-small" onclick="closeCapBuilder()">✕ Close</button>
+                        </div>
+                        <div class="formula-input-container">
+                            <textarea id="capFormulaBuilderInput" class="formula-input"
+                                      placeholder="Enter formula here... e.g. capex * 0.25 or min(capacity * 500, 50000)"
+                                      onchange="markUnsaved(); updateCapFormula();"
+                                      oninput="updateCapFormula(); validateCapFormula()"></textarea>
+                        </div>
+                        <div id="capFormulaStatus" class="formula-status" style="display:none;"></div>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;">
+                            <div id="capVariablesList"></div>
+                            <div id="capFunctionsList"></div>
+                            <div id="capSyntaxList"></div>
+                        </div>
+                        <div class="examples-section">
+                            <div id="capExamplesList"></div>
+                        </div>
+                        <div style="margin-top:20px;padding-top:15px;border-top:1px solid #4a5568;">
+                            <div class="formula-actions" style="margin-bottom:14px;">
+                                <button class="formula-test-btn" onclick="testCapFormula()" id="testCapFormulaBtn">Test Formula</button>
+                                <button class="formula-test-btn" onclick="FormulaBuilder.resetTestVariables('cap', showSuccess)" style="background:#6b7280;">Reset Test Values</button>
+                            </div>
+                            <h4 style="color:#f8fafc;margin:0 0 10px 0;">Test with Sample Values <span style="color:#9ca3af;font-size:0.78em;font-weight:400;">(not saved)</span></h4>
+                            <div id="capTestVariables" class="test-variables"></div>
+                        </div>
+                    </div>
+
+                    <!-- Eligibility Criteria -->
+                    <h3 style="margin: 30px 0 8px 0; color: #f8fafc;">Eligibility Criteria</h3>
+                    <p style="color:#9ca3af;font-size:13px;margin-bottom:15px;font-style:italic;">All criteria below are combined with AND — a customer must satisfy every condition set here to be eligible.</p>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Customer Segment</label>
+                            <select id="eligibleSegment" onchange="markUnsaved()">
+                                <option value="">Any (business + residential)</option>
+                                <option value="business" ${incentive.eligibility_criteria?.segment === 'business' ? 'selected' : ''}>Business only</option>
+                                <option value="residential" ${incentive.eligibility_criteria?.segment === 'residential' ? 'selected' : ''}>Residential only</option>
+                            </select>
+                            <small style="color:#9ca3af;">Replaces the need to list every rate class of a given type.</small>
+                        </div>
+                        <div class="form-group" style="display:flex;align-items:flex-end;padding-bottom:8px;">
+                            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+                                <input type="checkbox" id="eligibleLowIncomeOnly"
+                                       style="width:auto;padding:0;margin:0;"
+                                       ${incentive.eligibility_criteria?.low_income_only ? 'checked' : ''}
+                                       onchange="markUnsaved()">
+                                <span>Low-income customers only</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Eligible Utilities</label>
+                            <select id="eligibleUtilities" multiple onchange="enforceAllExclusive(this); markUnsaved(); updateRateClasses();">
+                                ${getUtilityOptions(incentive.eligibility_criteria?.utilities)}
+                            </select>
+                            <small style="color: #9ca3af;">Hold Ctrl/Cmd to select multiple specific utilities.</small>
+                        </div>
+                        <div class="form-group">
+                            <label>Eligible Rate Classes</label>
+                            <select id="eligibleRateClasses" multiple onchange="enforceAllExclusive(this); markUnsaved();">
+                                ${getRateClassOptions(incentive.eligibility_criteria?.rate_classes, incentive.eligibility_criteria?.utilities)}
+                            </select>
+                            <small style="color: #9ca3af;">Hold Ctrl/Cmd to select multiple specific rate classes.</small>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Min Annual kWh</label>
+                            <input type="number" id="minAnnualKwh" value="${incentive.eligibility_criteria?.min_annual_kwh || ''}"
+                                   placeholder="Leave blank for no minimum" onchange="markUnsaved()">
+                        </div>
+                        <div class="form-group">
+                            <label>Max Annual kWh</label>
+                            <input type="number" id="maxAnnualKwh" value="${incentive.eligibility_criteria?.max_annual_kwh || ''}"
+                                   placeholder="Leave blank for no maximum" onchange="markUnsaved()">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Min Peak kW</label>
+                            <input type="number" id="minPeakKw" value="${incentive.eligibility_criteria?.min_peak_kw || ''}"
+                                   placeholder="Leave blank for no minimum" onchange="markUnsaved()">
+                        </div>
+                        <div class="form-group">
+                            <label>Max Peak kW</label>
+                            <input type="number" id="maxPeakKw" value="${incentive.eligibility_criteria?.max_peak_kw || ''}"
+                                   placeholder="Leave blank for no maximum" onchange="markUnsaved()">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Min Solution Capacity</label>
+                            <input type="number" id="minCapacity" value="${incentive.eligibility_criteria?.min_capacity || ''}"
+                                   placeholder="Leave blank for no minimum" onchange="markUnsaved()">
+                        </div>
+                        <div class="form-group">
+                            <label>Max Solution Capacity</label>
+                            <input type="number" id="maxCapacity" value="${incentive.eligibility_criteria?.max_capacity || ''}"
+                                   placeholder="Leave blank for no maximum" onchange="markUnsaved()">
+                        </div>
+                    </div>
+
+                    <!-- Applicable Solutions -->
+                    <h3 style="margin: 30px 0 15px 0; color: #f8fafc;">Applicable Solutions</h3>
+                    <div id="applicableSolutions" class="solutions-grid">
+                        ${getSolutionsCheckboxes(incentive.applicable_solutions)}
+                    </div>
+
+                    <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #4a5568;">
+                        <button class="btn btn-success" onclick="saveIncentive()" id="updateBtn">
+                            <span id="updateText">${isNewIncentive ? 'Create Incentive' : 'Update Incentive'}</span>
+                            <span id="updateLoader" class="loading d-none"></span>
+                        </button>
+                        <button class="btn btn-secondary" onclick="resetIncentive('${incentiveName}')" style="margin-left: 10px;">Reset Changes</button>
+                    </div>
+                </div>
+            `;
+
+            editor.innerHTML = html;
+
+            // Initialize formula builder components if basis is formula
+            if (incentive.basis === 'formula') {
+                FormulaBuilder.initialize({
+                    prefix: '',  // Empty string for no prefix
+                    triggerChange: true,
+                    updateMainFormula: updateMainFormula,
+                    validateFormula: validateFormula,
+                    textVariables: TEXT_VARIABLES  // Pass text variables list
+                });
+            }
+        }
+
+        // Update main formula field from builder
+        function updateMainFormula() {
+            const builderInput = document.getElementById('formulaBuilderInput');
+            const mainInput = document.getElementById('incentiveFormula');
+
+            if (builderInput && mainInput) {
+                mainInput.value = builderInput.value;
+            }
+        }
+
+        // Validate formula input (for basic field)
+        function validateFormulaInput() {
+            const basis = document.getElementById('incentiveBasis')?.value;
+            if (basis === 'formula') {
+                // Sync to builder if in formula mode
+                const mainInput = document.getElementById('incentiveFormula');
+                const builderInput = document.getElementById('formulaBuilderInput');
+                if (mainInput && builderInput) {
+                    builderInput.value = mainInput.value;
+                    validateFormula();
+                }
+            }
+        }
+
+        // Validate formula in real-time
+        async function validateFormula() {
+            const input = document.getElementById('formulaBuilderInput');
+            const status = document.getElementById('formulaStatus');
+
+            if (!input || !status) return;
+
+            const formula = input.value.trim();
+            if (!formula) {
+                status.style.display = 'none';
+                return;
+            }
+
+            try {
+                const response = await authenticatedFetch(`${authState.API_BASE}/api/test-formula`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ formula: formula })
+                });
+
+                const result = await response.json();
+
+                status.style.display = 'block';
+                if (result.success && result.result.validation.valid) {
+                    status.className = 'formula-status valid';
+                    const variables = result.result.validation.variables_used;
+                    status.innerHTML = `✓ Valid formula using variables: ${variables.join(', ')}`;
+                } else {
+                    status.className = 'formula-status invalid';
+                    const error = result.result?.validation?.error || result.error || 'Unknown validation error';
+                    status.innerHTML = `✗ Invalid formula: ${error}`;
+                }
+            } catch (error) {
+                status.style.display = 'block';
+                status.className = 'formula-status invalid';
+                status.innerHTML = `✗ Validation error: ${error.message}`;
+            }
+        }
+
+        // Test formula with current test variables
+        async function testFormula() {
+            await FormulaBuilder.testFormula('', authState.API_BASE, authenticatedFetch,
+                (type, message) => {
+                    const status = document.getElementById('formulaStatus');
+                    if (status) {
+                        status.style.display = 'block';
+                        status.className = `formula-status ${type}`;
+                        status.innerHTML = message;
+                    }
+                }
+            );
+        }
+
+        // Wrapper functions for formula builder for backward compatibility
+        function insertVariable(varName) {
+            FormulaBuilder.insertVariable('', varName);
+        }
+
+        function insertFunction(funcName) {
+            FormulaBuilder.insertFunction('', funcName);
+        }
+
+        function insertExample(example) {
+            FormulaBuilder.insertExample('', example);
+        }
+
+        function resetTestVariables() {
+            FormulaBuilder.resetTestVariables('', showSuccess);
+        }
+
+        // Helper functions for rendering
+        function getFormulaHelperText(basis) {
+            switch (basis) {
+                case 'percentage_capex':
+                    return 'Enter percentage (e.g., 26 for 26% of CapEx)';
+                case 'dollars_per_unit':
+                    return 'Enter the dollar amount per unit (e.g., 1000 for $1000/kW)';
+                case 'formula':
+                    return 'Use the formula builder below to create complex expressions with variables and functions';
+                default:
+                    return 'Select a basis above to see formula guidance';
+            }
+        }
+
+        function getUtilityOptions(selectedUtilities) {
+            const hasSpecific = selectedUtilities && selectedUtilities.length > 0 && !selectedUtilities.includes('ALL');
+            const allSelected = !hasSpecific ? 'selected' : '';
+            const utilities = [...new Set(tariffsData.map(t => t.utility))];
+            const specificOptions = utilities.map(utility => {
+                const selected = selectedUtilities?.includes(utility) ? 'selected' : '';
+                return `<option value="${utility}" ${selected}>${utility}</option>`;
+            }).join('');
+            return `<option value="ALL" ${allSelected}>— All Utilities —</option>` + specificOptions;
+        }
+
+        function getRateClassOptions(selectedRateClasses, selectedUtilities) {
+            const hasSpecificRc = selectedRateClasses && selectedRateClasses.length > 0 && !selectedRateClasses.includes('ALL');
+            const allSelected = !hasSpecificRc ? 'selected' : '';
+
+            let filteredTariffs = tariffsData;
+            if (selectedUtilities && selectedUtilities.length > 0 && !selectedUtilities.includes('ALL')) {
+                filteredTariffs = tariffsData.filter(t => selectedUtilities.includes(t.utility));
+            }
+
+            const rateClasses = [...new Set(filteredTariffs.map(t => t.rate_class))];
+            const specificOptions = rateClasses.map(rateClass => {
+                const selected = selectedRateClasses?.includes(rateClass) ? 'selected' : '';
+                return `<option value="${rateClass}" ${selected}>${rateClass}</option>`;
+            }).join('');
+            return `<option value="ALL" ${allSelected}>— All Rate Classes —</option>` + specificOptions;
+        }
+
+        // When ALL is selected alongside specific items, ALL wins and clears them.
+        // When nothing is selected, revert to ALL.
+        function enforceAllExclusive(select) {
+            const allOpt = select.querySelector('option[value="ALL"]');
+            if (!allOpt) return;
+            const specificSelected = Array.from(select.options).filter(o => o.value !== 'ALL' && o.selected);
+            if (allOpt.selected && specificSelected.length > 0) {
+                specificSelected.forEach(o => o.selected = false);
+            } else if (!allOpt.selected && specificSelected.length === 0) {
+                allOpt.selected = true;
+            }
+        }
+
+        function updateRateClasses() {
+            const utilitiesSelect = document.getElementById('eligibleUtilities');
+            const rateClassesSelect = document.getElementById('eligibleRateClasses');
+
+            const selectedUtilities = Array.from(utilitiesSelect.selectedOptions).map(opt => opt.value);
+            const currentlySelectedRateClasses = Array.from(rateClassesSelect.selectedOptions).map(opt => opt.value);
+
+            rateClassesSelect.innerHTML = getRateClassOptions(currentlySelectedRateClasses, selectedUtilities);
+        }
+
+        function getSolutionsCheckboxes(applicableSolutions) {
+            return Object.keys(solutionsData).map(solutionName => {
+                const checked = applicableSolutions?.includes(solutionName) ? 'checked' : '';
+                return `
+                    <div class="solution-checkbox">
+                        <input type="checkbox" id="solution-${solutionName}" value="${solutionName}" ${checked} onchange="markUnsaved()">
+                        <label for="solution-${solutionName}">${solutionName}</label>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Update basis fields when basis changes
+        function updateBasisFields() {
+            const basis = document.getElementById('incentiveBasis').value;
+            const unitField = document.getElementById('unitField');
+            const formulaHelper = document.getElementById('formulaHelper');
+            const formulaBuilder = document.getElementById('formulaBuilder');
+
+            if (basis === 'dollars_per_unit') {
+                unitField.style.display = 'block';
+            } else {
+                unitField.style.display = 'none';
+            }
+
+            if (basis === 'formula') {
+                formulaBuilder.classList.add('active');
+                // Re-initialize formula builder with text variables support
+                FormulaBuilder.initialize({
+                    prefix: '',
+                    triggerChange: true,
+                    updateMainFormula: updateMainFormula,
+                    validateFormula: validateFormula,
+                    textVariables: TEXT_VARIABLES
+                });
+                // Sync values
+                const mainInput = document.getElementById('incentiveFormula');
+                const builderInput = document.getElementById('formulaBuilderInput');
+                if (mainInput && builderInput) {
+                    builderInput.value = mainInput.value;
+                    validateFormula();
+                }
+            } else {
+                formulaBuilder.classList.remove('active');
+            }
+
+            formulaHelper.textContent = getFormulaHelperText(basis);
+        }
+
+        function renderTierRowsHtml(tiers) {
+            const s = 'padding:6px 8px;background:#374151;border:1px solid #4a5568;border-radius:4px;color:#f8fafc;font-size:13px;';
+            if (!tiers || tiers.length === 0) {
+                tiers = [{up_to: '', value: ''}, {value: ''}];
+            }
+            return tiers.map(tier => `
+                <div class="tier-row" style="display:flex;gap:8px;align-items:center;margin-bottom:8px;">
+                    <span style="color:#e2e8f0;white-space:nowrap;min-width:70px;">Up to (Units)</span>
+                    <input type="number" class="tier-upto" value="${tier.up_to !== null && tier.up_to !== undefined ? tier.up_to : ''}"
+                           placeholder="blank = catch-all" style="width:130px;${s}" onchange="markUnsaved()">
+                    <span style="color:#9ca3af;">→</span>
+                    <input type="text" class="tier-value" value="${tier.value !== null && tier.value !== undefined ? tier.value : ''}"
+                           placeholder="value or formula" style="flex:1;${s}" onchange="markUnsaved()">
+                    <button class="btn btn-secondary btn-small" onclick="openTierBuilder(this)" title="Open Formula Builder for this tier" style="padding:4px 8px;font-family:monospace;">fx</button>
+                    <button class="btn btn-danger btn-small" onclick="removeTier(this)">✕</button>
+                </div>
+            `).join('');
+        }
+
+        function toggleTiered() {
+            const checked = document.getElementById('tieredToggle').checked;
+            document.getElementById('formulaSection').style.display = checked ? 'none' : 'block';
+            document.getElementById('tierSection').style.display = checked ? 'block' : 'none';
+            if (checked && document.querySelectorAll('#tierTableContainer .tier-row').length === 0) {
+                addTier();
+                addTier();
+            }
+            markUnsaved();
+        }
+
+        function addTier() {
+            const container = document.getElementById('tierTableContainer');
+            const s = 'padding:6px 8px;background:#374151;border:1px solid #4a5568;border-radius:4px;color:#f8fafc;font-size:13px;';
+            const div = document.createElement('div');
+            div.className = 'tier-row';
+            div.style.cssText = 'display:flex;gap:8px;align-items:center;margin-bottom:8px;';
+            div.innerHTML = `
+                <span style="color:#e2e8f0;white-space:nowrap;min-width:70px;">Up to (Units)</span>
+                <input type="number" class="tier-upto" placeholder="blank = catch-all"
+                       style="width:130px;${s}" onchange="markUnsaved()">
+                <span style="color:#9ca3af;">→</span>
+                <input type="text" class="tier-value" placeholder="value or formula"
+                       style="flex:1;${s}" onchange="markUnsaved()">
+                <button class="btn btn-secondary btn-small" onclick="openTierBuilder(this)" title="Open Formula Builder for this tier" style="padding:4px 8px;font-family:monospace;">fx</button>
+                <button class="btn btn-danger btn-small" onclick="removeTier(this)">✕</button>
+            `;
+            container.appendChild(div);
+            markUnsaved();
+        }
+
+        function removeTier(btn) {
+            const container = document.getElementById('tierTableContainer');
+            if (container.querySelectorAll('.tier-row').length <= 1) return;
+            if (activeTierRow === btn.closest('.tier-row')) closeTierBuilder();
+            btn.closest('.tier-row').remove();
+            markUnsaved();
+        }
+
+        function openTierBuilder(btn) {
+            activeTierRow = btn.closest('.tier-row');
+            const panel = document.getElementById('tierFormulaBuilderPanel');
+            panel.style.display = 'block';
+            panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+            document.getElementById('tierFormulaBuilderInput').value =
+                activeTierRow.querySelector('.tier-value').value;
+
+            const upTo = activeTierRow.querySelector('.tier-upto').value;
+            document.getElementById('tierBuilderLabel').textContent =
+                upTo ? `editing tier: up to ${upTo} units` : 'editing catch-all tier';
+
+            FormulaBuilder.initialize({
+                prefix: 'tier',
+                triggerChange: true,
+                updateMainFormula: updateTierFormula,
+                validateFormula: validateTierFormula,
+                textVariables: TEXT_VARIABLES
+            });
+            document.getElementById('tierFormulaBuilderInput').focus();
+        }
+
+        function closeTierBuilder() {
+            document.getElementById('tierFormulaBuilderPanel').style.display = 'none';
+            activeTierRow = null;
+        }
+
+        function openCapBuilder() {
+            const panel = document.getElementById('capFormulaBuilderPanel');
+            panel.style.display = 'block';
+            panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            document.getElementById('capFormulaBuilderInput').value =
+                document.getElementById('incentiveCap').value;
+            FormulaBuilder.initialize({
+                prefix: 'cap',
+                triggerChange: true,
+                updateMainFormula: updateCapFormula,
+                validateFormula: validateCapFormula,
+                textVariables: TEXT_VARIABLES
+            });
+            document.getElementById('capFormulaBuilderInput').focus();
+        }
+
+        function closeCapBuilder() {
+            document.getElementById('capFormulaBuilderPanel').style.display = 'none';
+        }
+
+        function updateCapFormula() {
+            const val = document.getElementById('capFormulaBuilderInput')?.value;
+            const target = document.getElementById('incentiveCap');
+            if (target && val !== undefined) { target.value = val; markUnsaved(); }
+        }
+
+        async function validateCapFormula() {
+            const input = document.getElementById('capFormulaBuilderInput');
+            const status = document.getElementById('capFormulaStatus');
+            if (!input || !status) return;
+            const formula = input.value.trim();
+            if (!formula) { status.style.display = 'none'; return; }
+            try {
+                const response = await authenticatedFetch(`${authState.API_BASE}/api/test-formula`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ formula })
+                });
+                const result = await response.json();
+                status.style.display = 'block';
+                if (result.success && result.result.validation.valid) {
+                    status.className = 'formula-status valid';
+                    status.innerHTML = `✓ Valid — uses: ${result.result.validation.variables_used.join(', ')}`;
+                } else {
+                    status.className = 'formula-status invalid';
+                    status.innerHTML = `✗ ${result.result?.validation?.error || 'Invalid formula'}`;
+                }
+            } catch (e) {
+                status.style.display = 'block';
+                status.className = 'formula-status invalid';
+                status.innerHTML = `✗ Validation error: ${e.message}`;
+            }
+        }
+
+        async function testCapFormula() {
+            await FormulaBuilder.testFormula('cap', authState.API_BASE, authenticatedFetch,
+                (type, message) => {
+                    const status = document.getElementById('capFormulaStatus');
+                    if (status) {
+                        status.style.display = 'block';
+                        status.className = `formula-status ${type}`;
+                        status.innerHTML = message;
+                    }
+                }
+            );
+        }
+
+        function updateTierFormula() {
+            if (!activeTierRow) return;
+            const val = document.getElementById('tierFormulaBuilderInput')?.value;
+            const target = activeTierRow.querySelector('.tier-value');
+            if (target && val !== undefined) { target.value = val; markUnsaved(); }
+        }
+
+        async function validateTierFormula() {
+            const input = document.getElementById('tierFormulaBuilderInput');
+            const status = document.getElementById('tierFormulaStatus');
+            if (!input || !status) return;
+            const formula = input.value.trim();
+            if (!formula) { status.style.display = 'none'; return; }
+            try {
+                const response = await authenticatedFetch(`${authState.API_BASE}/api/test-formula`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ formula })
+                });
+                const result = await response.json();
+                status.style.display = 'block';
+                if (result.success && result.result.validation.valid) {
+                    status.className = 'formula-status valid';
+                    status.innerHTML = `✓ Valid — uses: ${result.result.validation.variables_used.join(', ')}`;
+                } else {
+                    status.className = 'formula-status invalid';
+                    status.innerHTML = `✗ ${result.result?.validation?.error || 'Invalid formula'}`;
+                }
+            } catch (e) {
+                status.style.display = 'block';
+                status.className = 'formula-status invalid';
+                status.innerHTML = `✗ Validation error: ${e.message}`;
+            }
+        }
+
+        async function testTierFormula() {
+            await FormulaBuilder.testFormula('tier', authState.API_BASE, authenticatedFetch,
+                (type, message) => {
+                    const status = document.getElementById('tierFormulaStatus');
+                    if (status) {
+                        status.style.display = 'block';
+                        status.className = `formula-status ${type}`;
+                        status.innerHTML = message;
+                    }
+                }
+            );
+        }
+
+        // Copy current incentive JSON to clipboard for AI assistance
+        async function copyIncentiveJson() {
+            if (!currentIncentive) return;
+            const data = collectIncentiveData();
+            const { name, ...incentiveData } = data;
+            const output = { [name || currentIncentive]: incentiveData };
+            const text = JSON.stringify(output, null, 2);
+            try {
+                await navigator.clipboard.writeText(text);
+                const btn = document.getElementById('copyIncentiveJsonBtn');
+                const original = btn.textContent;
+                btn.textContent = 'Copied!';
+                setTimeout(() => { btn.textContent = original; }, 2000);
+            } catch (e) {
+                showError('Could not copy to clipboard — try a different browser.');
+            }
+        }
+
+        // Mark form as having unsaved changes
+        function markUnsaved() {
+            hasUnsavedChanges = true;
+        }
+
+        // Parse one of the four geocode fields (comma-separated FIPS codes) into an array
+        function parseGeocodeList(elementId) {
+            const raw = document.getElementById(elementId)?.value || '';
+            return raw.split(',').map(s => s.trim()).filter(Boolean);
+        }
+
+        // Build the geocode object from the four FIPS-list fields, or null if none are set
+        // (null means "not a local/regional incentive" — no address check at all).
+        function collectGeocode() {
+            const geocode = {
+                places: parseGeocodeList('incentiveGeocodePlaces'),
+                cdps: parseGeocodeList('incentiveGeocodeCdps'),
+                counties: parseGeocodeList('incentiveGeocodeCounties'),
+                unincorporated_counties: parseGeocodeList('incentiveGeocodeUnincorporatedCounties'),
+            };
+            const hasAny = Object.values(geocode).some(list => list.length > 0);
+            return hasAny ? geocode : null;
+        }
+
+        // Collect incentive data from form
+        function collectIncentiveData() {
+            const eligibilityCriteria = {};
+
+            // Segment and low-income eligibility
+            const segment = document.getElementById('eligibleSegment').value;
+            if (segment) eligibilityCriteria.segment = segment;
+            if (document.getElementById('eligibleLowIncomeOnly').checked) {
+                eligibilityCriteria.low_income_only = true;
+            }
+
+            // Collect multi-select values
+            const selectedUtilities = Array.from(document.getElementById('eligibleUtilities').selectedOptions)
+                .map(option => option.value);
+            if (selectedUtilities.length > 0 && !selectedUtilities.includes('ALL')) {
+                eligibilityCriteria.utilities = selectedUtilities;
+            }
+
+            const selectedRateClasses = Array.from(document.getElementById('eligibleRateClasses').selectedOptions)
+                .map(option => option.value);
+            if (selectedRateClasses.length > 0 && !selectedRateClasses.includes('ALL')) {
+                eligibilityCriteria.rate_classes = selectedRateClasses;
+            }
+
+            // Collect numeric criteria
+            const minKwh = document.getElementById('minAnnualKwh').value;
+            if (minKwh) eligibilityCriteria.min_annual_kwh = parseInt(minKwh);
+
+            const maxKwh = document.getElementById('maxAnnualKwh').value;
+            if (maxKwh) eligibilityCriteria.max_annual_kwh = parseInt(maxKwh);
+
+            const minKw = document.getElementById('minPeakKw').value;
+            if (minKw) eligibilityCriteria.min_peak_kw = parseFloat(minKw);
+
+            const maxKw = document.getElementById('maxPeakKw').value;
+            if (maxKw) eligibilityCriteria.max_peak_kw = parseFloat(maxKw);
+
+            const minCapacity = document.getElementById('minCapacity').value;
+            if (minCapacity) eligibilityCriteria.min_capacity = parseFloat(minCapacity);
+
+            const maxCapacity = document.getElementById('maxCapacity').value;
+            if (maxCapacity) eligibilityCriteria.max_capacity = parseFloat(maxCapacity);
+
+            // Collect applicable solutions
+            const applicableSolutions = [];
+            document.querySelectorAll('#applicableSolutions input:checked').forEach(checkbox => {
+                applicableSolutions.push(checkbox.value);
+            });
+
+            const isTiered = document.getElementById('tieredToggle')?.checked;
+            let tiers = null;
+            if (isTiered) {
+                const rows = document.querySelectorAll('#tierTableContainer .tier-row');
+                const collected = [];
+                rows.forEach(row => {
+                    const upToVal = row.querySelector('.tier-upto').value.trim();
+                    const valueVal = row.querySelector('.tier-value').value.trim();
+                    if (!valueVal) return;
+                    const tier = {};
+                    if (upToVal !== '') tier.up_to = parseFloat(upToVal);
+                    const numVal = Number(valueVal.trim());
+                    tier.value = isNaN(numVal) ? valueVal : numVal;
+                    collected.push(tier);
+                });
+                collected.sort((a, b) => {
+                    if (!('up_to' in a) && !('up_to' in b)) return 0;
+                    if (!('up_to' in a)) return 1;
+                    if (!('up_to' in b)) return -1;
+                    return a.up_to - b.up_to;
+                });
+                if (collected.length > 0) tiers = collected;
+            }
+
+            return {
+                name: document.getElementById('incentiveName')?.value || '',
+                basis: document.getElementById('incentiveBasis')?.value || '',
+                unit: document.getElementById('incentiveUnit')?.value || null,
+                formula: isTiered ? '' : (document.getElementById('incentiveFormula')?.value || ''),
+                tiers: tiers,
+                frequency: document.getElementById('incentiveFrequency')?.value || '',
+                duration: document.getElementById('incentiveDuration')?.value ? parseInt(document.getElementById('incentiveDuration').value) : null,
+                cap: (() => { const v = document.getElementById('incentiveCap')?.value?.trim(); if (!v) return null; const n = Number(v); return isNaN(n) ? v : n; })(),
+                taxability: document.getElementById('incentiveTaxability')?.value === 'true',
+                effective_date: document.getElementById('incentiveEffectiveDate')?.value || null,
+                geocode: collectGeocode(),
+                notes: document.getElementById('incentiveNotes')?.value || null,
+                eligibility_criteria: eligibilityCriteria,
+                applicable_solutions: applicableSolutions
+            };
+        }
+
+        // Save incentive (create new or update existing)
+        async function saveIncentive() {
+            if (!currentIncentive) {
+                showError('No incentive selected');
+                return;
+            }
+
+            const formData = collectIncentiveData();
+
+            if (!formData.name || !formData.basis || !formData.frequency || (!formData.tiers && !formData.formula) || !formData.effective_date) {
+                showError('Please fill in all required fields (including Effective Date)');
+                return;
+            }
+
+            if (formData.applicable_solutions.length === 0) {
+                showWarning('No applicable solution selected for this incentive');
+                await new Promise(resolve => setTimeout(resolve, 5000));
+            }
+
+            document.getElementById('updateText').textContent = isNewIncentive ? 'Creating...' : 'Updating...';
+            document.getElementById('updateLoader').classList.remove('d-none');
+
+            try {
+                let url, method;
+                if (isNewIncentive) {
+                    // Create new incentive
+                    url = `${authState.API_BASE}/api/incentives`;
+                    method = 'POST';
+                    console.log('Creating new incentive:', formData.name);
+                } else {
+                    // Update existing incentive
+                    url = `${authState.API_BASE}/api/incentives/${encodeURIComponent(currentIncentive)}`;
+                    method = 'PUT';
+                    console.log('Updating existing incentive:', currentIncentive, '→', formData.name);
+                }
+
+                const response = await authenticatedFetch(url, {
+                    method: method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(formData)
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.detail || `Failed to ${isNewIncentive ? 'create' : 'update'} incentive`);
+                }
+
+                hasUnsavedChanges = false;
+                isNewIncentive = false; // No longer new after saving
+                showSuccess(`Incentive ${isNewIncentive ? 'created' : 'updated'} successfully`);
+
+                // Reload incentives from server
+                await loadIncentives();
+                populateIncentivesList();
+
+                // Re-select the incentive
+                const newName = formData.name;
+                currentIncentive = newName;
+
+                const newItem = Array.from(document.querySelectorAll('.incentive-item'))
+                    .find(item => item.querySelector('.incentive-name').textContent === newName);
+                if (newItem) {
+                    selectIncentive(newName, newItem);
+                }
+
+            } catch (error) {
+                console.error('Save incentive error:', error);
+                showError(`Failed to ${isNewIncentive ? 'create' : 'update'} incentive: ${error.message}`);
+            } finally {
+                document.getElementById('updateText').textContent = isNewIncentive ? 'Create Incentive' : 'Update Incentive';
+                document.getElementById('updateLoader').classList.add('d-none');
+            }
+        }
+
+        // Add new incentive
+        function addNewIncentive() {
+            const name = prompt('Enter name for new incentive:');
+            if (!name) return;
+
+            if (incentivesConfig[name]) {
+                showError('An incentive with that name already exists');
+                return;
+            }
+
+            const defaultIncentive = {
+                basis: '',
+                unit: null,
+                formula: '',
+                frequency: '',
+                duration: null,
+                cap: null,
+                taxability: true,
+                effective_date: null,
+                geocode: null,
+                notes: null,
+                eligibility_criteria: {},
+                applicable_solutions: []
+            };
+
+            // Add to local config (but not saved to server yet)
+            incentivesConfig[name] = defaultIncentive;
+            populateIncentivesList();
+
+            // Select the new incentive and mark as new
+            currentIncentive = name;
+            isNewIncentive = true;
+
+            const newItem = Array.from(document.querySelectorAll('.incentive-item'))
+                .find(item => item.querySelector('.incentive-name').textContent === name);
+            if (newItem) {
+                newItem.classList.add('selected');
+                renderIncentiveEditor(name, defaultIncentive);
+            }
+
+            markUnsaved();
+        }
+
+        // Duplicate incentive
+        function duplicateIncentive(originalName) {
+            const newName = prompt(`Enter name for duplicate of "${originalName}":`);
+            if (!newName) return;
+
+            if (incentivesConfig[newName]) {
+                showError('An incentive with that name already exists');
+                return;
+            }
+
+            const duplicate = JSON.parse(JSON.stringify(incentivesConfig[originalName]));
+            incentivesConfig[newName] = duplicate;
+            populateIncentivesList();
+
+            // Select the new incentive and mark as new (duplicate)
+            currentIncentive = newName;
+            isNewIncentive = true;
+
+            const newItem = Array.from(document.querySelectorAll('.incentive-item'))
+                .find(item => item.querySelector('.incentive-name').textContent === newName);
+            if (newItem) {
+                newItem.classList.add('selected');
+                renderIncentiveEditor(newName, duplicate);
+            }
+
+            markUnsaved();
+        }
+
+        // Delete incentive
+        async function deleteIncentive(incentiveName, event) {
+            event.stopPropagation();
+
+            if (!confirm(`Are you sure you want to delete "${incentiveName}"? This cannot be undone.`)) {
+                return;
+            }
+
+            try {
+                const response = await authenticatedFetch(
+                    `${authState.API_BASE}/api/incentives/${encodeURIComponent(incentiveName)}`,
+                    { method: 'DELETE' }
+                );
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.detail || 'Failed to delete incentive');
+                }
+
+                delete incentivesConfig[incentiveName];
+                populateIncentivesList();
+
+                if (currentIncentive === incentiveName) {
+                    document.getElementById('incentiveEditor').innerHTML = `
+                        <div class="editor-content">
+                            <p style="text-align: center; color: #9ca3af; padding: 50px;">
+                                Select an incentive from the left to edit its configuration
+                            </p>
+                        </div>
+                    `;
+                    currentIncentive = null;
+                    isNewIncentive = false;
+                }
+
+                showSuccess('Incentive deleted successfully');
+
+            } catch (error) {
+                console.error('Delete incentive error:', error);
+                showError(`Failed to delete incentive: ${error.message}`);
+            }
+        }
+
+        // Reset incentive
+        function resetIncentive(incentiveName) {
+            if (!confirm('Are you sure you want to reset all changes? This cannot be undone.')) {
+                return;
+            }
+
+            if (isNewIncentive) {
+                // For new incentives, reset to default
+                const defaultIncentive = {
+                    basis: '',
+                    unit: null,
+                    formula: '',
+                    frequency: '',
+                    duration: null,
+                    cap: null,
+                    taxability: true,
+                    notes: null,
+                    eligibility_criteria: {},
+                    applicable_solutions: []
+                };
+                renderIncentiveEditor(incentiveName, defaultIncentive);
+            } else {
+                // For existing incentives, reload from server
+                loadIncentives().then(() => {
+                    const incentive = incentivesConfig[incentiveName];
+                    if (incentive) {
+                        renderIncentiveEditor(incentiveName, incentive);
+                        hasUnsavedChanges = false;
+                    }
+                });
+            }
+        }
+
+        // Export incentives
+        function exportIncentives() {
+            const exportData = {
+                incentives: incentivesConfig,
+                exported_at: new Date().toISOString(),
+                version: "1.0"
+            };
+
+            const dataStr = JSON.stringify(exportData, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/json' });
+
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(dataBlob);
+            link.download = `incentives_export_${new Date().toISOString().split('T')[0]}.json`;
+            link.click();
+
+            showSuccess(`Exported ${Object.keys(incentivesConfig).length} incentives successfully`);
+        }
+
+        // Show alert function
+        function showAlert(message, type = 'success') {
+            const container = document.getElementById('alertContainer');
+            const alert = document.createElement('div');
+            alert.className = `alert alert-${type}`;
+            alert.innerHTML = `<strong>${type === 'success' ? 'Success:' : type === 'error' ? 'Error:' : type === 'warning' ? 'Warning:' : 'Info:'}</strong> ${message}`;
+
+            // Clear existing alerts
+            container.innerHTML = '';
+            container.appendChild(alert);
+
+            // Auto-remove after 5 seconds
+            setTimeout(() => {
+                if (alert.parentNode) {
+                    alert.remove();
+                }
+            }, 5000);
+        }
+
+        // Show error message
+        function showError(message) {
+            showAlert(message, 'error');
+        }
+
+        // Show success message
+        function showSuccess(message) {
+            showAlert(message, 'success');
+        }
+
+        function showWarning(message) {
+            showAlert(message, 'warning');
+        }
+
+        // Warn about unsaved changes when leaving
+        window.addEventListener('beforeunload', function(e) {
+            if (hasUnsavedChanges) {
+                e.preventDefault();
+                e.returnValue = '';
+            }
+        });
+
+        // Initialize when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('DOM loaded, initializing incentives admin...');
+            init();
+        });
+    </script>
+</body>
+</html>
